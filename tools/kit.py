@@ -17,7 +17,14 @@ for num,c in data["BOOK"].items():
     d=data['DESIGN'][num]
     catalog.append(f"| [{p} {c['title']}](./{p}/README.md) | [{d['title']}](./{p}/design_{p}.py) | {f['title']} |")
     a=c["principle"]
-    rows=[f"# {p} · {c['title']}","",c["intro"],"", "## 핵심 원리","",a["core"],"","### 예시로 이해하기","",a["example"],"", "## 기본 실습", "", "내장 편집기에서 실행하거나 Python 3.12 이상으로 각 파일을 따로 실행한다.",""]
+    seminar=c["seminar"]
+    review=["# "+seminar["title"],"",seminar["setup"],""]
+    for t,b in seminar["sections"]:review.extend(["## "+t,"",b,""])
+    review.extend(["## 근거 읽기","","```text",seminar["trace"],"```","",seminar["read"],"","## 응용 실험","",seminar["lab"],""])
+    for q,ans in seminar["dialog"]:review.extend(["### "+q,"",ans,""])
+    review+=["## 참고 강의와 원문",""]+["- ["+title+"]("+url+") · "+use for title,url,use in seminar["sources"]]
+    put(base/"review.md","\n".join(review))
+    rows=[f"# {p} · {c['title']}","",c["intro"],"", "[심화 이론과 응용 실험](./review.md)","", "## 핵심 원리","",a["core"],"","### 예시로 이해하기","",a["example"],"", "## 기본 실습", "", "내장 편집기에서 실행하거나 Python 3.12 이상으로 각 파일을 따로 실행한다.",""]
     for i,l in enumerate(c["lessons"],1):
         lab=l['lab']
         filename=f'lesson_{p}-{i:02}.py'

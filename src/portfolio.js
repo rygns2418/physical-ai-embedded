@@ -3,7 +3,7 @@ const recordFields=[
  ['scope','환경과 구현 범위','브라우저 모형, QEMU, 호스트 PC, 실제 보드 등을 구분하고 버전과 직접 작성한 파일을 기록하세요.'],
  ['design','설계와 선택 근거','요구사항, 제약 조건, 비교한 방법, 이 방식을 택한 이유를 적으세요.'],
  ['data','측정 조건과 결과','재현 명령, 입력 조건, 기준값과 변경 후 수치, 단위, 반복 횟수를 기록하세요.'],
- ['review','문제 해결과 한계','실패한 입력과 원인, 수정한 내용, 재시험 결과와 추가 검증이 필요한 부분을 적으세요.']
+ ['review','문제 해결과 다음 시도','실패한 입력과 원인, 수정한 내용, 바꾼 뒤의 결과와 다음에 만들고 싶은 기능을 적으세요.']
 ];
 function evidencePanel(){
  const a=chapter.evidence,notes=state.records[part]||{};
@@ -15,7 +15,7 @@ function evidencePanel(){
  <p class="fine">설계 과제 편집기에서 함수 아래에 들여쓰기 없이 <code>print(solve(...))</code>를 추가하고 점 세 개를 시험 입력으로 바꿔 실행한다. 출력은 기본 검사 결과 위에 표시된다.</p>
  <h3>확장 실습에서 확보할 자료</h3><p>${rich(a.extend)}</p>
  <div class="optionrow"><button class="soft" data-do="design">${ico('file-code')}설계 과제 열기</button><button class="soft" data-do="field">${ico('cpu')}확장 실습 열기</button></div>
- ${call('lightbulb','면접에서 설명해 보기',a.question,'info')}
+ ${call('lightbulb','응용해 보기',a.question,'info')}
  <h3>내 실험 기록</h3><p class="fine">단원별로 이 브라우저에 저장됩니다. 예제와 직접 구현한 부분을 구분하고, 실제로 확인한 결과만 적으세요.</p>
  ${recordFields.map(([key,name,hint])=>`<label class="entry">${name}<textarea data-record="${key}" rows="3" maxlength="3600" placeholder="${esc(hint)}">${esc(notes[key]||'')}</textarea></label>`).join('')}
  <div class="optionrow"><button class="primary" data-do="report">${ico('download')}이 단원 기록 저장 (.md)</button><button class="soft" data-do="settings">전체 기록 관리</button></div>

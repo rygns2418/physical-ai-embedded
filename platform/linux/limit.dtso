@@ -1,0 +1,15 @@
+/dts-v1/;
+/plugin/;
+
+/ {
+	fragment@0 {
+		target-path = "/";
+		__overlay__ {
+			book-axis {
+				compatible = "book,axis-limit-v1";
+				book,limit-mrad = <800>;
+				status = "okay";
+			};
+		};
+	};
+};

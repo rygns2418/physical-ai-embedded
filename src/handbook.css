@@ -1,0 +1,92 @@
+/* Workbook routes share the landing page's typography and colour system. */
+#course .hand-main{color:var(--co-ink);background:white;line-height:1.75}
+.hand-top{background:linear-gradient(110deg,#0b1129,#202055);color:#fff;padding:51px 0 47px}
+.hand-top .co-kicker{color:#babfff}
+.hand-top h1{font-size:clamp(31px,3.25vw,48px);line-height:1.32;color:white;font-weight:790;letter-spacing:-.044em}
+.hand-top p{color:#d7def3;max-width:740px;font-size:18px;margin-top:14px}
+.hand-body{padding:50px 0 85px}
+.hand-body h2,.hb-banner h2{font-size:clamp(22px,2.1vw,29px);line-height:1.4;letter-spacing:-.037em}
+.hand-body h3,.hb-themes h3{font-size:21px;line-height:1.45;letter-spacing:-.03em}
+.hand-body p,.hb-themes p{font-size:17px;color:var(--co-body);line-height:1.83;letter-spacing:-.015em;margin-top:11px}
+.hb-links,.hb-options{display:flex;gap:13px 24px;align-items:center;flex-wrap:wrap;margin-top:21px}
+#course .hand-link,#course .hb-zip,.hb-options button{color:var(--co-ac);display:inline-flex;align-items:center;gap:8px;font-weight:680;font-size:16px;line-height:1.4}
+#course .hand-top .hand-link{color:#eeeefe}
+#course .hb-zip{background:#fff;color:#342d89;border:1px solid #ededff;padding:10px 16px;border-radius:9px}
+.hb-zip:hover{box-shadow:0 0 0 3px #aaa5ff66}
+#course .hb-end{border-top:1px solid var(--co-line);margin-top:42px;padding-top:23px}
+.hb-themes,.hb-chapters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.co-block .hb-themes,.hb-chapters{margin-top:29px}
+#course .hb-theme,.hb-chapters article{border:1px solid var(--co-line);background:white;padding:25px 29px;border-radius:15px;display:flex;flex-direction:column;gap:11px;box-shadow:0 5px 14px #30347105;font-weight:400;color:var(--co-ink);min-width:0;max-width:none;width:auto;margin:0}
+#course .hb-theme:hover,#course .hb-path>a:hover{text-decoration:none;border-color:#a49bff;background:#fafaff}
+.hb-theme>span,.hb-theme strong{display:flex;align-items:center;gap:8px;color:var(--co-ac);font-size:15px;font-weight:690}
+.hb-theme>span small{margin-left:auto;font-size:14px;font-weight:520;color:var(--co-body)}
+.hb-theme h3{font-size:23px;margin-top:6px}
+.hb-theme strong{margin-top:auto;font-weight:640}
+.hb-theme p{margin:0 0 6px;font-size:16px}
+.hb-path>a,.hb-banner{display:flex;align-items:center;gap:30px}
+#course .hb-path>a{border-bottom:1px solid var(--co-line);color:var(--co-ink);font-weight:450;padding:24px 12px}
+.hb-path{margin-top:-14px}
+.hb-path>a>div:first-child{background:#eaeaff;color:var(--co-ac);font-size:19px;min-width:51px;padding:9px 0;text-align:center;border-radius:13px;font-weight:760}
+.hb-path>a>svg.i{margin-left:auto;color:#696799;flex-shrink:0}
+.hb-path small,.hb-chapters small{font-weight:680;font-size:15px;color:var(--co-ac)}
+.hb-path p{margin:4px 0 8px}.hb-path b{font-size:15px;color:#14766d;font-weight:630}
+.hb-banner{background:var(--co-soft);margin:34px 0 56px;border-radius:16px;justify-content:space-between;padding:27px 32px}
+.hb-banner .hand-link{flex-shrink:0}
+.hb-chapters article div{display:flex;gap:5px 15px;flex-wrap:wrap;font-size:15px}
+.hb-chapters+h2{margin-top:46px}
+.hand-narrow{max-width:875px}
+#course .hand-toc{background:var(--co-soft);padding:20px 24px;border:1px solid var(--co-line);border-radius:12px}
+.hand-toc summary{color:var(--co-ac);font-size:17px}
+.hand-toc button{display:block;text-align:left;font-weight:570;padding:7px 0}
+.hand-toc button:hover{color:var(--co-ac)}
+.hand-doc{max-width:none;margin:0;padding:0;overflow-wrap:anywhere}
+.hand-doc h2,.hand-doc h3{margin-top:45px;scroll-margin-top:130px}
+.hand-doc h3{margin-top:29px}
+.hand-doc .hand-li{padding-left:19px;position:relative}
+.hand-li:before{content:'•';position:absolute;left:2px;color:var(--co-ac)}
+#course .hand-doc code{background:#f0f1fa;color:#362f7d;font:500 .9em/1.6 Consolas,monospace;padding:.12em .3em;border-radius:4px;white-space:normal;overflow-wrap:anywhere}
+.hand-code{margin:19px 0;background:#131d34;border-radius:12px;overflow:hidden}
+.hand-code button{display:block;margin-left:auto;padding:9px 16px;font-size:14px;color:#cee0ff}
+.hand-code pre{margin:0;padding:6px 22px 20px;background:none;overflow:auto;max-height:520px;tab-size:4}
+#course .hand-code code{background:none;white-space:pre;color:#e2f4fa;padding:0;font-size:14px;word-break:normal}
+.hand-table{overflow:auto;margin:22px 0;border:1px solid var(--co-line);border-radius:11px}
+.hand-table table{border-collapse:collapse;min-width:560px;width:100%;line-height:1.65;font-size:15px}
+.hand-table td,.hand-table th{text-align:left;padding:12px 16px;vertical-align:top;white-space:normal;overflow-wrap:anywhere;min-width:96px}
+.hand-table th{background:var(--co-soft)}.hand-table td{border-top:1px solid var(--co-line);color:var(--co-body)}
+.hb-bom,.hb-trace{border:1px solid var(--co-line);border-radius:18px;padding:26px 30px;margin:0 0 27px}
+.hb-switch{display:flex;gap:6px;border-radius:12px;background:#f0f2fa;padding:5px}
+.hb-switch button{flex:1;font-size:16px;font-weight:680;padding:10px;border-radius:9px;color:#576282}
+.hb-switch [aria-pressed=true]{color:var(--co-ac);background:white;box-shadow:0 1px 6px #11194a17}
+.hb-options{justify-content:space-between;margin:18px 0;gap:10px;font-size:15px;color:var(--co-body)}
+.hb-options:last-child{margin-bottom:0}.hb-options label,.hb-supply{display:flex;cursor:pointer;align-items:center;gap:13px}
+.hb-supply{padding:15px 0;border-top:1px solid var(--co-line)}
+.hb-supply input,.hb-options input{width:19px;height:19px;accent-color:var(--co-ac);flex:none}
+.hb-supply strong{margin-left:auto;font-weight:580;flex-shrink:0;color:var(--co-body)}
+.hb-supply small,.hb-results small{display:block;font-size:14px;line-height:1.5;color:var(--co-body)}
+.hb-trace>svg{width:100%;max-height:258px;display:block}
+#trace-input{width:100%;accent-color:var(--co-ac)}
+.hb-results{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}
+.hb-results>div{padding:13px 16px;background:#f4f4ff;color:var(--co-ac);border-radius:11px}
+.hb-results>div+div{background:#effbf9;color:#087469}
+.hb-results strong{font-size:22px;display:block}.hb-trace p{font-size:16px}
+.seminar h1{font-size:clamp(23px,2.4vw,32px);letter-spacing:-.035em;line-height:1.42}
+.seminar .reading p{font-size:15px;margin-top:5px;color:var(--mid)}
+.seminar .reading a{font-size:16px;color:var(--ac);font-weight:665}
+.seminar details summary{align-items:flex-start;line-height:1.6}
+.optionrow a.soft{text-decoration:none;display:inline-flex;align-items:center}
+#course .co-actions{flex-wrap:wrap}
+@media(max-width:780px){
+ .hb-themes,.hb-chapters{grid-template-columns:minmax(0,1fr)}
+ .hand-top{padding:35px 0}.hand-top p{font-size:16px}.hand-body{padding:28px 0 60px}
+ .hb-path>a{gap:14px;align-items:flex-start}.hb-path>a>div:first-child{min-width:34px;font-size:15px;padding:5px 0;border-radius:9px}
+ .hb-path>a>svg.i{width:16px;margin-top:6px}.hb-path h2{font-size:21px}
+ .hb-banner{align-items:flex-start;flex-direction:column;padding:22px;gap:14px}
+ .hand-body p{font-size:16px}.hb-bom,.hb-trace{padding:15px}
+ .hb-switch{gap:2px}.hb-switch button{font-size:14px;padding:9px 3px;line-height:1.5}
+ .hb-supply{font-size:15px;gap:10px}.hb-supply small,.hb-results small{font-size:13px}
+ .hb-results>div{padding:10px}.hb-results b{font-size:13px}.hb-results strong{font-size:18px}
+ #course .hb-theme,.hb-chapters article{padding:21px}.hb-theme h3{font-size:20px}
+ .hand-doc h2{margin-top:32px}.hand-code pre{padding:4px 14px 15px}
+ .hand-top .hb-links{gap:14px}#course .hand-link,#course .hb-zip{font-size:15px}
+}
+@media(max-width:690px){#course .co-actions .co-outline[href="#syllabus"]{display:none}#course .co-actions .co-outline[href="#practice"]{display:inline-flex}.tabs .i{display:none}.tabs button{white-space:nowrap}}

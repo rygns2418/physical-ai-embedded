@@ -13,12 +13,16 @@ function rich(s,seen=new Set()){
   if(seen.has(t))return t; seen.add(t);return `<button class="term" data-term="${t}">${t}</button>`
  })).join('').replaceAll('\n','<br>');
 }
-const STORE='physical-ai.reader.v1',modes=['theory','lab','quiz'];
-const newState=()=>({version:1,visited:false,dark:false,done:{},quiz:{},tasks:{},marks:{},notes:{},answers:{},drafts:{},solutions:{},passed:{},records:{},last:'01-01/theory'});
+const STORE='physical-ai.reader.v1',modes=['theory','lab','seminar','quiz'];
+const newState=()=>({version:1,visited:false,dark:false,done:{},quiz:{},tasks:{},marks:{},notes:{},answers:{},drafts:{},solutions:{},passed:{},records:{},supplies:{},materialTrack:'vm',withRos:false,last:'01-01/theory'});
 let state=newState(),storageError=false;
 function clean(raw){
  if(!raw||raw.version!==1)throw Error();
- const s=newState();s.dark=!!raw.dark;s.visited=!!raw.visited;
+ const s=newState();
+ if(['web','vm','board'].includes(raw.materialTrack))s.materialTrack=raw.materialTrack;
+ s.withRos=s.materialTrack!=='web'&&raw.withRos===true;
+ supplyRows.forEach((_,i)=>{if(raw.supplies?.[i]===true)s.supplies[i]=true});
+ s.dark=!!raw.dark;s.visited=!!raw.visited;
  if(typeof raw.last==='string'&&raw.last.length<30)s.last=raw.last;
  for(const key of keys){
   for(const [k] of recordFields){
@@ -149,6 +153,7 @@ function lab(){
  ${call('sliders-horizontal','조건 바꿔 보기',l.change,'info')}
  ${call('wrench','오류 재현과 진단',l.debug)}
  <section class="panel stack"><h3>실습 체크리스트</h3><div class="list">${['원본을 실행하고 예상 출력과 대조했다.','조건을 바꾸고 결과가 달라진 이유를 설명할 수 있다.','오류의 원인을 찾고 원래 동작을 복구했다.'].map((t,j)=>`<label class="check"><input type="checkbox" data-task="${id+j}" ${state.tasks[id+j]?'checked':''}>${t}</label>`).join('')}</div></section>
+ <section class="panel stack lab"><div class="over">연계 실습</div><h3>${routeFor(part)[2]}</h3><div class="optionrow"><a class="soft" href="#${routeFor(part)[0]}">실습서 열기</a><a class="soft" href="#materials">준비물</a><a class="soft" href="#projects">종합 프로젝트</a></div></section>
  ${picture()}${designPanel()}${pipelinePanel()}${evidencePanel()}${field()}${motion()}`
 }
 function quiz(){
@@ -162,17 +167,17 @@ function quiz(){
 }
 function show(){
  stopRun();snippets=[];
- $('#page').innerHTML='<article>'+head()+({theory,lab,quiz}[mode])()+'</article>';redraw();
+ $('#page').innerHTML='<article>'+(mode==='seminar'?seminar():head()+({theory,lab,quiz}[mode])())+'</article>';redraw();
  $$('button[title]',$('#page')).forEach(b=>{if(!b.textContent.trim())b.setAttribute('aria-label',b.title)});
 }
 function navigate(path,fromHash=false){
  toggleCourse(false);state.visited=true;
  const [requested,tab]=path.split('/'),item=all.find(s=>s.id===requested)||all[0];
- part=item.p;idx=item.i;lesson=item.l;chapter=BOOK[part];id=item.id;const panel=(tab==='portfolio'||(part===18&&tab==='pipeline'))?tab:null;mode=panel?'lab':modes.includes(tab)?tab:'theory';expanded=part;
+ part=item.p;idx=item.i;lesson=item.l;chapter=BOOK[part];id=item.id;const panel=(['portfolio','design','field'].includes(tab)||(part===18&&tab==='pipeline'))?tab:null;mode=panel?'lab':modes.includes(tab)?tab:'theory';expanded=part;
  if(modal.open)modal.close();menu(false);
  state.last=id+'/'+mode;persist();
  if(!fromHash&&location.hash!=='#'+state.last){try{history.pushState(null,'','#'+state.last)}catch{location.hash=state.last}}
- document.title=lesson.title+' · 피지컬 AI 임베디드';
+ document.title=(mode==='seminar'?chapter.seminar.title:lesson.title)+' · 피지컬 AI 임베디드';
  $('#eyebrow').textContent='CHAPTER '+pad(part)+'  /  18';
  $('#chapter').textContent=chapter.title;
  $$('[data-mode]').forEach(b=>b.setAttribute('aria-selected',b.dataset.mode===mode));
@@ -189,7 +194,7 @@ function listing(type){
   const key=$('#query').value.trim().toLowerCase().split(/\s+/);
   const matches=x=>key.every(k=>x.toLowerCase().includes(k));
   $('#results').innerHTML=(dict?Object.entries(terms).filter(([k,v])=>matches(k+' '+v)).sort().map(([k,v])=>`<div class="result"><strong>${k}</strong><p>${esc(v)}</p></div>`).join(''):all.filter(o=>matches(o.id+o.title+JSON.stringify(o.l))).map(result).join('')+
-  keys.map(p=>{const deep=DEEP[p],f=FIELD[p],u=DESIGN[p];const a=BOOK[p].principle;return (matches(JSON.stringify(BOOK[p].evidence))?`<button class="result" data-go="${slug(p,8)}/portfolio"><small>${pad(p)}단원 · 포트폴리오</small>${esc(BOOK[p].evidence.artifact)}</button>`:'')+(matches([a.intro,a.core,a.example].join(' '))?`<button class="result" data-go="${slug(p,1)}/theory"><small>${pad(p)}단원 · 핵심 원리</small>${esc(BOOK[p].title)}</button>`:'')+(matches([...a.check,a.next].join(' '))?`<button class="result" data-go="${slug(p,BOOK[p].lessons.length)}/quiz"><small>${pad(p)}단원 · 마무리</small>${esc(a.check[0])}</button>`:'')+(matches(JSON.stringify(u))?`<button class="result" data-go="${slug(p,BOOK[p].lessons.length)}/lab" data-design="1"><small>${pad(p)}단원 · 설계 과제</small>${esc(u.title)}</button>`:'')+(deep&&matches(JSON.stringify(deep))?`<button class="result" data-go="${slug(p,deep.at)}/theory" data-deep="1"><small>${pad(p)}단원 · 심화</small>${esc(deep.title)}</button>`:'')+
+  keys.map(p=>{const deep=DEEP[p],f=FIELD[p],u=DESIGN[p];const a=BOOK[p].principle;return (matches(JSON.stringify(BOOK[p].seminar))?`<button class="result" data-go="${slug(p,1)}/seminar"><small>${pad(p)}단원 · 심화</small>${esc(BOOK[p].seminar.title)}</button>`:'')+(matches(JSON.stringify(BOOK[p].evidence))?`<button class="result" data-go="${slug(p,8)}/portfolio"><small>${pad(p)}단원 · 포트폴리오</small>${esc(BOOK[p].evidence.artifact)}</button>`:'')+(matches([a.intro,a.core,a.example].join(' '))?`<button class="result" data-go="${slug(p,1)}/theory"><small>${pad(p)}단원 · 핵심 원리</small>${esc(BOOK[p].title)}</button>`:'')+(matches([...a.check,a.next].join(' '))?`<button class="result" data-go="${slug(p,BOOK[p].lessons.length)}/quiz"><small>${pad(p)}단원 · 마무리</small>${esc(a.check[0])}</button>`:'')+(matches(JSON.stringify(u))?`<button class="result" data-go="${slug(p,BOOK[p].lessons.length)}/lab" data-design="1"><small>${pad(p)}단원 · 설계 과제</small>${esc(u.title)}</button>`:'')+(deep&&matches(JSON.stringify(deep))?`<button class="result" data-go="${slug(p,deep.at)}/theory" data-deep="1"><small>${pad(p)}단원 · 심화</small>${esc(deep.title)}</button>`:'')+
   (f&&matches(JSON.stringify(f))?`<button class="result" data-go="${slug(p,1)}/lab" data-field="1"><small>${pad(p)}단원 · 확장 실습</small>${esc(f.title)}</button>`:'')}).join(''))||'<p>일치하는 항목이 없습니다.</p>'
  };$('#query').oninput=update;$('#query').focus();update()
 }
@@ -298,6 +303,8 @@ function execute(target){
  if(cached)worker.onmessage({data:{ready:true}});else if(!preparing)worker.postMessage({bundle:$('#runtime').textContent})
 }
 const actions={
+ platform:()=>saveFile('platform-lab.zip',Uint8Array.from(atob(PLATFORM.zip),c=>c.charCodeAt(0)),'application/zip'),
+ supplyFile:saveSupplies,
  portfolio:()=>openExercisePanel('portfolio'),pipelinePanel:()=>openExercisePanel('pipeline'),pipeline:()=>execute('pipeline'),
  report:()=>downloadReport([part]),reports:()=>downloadReport(recordedChapters()),
  overview:()=>showCourse('course',true),guide,project:()=>execute('project'),
@@ -325,7 +332,8 @@ document.addEventListener('click',e=>{
  const link=e.target.closest('a[data-co-task]');
  if(link&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();navigate(link.hash.slice(1));actions[link.dataset.coTask]();return}
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.do)actions[d.do]();
+ if('track' in d||'handCopy' in d||'block' in d)handControl(b);
+ else if(d.do)actions[d.do]();
  else if(d.go){navigate(d.go);if(d.deep)$('#deep')?.scrollIntoView();if(d.field)actions.field();if(d.design)actions.design()}
  else if('config' in d){
    const k=Number(d.config);
@@ -341,6 +349,8 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',({target:t})=>{
  if(t.id==='ctrl'){redraw();return}
+ if(t.id==='with-ros'){state.withRos=t.checked;persist();$('#supply-box').innerHTML=supplyList();$('#with-ros').focus({preventScroll:true});return}
+ if('supply' in t.dataset){state.supplies[t.dataset.supply]=t.checked;persist();$('#supply-count').textContent=$$('[data-supply]:checked').length+' / '+$$('[data-supply]').length+' 준비';return}
  if(t.id==='notes')state.notes[id]=t.value;
  else if(t.id==='answer')state.answers[id]=t.value;
  else if(t.id==='design-editor'){designChanged();state.solutions[part]=t.value}
@@ -364,7 +374,7 @@ document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();execute(e.target.id==='design-editor'?'design':null)}
   if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();e.target.setRangeText('    ',e.target.selectionStart,e.target.selectionEnd,'end');e.target.dispatchEvent(new Event('input',{bubbles:true}))}
  }
- if(e.target.dataset?.mode&&['ArrowRight','ArrowLeft'].includes(e.key)){const m=modes[(modes.indexOf(mode)+(e.key==='ArrowRight'?1:2))%3];navigate(id+'/'+m);$('[data-mode="'+m+'"]').focus()}
+ if(e.target.dataset?.mode&&['ArrowRight','ArrowLeft'].includes(e.key)){const m=modes[(modes.indexOf(mode)+(e.key==='ArrowRight'?1:modes.length-1))%modes.length];navigate(id+'/'+m);$('[data-mode="'+m+'"]').focus()}
 });
 addEventListener('hashchange',openBookURL);
 addEventListener('resize',()=>{if(innerWidth>960)menu(false)});

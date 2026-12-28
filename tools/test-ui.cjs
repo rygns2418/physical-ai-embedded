@@ -3,11 +3,14 @@ const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 process.chdir(path.resolve(__dirname,'..'));
 const input=require('../work/curriculum.json'),read=name=>fs.readFileSync('src/'+name+'.js','utf8');
 const ctx={...input,console,document:{querySelector:()=>null},localStorage:{getItem:()=>null}};
-const script=read('portfolio')+'\n'+read('prep')+'\n'+read('course')+'\n'+read('visuals')+'\n'+read('studio')+'\n'+read('reader').split("document.addEventListener('click'")[0]+String.raw`
+const script=read('handbook')+'\n'+read('portfolio')+'\n'+read('prep')+'\n'+read('course')+'\n'+read('visuals')+'\n'+read('studio')+'\n'+read('reader').split("document.addEventListener('click'")[0]+String.raw`
 let scenes=0, tests=0;
 const check = (ok,name)=>{if(!ok)throw Error(id+' '+name)};
 for(let p=1;p<=18;p++){
  part=p; chapter=BOOK[p];const f=FIELD[p],d=DEEP[p];id=String(p);
+ const h=chapter.seminar;
+ check(h&&h.sections.length>=4&&h.dialog.length>=3&&h.sources.every(x=>x.length===3&&x[1].startsWith('https://'))&&h.sources.length>=2,'seminar data');
+ check(!/undefined|\[object Object\]/.test(seminar()),'seminar panel');
  const a=chapter.principle;
  check(a&&a.intro===chapter.intro&&a.check.length===2&&[a.core,a.example,a.next,...a.check].every(x=>x&&x.trim()),'chapter content');
  check(f&&d&&d.at>=1&&d.at<=chapter.lessons.length&&d.title&&d.intro&&d.body.length>=3&&typeof d.sample==='string'&&d.read&&d.link.length===2,'extra');
@@ -52,6 +55,11 @@ state.records[1]={design:'test draft </textarea>',data:'8 ms'};
 check(clean(JSON.parse(JSON.stringify(state))).records[1].data==='8 ms','portfolio backup');
 check(recordedChapters().join()==='1'&&experimentReport([1]).includes('8 ms')&&!experimentReport([2]).includes('test draft'),'portfolio report');
 state.records={};
+for(const name of Object.keys(sections)){
+ const page=workbook(name);
+ check(!page.includes('[object Object]')&&page.includes('co-main')&&!page.includes('undefined')&&(['projects','practice'].includes(name)||PLATFORM.pages[name].html.length>1400),'workbook '+name)
+}
+check(PLATFORM.trace.every(r=>r.length===65&&r[32][2]>0),'traces');
 const intro=courseIntro();
 for(const n of keys){
  const a=BOOK[n].evidence;

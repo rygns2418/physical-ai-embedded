@@ -20,6 +20,11 @@ data+='\nfor(const [k,chapter] of Object.entries(BOOK)){chapter.principle=PRINCI
 data+='\nwindow.EVIDENCE={};\n'
 data+='\n'.join(read(p) for p in sorted((ROOT/'content').glob('evidence-*.js')))
 data+='\nfor(const [k,chapter] of Object.entries(BOOK))chapter.evidence=EVIDENCE[k];\n'
+data+='\nwindow.SEMINAR={};\n'
+data+='\n'.join(read(p) for p in sorted((ROOT/'content').glob('seminar-*.js')))
+data+='\nfor(const [k,chapter] of Object.entries(BOOK))chapter.seminar=SEMINAR[k];\n'
+pack=runpy.run_path(str(ROOT/'tools/platform_book.py'))['bundle']()
+data+='\nconst PLATFORM='+js(pack)+';\n'
 design=runpy.run_path(str(ROOT/'content/design.py'))['DESIGN']
 design[18]['encoder']=kit['18/telemetry.c']
 design[18]['receiver']=kit['18/pipeline.py']
@@ -30,7 +35,7 @@ data+='\n'.join(read(p) for p in sorted((ROOT/'src').glob('field-*.js')))
 data+='\n'.join(read(p) for p in sorted((ROOT/'src').glob('deep-*.js')))
 data+='\n'+read('src/terms.js')
 check(data)
-job='global.window=global;window.BOOK={};\n'+data+'\nconsole.log(JSON.stringify({BOOK,FIELD,DEEP,DESIGN,terms}));'
+job='global.window=global;window.BOOK={};\n'+data+'\nconsole.log(JSON.stringify({BOOK,FIELD,DEEP,DESIGN,terms,PLATFORM}));'
 r=subprocess.run(['node','-'],input=job.encode(),capture_output=True,check=True)
 d=json.loads(r.stdout)
 out('work/curriculum.json',js(d))
@@ -42,7 +47,7 @@ for f in ['pyodide/LICENSE','pyodide/CPython-LICENSE','pyodide/emscripten-LICENS
 licenses='\n\n'.join(lics)
 out('THIRD-PARTY.txt',licenses)
 data+=';\nconst LICENSES='+js(licenses)+';'
-app=read('src/portfolio.js')+'\n'+read('src/prep.js')+'\n'+read('src/course.js').replace('__COURSE_IMAGE__','data:image/webp;base64,'+b64('src/course-rover.webp'))+'\n'+read('src/visuals.js')+'\n'+read('src/studio.js')+'\n'+read('src/reader.js')
+app=read('src/handbook.js')+'\n'+read('src/portfolio.js')+'\n'+read('src/prep.js')+'\n'+read('src/course.js').replace('__COURSE_IMAGE__','data:image/webp;base64,'+b64('src/course-rover.webp'))+'\n'+read('src/visuals.js')+'\n'+read('src/studio.js')+'\n'+read('src/reader.js')
 check(app)
 worker=read('src/worker.js')
 check(worker)
@@ -57,7 +62,7 @@ for icon in sorted(icons):
     svg+=f'<symbol viewBox="0 0 24 24" id="ic-{icon}">'+contents+'</symbol>'
 svg+='</defs></svg>'
 rt={f:b64('vendor/pyodide/'+f) for f in ['pyodide.js','pyodide.asm.js','pyodide.asm.wasm','python_stdlib.zip','pyodide-lock.json']}
-style=(read('src/style.css')+'\n'+read('src/course.css')).replace('__FONT__',b64('vendor/pretendard/dist/web/variable/woff2/PretendardVariable.woff2'))
+style=(read('src/style.css')+'\n'+read('src/course.css')+'\n'+read('src/handbook.css')).replace('__FONT__',b64('vendor/pretendard/dist/web/variable/woff2/PretendardVariable.woff2'))
 for k,v in [('<!--ICONS-->',svg),('/*WORKER*/',worker),('/*CONTENT*/',data),('/*APP*/',app),('/*STYLE*/',style),('__PYTHON__',js(rt))]:
     assert k in doc
     assert '</script' not in v.lower()

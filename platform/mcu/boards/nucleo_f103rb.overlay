@@ -1,0 +1,17 @@
+/* 보드의 ST-LINK 가상 COM 포트에 연결된 USART2 */
+/ {
+    aliases {
+        joint-uart = &usart2;
+    };
+};
+
+&usart2 {
+    status = "okay";
+    pinctrl-0 = <&usart2_tx_pa2 &usart2_rx_pa3>;
+    pinctrl-names = "default";
+    current-speed = <115200>;
+    data-bits = <8>;
+    parity = "none";
+    stop-bits = "1";
+    /delete-property/ hw-flow-control;
+};

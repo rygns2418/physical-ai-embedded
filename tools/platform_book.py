@@ -1,0 +1,90 @@
+"""Produce self-contained reader pages and a Linux-friendly, source-only lab archive."""
+import base64, csv, html, io, re, zipfile
+from pathlib import Path
+root = Path(__file__).resolve().parents[1]
+base = root/'platform'
+guides = {'materials':'MATERIALS.md','mcu-lab':'mcu/README.md','linux-lab':'linux/README.md',
+          'policy-lab':'policy/README.md','advanced':'policy/ADVANCED.md','capstone':'README.md'}
+guides.update({k:'projects/'+k+'.md' for k in ['bringup','robot','realtime','learning']})
+esc=html.escape
+
+def inline(text, file):
+    def token(m):
+        s=m.group()
+        if s.startswith('`'):return '<code>'+esc(s[1:-1])+'</code>'
+        if s.startswith('**'):return '<strong>'+esc(s[2:-2])+'</strong>'
+        title,url=s[1:-1].split('](',1)
+        if url.startswith('https://'):
+            return '<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(title)+'</a>'
+        target=((base/file).parent/url.split('#')[0]).resolve()
+        for k,v in guides.items():
+            if target==(base/v).resolve():return f'<a href="#{k}">'+esc(title)+'</a>'
+        return esc(title)+' <code>'+esc(url)+'</code>'
+    regex=r'`[^`\n]+`|\*\*[^*]+\*\*|\[[^\]\n]*\]\([^)]+\)'
+    out,lo=[],0
+    for m in re.finditer(regex,text):
+        out.extend([esc(text[lo:m.start()]),token(m)]);lo=m.end()
+    return ''.join(out)+esc(text[lo:])
+
+def guide(file):
+    lines=(base/file).read_text(encoding='utf8').splitlines()
+    body=[];toc=[];i=0
+    def fmt(s):return inline(s,file)
+    def closed(s):return s.startswith(('#','```','|','- ','* ','> ')) or not s.strip()
+    while i<len(lines):
+        line=lines[i].strip();i+=1
+        if not line or line.startswith('# '):continue
+        if line.startswith('```'):
+            code=[]
+            while i<len(lines) and not lines[i].strip().startswith('```'):
+                code.append(lines[i]);i+=1
+            assert i<len(lines),file
+            i+=1
+            body.append('<div class="hand-code"><button type="button" data-hand-copy>복사</button><pre tabindex="0"><code>'+esc('\n'.join(code))+'</code></pre></div>')
+        elif line.startswith('## '):
+            toc.append(line[3:])
+            body.append(f'<h2 tabindex="-1" id="lesson-block-{len(toc)}">'+fmt(line[3:])+'</h2>')
+        elif line.startswith('###'):body.append('<h3>'+fmt(line.lstrip('# '))+'</h3>')
+        elif line.startswith('|'):
+            rows=[line]
+            while i<len(lines) and lines[i].strip().startswith('|'):
+                rows.append(lines[i].strip());i+=1
+            body.append('<div class="hand-table" tabindex="0"><table>')
+            for j,row in enumerate(rows):
+                if j==1 and re.fullmatch(r'[-| :]+',row):continue
+                tag='th' if j==0 else 'td'
+                cols=re.split(r'(?<!\\)\|',row.strip('|'))
+                body.append('<tr>'+''.join(f'<{tag}>'+fmt(v.strip().replace('\\|','|'))+f'</{tag}>' for v in cols)+'</tr>')
+            body.append('</table></div>')
+        elif line.startswith(('- ','* ')):body.append('<p class="hand-li">'+fmt(line[2:])+'</p>')
+        else:
+            while i<len(lines) and not closed(lines[i].strip()) and not re.match(r'^\d+\.',lines[i].strip()):
+                line+=' '+lines[i].strip();i+=1
+            body.append('<p>'+fmt(line.lstrip('> '))+'</p>')
+    return {'html':'\n'.join(body),'toc':toc}
+
+def bundle():
+    pages={k:guide(v) for k,v in guides.items()}
+    files=sorted(p for p in base.rglob('*') if p.is_file()
+        and not any(part.startswith(('.','build-','__pycache__')) or part=='out' for part in p.relative_to(base).parts)
+        and (p.suffix in ('.md','.py','.sh','.overlay','.conf','.h','.c','.dtso','.list','.csv') or p.name=='CMakeLists.txt'))
+    assert {'run.py','inspect_trace.py','mcu/CMakeLists.txt','linux/build.sh','policy/ros.py'}<=set(x.relative_to(base).as_posix() for x in files)
+    buf=io.BytesIO()
+    with zipfile.ZipFile(buf,'w',zipfile.ZIP_DEFLATED,compresslevel=7) as z:
+        for p in files:
+            name=p.relative_to(root).as_posix()
+            assert p.stat().st_size<500000
+            info=zipfile.ZipInfo(name)
+            info.compress_type=zipfile.ZIP_DEFLATED
+            z.writestr(info,p.read_bytes().replace(b'\r\n',b'\n'))
+    (root/'platform-lab.zip').write_bytes(buf.getvalue())
+    trace=[]
+    for name in ['baseline','alternate']:
+        with open(base/'samples'/(name+'.csv'),encoding='utf8') as f:
+            rows=[line for t,src,line in csv.reader(f) if src=='AP' and line.startswith('R S ') and line.endswith(' OK')]
+            assert len(rows)==65
+            trace.append([list(map(int,s.split()[2:6])) for s in rows])
+    return {'pages':pages,'zip':base64.b64encode(buf.getvalue()).decode(),'trace':trace}
+
+if __name__=='__main__':
+    print({k:len(s['html']) for k,s in bundle()['pages'].items()})
