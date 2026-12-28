@@ -89,6 +89,8 @@ function projectHome(){
 function armWorksheet(){
  return `<details class="ds-custom"><summary>내 작업 경로 설계하기</summary>
  <p>세 작업점의 좌표와 이동에 쓸 표본 수를 정하세요. 브라우저에서 완성 예제의 Python 코드를 실행해 두 경로를 새로 계산합니다. 아래 결과는 PC 모형에서 계산한 값입니다.</p>
+ <div class="ds-challenge"><b>18단원 · 연속 검사 경로</b><p>세 곳을 6초 안에 방문하면서 이동 중 최대 오차를 10 mm 이하로 유지해 보세요. 이동 표본 수를 바꾸면 소요 시간과 오차가 함께 달라집니다.</p>
+ <button type="button" id="ds-inspect">검사 경로 불러오기</button> <a href="#18-01/study">실습 해설 ${ico('arrow-right')}</a></div>
  <div class="ds-points"><b>작업점</b><b>x (mm)</b><b>y (mm)</b>
  ${[[260,60],[210,180],[190,70]].map(([x,y],i)=>{
    const name='ABC'[i];
@@ -108,6 +110,19 @@ function armPlayer(compact=false){
  <input aria-label="실행 기록 순서" type="range" min="1" max="108" value="48" id="ds-sample">
  <output for="ds-sample" id="ds-counter">48 / 108</output></div>
  <div class="ds-info"></div>${compact?'':`<p class="ds-legend">점선은 계획한 경로, 실선은 응답에서 계산한 팔 끝의 이동 경로입니다. A·B·C는 세 작업점입니다. 명령을 보낸 순간과 관절이 목표에 도달한 순간을 비교하세요.</p>${cyclePanel()}${armWorksheet()}`}</section>`
+}
+function scheduleTable(rows,selected,isLesson){
+ const tr=rows.map(([n,t,a,b,c,d])=>{
+  if(t===null)return `<tr><th scope="row">${n}회</th><td colspan="3">관절 범위 벗어남</td></tr>`;
+  const cell=(peak,end)=>`<td>${peak.toFixed(3)}<small>도착 ${end.toFixed(3)}</small></td>`;
+  return `<tr ${n===selected?'class="ds-current"':''}><th scope="row">${n}회${n===selected?'<small>선택</small>':''}</th><td>${t.toFixed(2)}초</td>${cell(a,b)}${cell(c,d)}</tr>`
+ }).join('');
+ const match=rows.filter(([n,t,a,b,c,d])=>t!==null&&t<=6&&Math.max(a,c)<=10&&Math.max(b,d)<=1).map(v=>v[0]+'회');
+ return `<section class="ds-timing"><h3>같은 경로에 시간을 다르게 배정하면</h3>
+ <p>각 구간은 이동 뒤 12회 동안 목표를 유지합니다. 계획 시간은 세 구간 전체의 값입니다. 두 제어 방식은 경로 전체의 최대 오차와 세 도착 지점 중 가장 큰 오차를 mm로 표시합니다.</p>
+ <table aria-label="이동 표본 수에 따른 계획 시간과 위치 오차"><thead><tr><th scope="col">이동</th><th scope="col">계획 시간</th><th scope="col">기준 제어기</th><th scope="col">학습 모델</th></tr></thead><tbody>${tr}</tbody></table>
+ ${isLesson?`<p class="ds-balance">6초 이내, 전체 오차 10 mm 이하, 도착 오차 1 mm 이하를 두 방식 모두 만족하는 선택지는 <b>${match.join(', ')||'없음'}</b>입니다. 다른 조건도 선택해 그래프를 비교해 보세요.</p>`:''}
+ </section>`
 }
 function cyclePanel(){
  return `<section class="ds-cycle">
@@ -207,10 +222,16 @@ function bindArm(){
   };
   $('#ds-default').onclick=()=>{
    stopRun();options.forEach(el=>el.value=el.defaultValue);len.value=24;
-   result.hidden=true;output.textContent='처음 제공한 기록으로 돌아왔습니다.';change(PLATFORM.arm,false)
+   result.hidden=true;output.classList.remove('error');output.textContent='처음 제공한 기록으로 돌아왔습니다.';change(PLATFORM.arm,false)
   };
   for(const el of [...options,len])el.oninput=()=>{
    stopRun();pause();result.hidden=true;output.textContent='바꾼 내용을 적용하려면 경로를 다시 계산하세요. 그래프는 이전 결과입니다.'
+  };
+  $('#ds-inspect').onclick=()=>{
+   stopRun();pause();
+   options.forEach((el,i)=>{el.value=[260,60,215,135,230,105][i]});len.value=24;
+   result.hidden=true;output.classList.remove('error');
+   output.textContent='검사 경로를 불러왔습니다. 경로 계산을 눌러 다섯 가지 이동 시간을 비교하세요.'
   };
   $('#run-arm').onclick=()=>{
    if($('#run-arm').textContent==='중지'){stopRun();return}
@@ -218,13 +239,13 @@ function bindArm(){
    pause();
    const v=options.map(el=>el.valueAsNumber),points=[v.slice(0,2),v.slice(2,4),v.slice(4,6)],steps=Number(len.value);
    if(points.some(pt=>pt.some(v=>!Number.isSafeInteger(v)))||![12,24,36,48,60].includes(steps))return;
-   const source=PLATFORM.armCode+'print(json.dumps(experiment('+JSON.stringify(points)+','+steps+')))\n';
+   const source=PLATFORM.armCode+'print(json.dumps(experiment('+JSON.stringify(points)+','+steps+',compare=True)))\n';
    execute('arm',{source,display:data=>{
     change(data,true);
-    const measure=rows=>`최대 오차 ${Math.max(...rows.map(v=>v[9])).toFixed(2)} mm · 마지막 오차 ${rows[rows.length-1][9].toFixed(2)} mm`;
+    const lessonPath=v.join(',')==='260,60,215,135,230,105';
     const cmd=points.map(pair=>'--point='+pair.join(',')).join(' ')+' --steps '+steps;
-    result.innerHTML=`<b>기준 제어기</b> ${measure(data.control)}<br><b>학습 모델</b> ${measure(data.edge)}
-     <p>PC에서 같은 경로를 실행하려면 다음 명령을 사용하세요.</p>
+    result.innerHTML=`${scheduleTable(data.timing,steps,lessonPath)}
+     <p>아래 명령은 PC 모형의 시연으로 다시 학습합니다. 기존 가중치를 보존하려면 별도 폴더에 푼 완성 예제의 platform에서 실행하세요.</p>
      <div class="hand-code"><button data-hand-copy>복사</button><pre tabindex="0"><code>python3 -m arm.demo ${cmd} --name my-arm
 python3 -m arm.learn
 python3 -m arm.demo --mode int8 ${cmd} --name my-int8</code></pre></div>

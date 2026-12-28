@@ -12,6 +12,8 @@
 
 linux/book_limit.c의 일치 표와 probe 함수, init.c의 속성 읽기 위치를 비교한다. 자동 시험은 06단원의 TF-A와 U-Boot도 거친다. 부팅 로그에서 드라이버가 장치에 연결된 줄을 찾는다.
 
+[실습 해설 · 같은 입력이 다른 명령으로 바뀌는 지점](../../platform/study/09.md)
+
 [상세 실습서](../../platform/design/linux-system.md) · [준비물](../../platform/MATERIALS.md) · [가상 MCU 대체 경로](../../platform/virtual.md)
 
 다음 명령은 같은 platform 폴더에서 실행한다.

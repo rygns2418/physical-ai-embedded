@@ -12,6 +12,8 @@
 
 호스트에서 시험한 함수를 대상으로 CPU와 명령어 모드를 지정해 컴파일한다. 최적화가 함수 경계를 없애지 않도록 관찰용 빌드에서는 인라인을 끈다. step_position의 세 인수가 어디에 들어오고 결과를 어떤 레지스터에 담는지 찾는다.
 
+[실습 해설 · C의 인수 세 개를 레지스터에서 추적하기](../../platform/study/02.md)
+
 [상세 실습서](../../platform/design/firmware.md) · [준비물](../../platform/MATERIALS.md) · [가상 MCU 대체 경로](../../platform/virtual.md)
 
 다음 명령은 같은 platform 폴더에서 실행한다.

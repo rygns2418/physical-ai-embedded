@@ -24,7 +24,7 @@ function courseIndex(){
 function courseIntro(){
  const recent=all.find(o=>state.last.split('/')[0]===o.id);
  const returning=!!recent&&(state.visited||state.last!=='01-01/theory'||Object.keys(state.done).length>0);
- const jump=returning?'#'+recent.id+'/'+(modes.includes(state.last.split('/')[1])?state.last.split('/')[1]:'theory'):'#01-01/theory';
+ const jump=returning?'#'+recent.id+'/'+([...modes,'field','optional','study','portfolio','design','pipeline'].includes(state.last.split('/')[1])?state.last.split('/')[1]:'theory'):'#01-01/theory';
  const label=returning?'이어서 학습하기':'첫 수업 시작하기';
  return `${courseBar()}
   <main id="co-main" tabindex="-1">
@@ -42,7 +42,7 @@ function courseIntro(){
     <div><div class="co-kicker">과정 소개</div>
     <h2>임베디드 기초부터<br>피지컬 AI까지</h2>
     <p>컴퓨터 구조와 C부터 운영체제, 제어공학과 AI까지 배웁니다. 각 단계에서 만든 소프트웨어를 다음 단계에 이어 쓰면서 하나의 장치를 완성합니다.</p>
-    <p>로봇 팔을 예로 들어 봅시다. 펌웨어가 센서에서 관절 각도를 읽으면 제어기는 목표 각도와 비교해 다음 명령을 계산합니다. 이때 목표와 현재 각도, 명령을 짝지어 기록하면 로봇의 동작을 가르칠 시연 데이터가 됩니다.</p>
+    <p>실습에서는 관절이 두 개인 로봇 팔을 모형으로 다룹니다. MCU가 관절 위치를 갱신하면 리눅스에서 실행되는 제어기가 목표와 현재 위치를 비교해 다음 명령을 계산합니다. 목표, 명령을 내리기 직전의 위치, 실제 명령을 함께 기록하면 모델을 학습시킬 시연 데이터가 됩니다.</p>
     <p>마지막에는 학습한 모델을 리눅스에 올려 처음 만든 제어기에 명령을 보냅니다. 같은 구조를 활용해 원하는 장치와 자동화 기능을 설계하는 것이 이 과정의 목표입니다.</p>
     <div class="hb-links">${handLink('plan','실습 설계표')}${handLink('integration','완성한 시스템 살펴보기')}</div></div>
     <nav class="co-thread" aria-label="실습 단계별 학습 내용">
@@ -82,7 +82,7 @@ function courseIntro(){
   <section class="co-wrap co-block" id="start">
    <div class="co-kicker">학습 안내</div><h2>시작하기 전에</h2>
    <div class="co-faq">
-    <details><summary>실제 로봇이나 개발 보드가 필요한가요?</summary><p>기본 수업의 Python 실습과 설계 과제는 브라우저에서 실행됩니다. 운영체제를 빌드하고 통합할 때는 리눅스 환경과 QEMU를 사용합니다. 실물 MCU는 선택 사항입니다. <a href="#materials">준비물과 설치 안내</a>에서 실습별 환경을 확인하세요.</p></details>
+    <details><summary>실제 로봇이나 개발 보드가 필요한가요?</summary><p>브라우저 실험은 PC만 있으면 됩니다. 03단원부터 본 실습은 NUCLEO-F103RB 한 장과 USB 데이터 케이블을 씁니다. 06단원부터는 PC의 QEMU ARM64가 상위 컴퓨터 역할을 합니다. 관절 움직임은 코드로 계산하므로 모터는 필요 없습니다. 보드가 없으면 <a href="#virtual">가상 MCU 실습</a>으로 시작할 수 있습니다. <a href="#materials">준비물과 설치 안내</a>에서 실습별 환경을 확인하세요.</p></details>
     <details><summary>포트폴리오에는 어떤 내용을 남기나요?</summary><p>각 단원의 실습 탭에서 설계 과제를 풀고 포트폴리오를 엽니다. 담당한 구현, 실행 환경, 비교 조건과 측정값, 실패 원인과 개선 근거를 기록하세요. 단원별로 저장하거나 학습 기록에서 작성한 내용을 한 파일로 받을 수 있습니다. 예제에서 가져온 코드와 직접 바꾼 코드를 구분하고, 실제 보드에서 확인한 범위를 명시하세요.</p></details>
     <details><summary>SoC 개발은 어디까지 다루나요?</summary><p>프로세서 구조와 메모리, 초기 구동 펌웨어, 부트로더, 리눅스 이식과 드라이버를 중심으로 SoC의 시스템 소프트웨어를 배웁니다. RTL 설계와 반도체 물리 설계는 범위에 포함하지 않습니다.</p></details>
     <details><summary>어떤 순서로 공부하면 되나요?</summary><p>이론 탭에서 결과를 예상하고 실습 탭에서 코드를 실행하세요. 조건을 하나씩 바꿔 결과를 비교한 뒤 퀴즈에서 근거를 설명합니다. 단원을 마칠 때마다 본 실습에서 앞 단원의 결과를 확장하세요. 설계 과제에서는 함수를 직접 구현하고 여섯 가지 시험으로 점검할 수 있습니다.</p></details>
@@ -113,7 +113,13 @@ function showCourse(anchor='course',push=false){
 function openBookURL(){
  const dest=location.hash.slice(1);
  if(dest==='page'||dest==='co-main')return;
- if(Object.hasOwn(sections,dest))showWorkbook(dest);
+ if(dest==='integration/inspect'){
+  showWorkbook('integration');
+  const editor=$('.ds-custom');
+  editor.open=true;$('#ds-inspect').click();
+  editor.scrollIntoView({block:'start'});
+ }
+ else if(Object.hasOwn(sections,dest))showWorkbook(dest);
  else if(!dest||courseHashes.includes(dest))showCourse(dest||'course');
  else navigate(dest,true);
 }

@@ -12,6 +12,8 @@ PC에서 학습한 계수를 ARM64 프로그램에 넣는다. 처음 배운 숫�
 
 arm/learn.py에서 출력별 양자화를 구현한다. 모델의 가중치를 정수로 저장하고 C 추론 코드가 읽을 헤더를 만든다. 원래 커널과 장치 트리를 유지하고 초기 파일시스템에 추론 프로그램을 넣는다.
 
+[실습 해설 · 가중치를 8비트로 저장해도 계산이 실수인 이유](../../platform/study/17.md)
+
 [상세 실습서](../../platform/design/edge-ai.md) · [준비물](../../platform/MATERIALS.md) · [가상 MCU 대체 경로](../../platform/virtual.md)
 
 다음 명령은 같은 platform 폴더에서 실행한다.

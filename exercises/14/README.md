@@ -10,7 +10,9 @@
 
 앞에서 준비한 13단원의 관절 순서와 mrad 단위
 
-ROS 2 실습은 5단계 실습서의 준비 절차를 먼저 따른다. 첫 터미널에서 관찰 노드를 실행한 뒤 두 번째 터미널에서 제어기를 시작한다. 어깨와 팔꿈치를 이름으로 구분하고 mrad를 rad로 바꾼다.
+ROS 2 실습은 5단계 실습서의 준비 절차를 먼저 따른다. 첫 터미널에서 관찰 노드를 실행한 뒤 두 번째 터미널에서 제어기를 시작한다. J 요청으로 같은 시각의 두 위치를 읽고, 어깨와 팔꿈치를 이름으로 구분해 mrad를 rad로 바꾼다.
+
+[실습 해설 · 두 관절의 이름, 단위와 시각을 맞춰 한 자세로 만들기](../../platform/study/14.md)
 
 [상세 실습서](../../platform/design/motion.md) · [준비물](../../platform/MATERIALS.md) · [가상 MCU 대체 경로](../../platform/virtual.md)
 
@@ -19,14 +21,16 @@ ROS 2 실습은 5단계 실습서의 준비 절차를 먼저 따른다. 첫 터�
 ```bash
 # 터미널 A
 source /opt/ros/jazzy/setup.bash
+export ROS_DOMAIN_ID=73 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 python3 -m arm.ros
 
 # 터미널 B
 source /opt/ros/jazzy/setup.bash
+export ROS_DOMAIN_ID=73 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 python3 -m arm.demo --chain --serial "$PORT" --mode control --ros
 ```
 
-관절 상태 토픽 /arm/joint_states를 구독한 쪽에서도 같은 팔 끝 좌표를 얻는다. ROS 2가 준비되지 않았으면 13단원의 CSV를 15단원에 넘길 수 있다.
+관절 상태 토픽 /arm/joint_states를 구독한 쪽에서 팔 끝 좌표를 계산한다. 두 축을 함께 읽은 값은 -states.csv에 남는다. ROS 2가 준비되지 않았으면 13단원의 CSV를 15단원에 넘길 수 있다.
 
 로봇의 감지·판단·제어를 여러 프로그램으로 나누면 각 프로그램이 서로 다른 속도로 일한다. ROS 2에서 데이터를 주고받는 규칙을 정하고 관측이 제때 제어에 쓰였는지 기록으로 확인한다.
 

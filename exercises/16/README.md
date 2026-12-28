@@ -12,6 +12,8 @@ PC · Python과 AP–MCU 연결
 
 각 목적지까지 이동 24회와 유지 12회를 기록한다. 시작 자세로 돌아오는 동작은 제외한다. 모델 입력으로 목표 좌표와 직전 위치를 주고 시연자가 내린 두 명령을 학습한다. 학습한 실수 가중치를 먼저 저장한다.
 
+[실습 해설 · 시연 한 행에 담을 관측과 정답을 정하기](../../platform/study/16.md)
+
 [상세 실습서](../../platform/design/edge-ai.md) · [준비물](../../platform/MATERIALS.md) · [가상 MCU 대체 경로](../../platform/virtual.md)
 
 다음 명령은 같은 platform 폴더에서 실행한다.

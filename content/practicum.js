@@ -63,7 +63,8 @@ head -5 arm/out/timing.csv`,
  ['리눅스 AP와 실물 MCU의 명령·응답 연결','ARM64 virt ↔ PC ↔ NUCLEO','09단원의 부팅 이미지와 10단원의 직렬 포트',
   '개발 PC에서 두 통신 경로를 중계한다. 첫 명령의 순번을 기준으로 PC의 요청 P, AP의 제한된 명령 C, MCU의 응답 S, AP가 돌려준 R S를 찾는다. 소프트웨어 상한과 현재 관절 위치가 언제 다른지 설명한다.',
   `python3 -m arm.single --chain --serial "$PORT" --open-loop
-grep -E ',(P 1 |C 1 |S 1 |R S 1 )' arm/out/axis-uart.csv`,
+grep -E ',(P 1 |C 1 |S 1 |R S 1 )' arm/out/axis-uart.csv
+cp arm/out/axis-uart.csv arm/out/open-loop.csv`,
   '요청 900은 800으로 제한된다. 수용 순간의 위치는 아직 0이다. 이 실험은 미리 정한 목표를 전송한다. 다음에는 MCU의 응답을 읽어 그때마다 다음 명령을 계산한다.'],
  ['관측값으로 한 관절의 다음 명령 계산','AP와 NUCLEO · 한 관절','11단원의 순번과 위치 응답',
   'arm/control.py의 feedback에 직전 관측과 목표의 차이를 반영한다. 11단원에서 살펴본 통신 경로에 이 함수를 연결한다. 이득을 0.35로 낮추고 같은 목표에 도달하기까지 필요한 표본 수를 비교한다.',
@@ -78,15 +79,17 @@ python3 -m arm.geometry
 python3 -m arm.demo --chain --serial "$PORT" --mode control`,
   'nucleo-control.csv에 목표 좌표와 두 관절 위치, 팔 끝 좌표가 저장된다. 다음에는 두 위치를 ROS 2가 해석할 수 있는 이름과 단위로 보낸다.'],
  ['관절 상태를 ROS 2로 발행하고 기록하기','개발 PC · ROS 2 Jazzy','13단원의 관절 순서와 mrad 단위',
-  'ROS 2 실습은 5단계 실습서의 준비 절차를 먼저 따른다. 첫 터미널에서 관찰 노드를 실행한 뒤 두 번째 터미널에서 제어기를 시작한다. 어깨와 팔꿈치를 이름으로 구분하고 mrad를 rad로 바꾼다.',
+  'ROS 2 실습은 5단계 실습서의 준비 절차를 먼저 따른다. 첫 터미널에서 관찰 노드를 실행한 뒤 두 번째 터미널에서 제어기를 시작한다. J 요청으로 같은 시각의 두 위치를 읽고, 어깨와 팔꿈치를 이름으로 구분해 mrad를 rad로 바꾼다.',
   `# 터미널 A
 source /opt/ros/jazzy/setup.bash
+export ROS_DOMAIN_ID=73 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 python3 -m arm.ros
 
 # 터미널 B
 source /opt/ros/jazzy/setup.bash
+export ROS_DOMAIN_ID=73 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 python3 -m arm.demo --chain --serial "$PORT" --mode control --ros`,
-  '관절 상태 토픽 /arm/joint_states를 구독한 쪽에서도 같은 팔 끝 좌표를 얻는다. ROS 2가 준비되지 않았으면 13단원의 CSV를 15단원에 넘길 수 있다.'],
+  '관절 상태 토픽 /arm/joint_states를 구독한 쪽에서 팔 끝 좌표를 계산한다. 두 축을 함께 읽은 값은 -states.csv에 남는다. ROS 2가 준비되지 않았으면 13단원의 CSV를 15단원에 넘길 수 있다.'],
  ['관절 모형과 기판의 응답 비교','PC 모형과 같은 경로의 실행 기록','13·14단원에서 얻은 관측과 명령',
   '같은 세 작업점을 두 경로에서 재생한다. PC 모형은 40 ms마다 정확히 갱신한다. 기판의 응답은 명령을 받은 시각에 따라 달라질 수 있다. 팔 끝 도착 오차와 진행 중의 추종 오차를 나눠 비교한다.',
   `python3 -m arm.demo --mode control

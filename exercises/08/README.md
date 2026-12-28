@@ -12,6 +12,8 @@
 
 linux/limit.dtso에 book-axis 노드를 작성한다. 장치 종류와 동작 범위 800 mrad를 선언한다. 직접 부팅과 펌웨어 부팅의 가상 기계 구성이 달라 각 기계에서 얻은 원본 트리에 같은 오버레이를 적용한다.
 
+[실습 해설 · 같은 커널에 다른 장치 설정을 전달하기](../../platform/study/08.md)
+
 [상세 실습서](../../platform/design/linux-system.md) · [준비물](../../platform/MATERIALS.md) · [가상 MCU 대체 경로](../../platform/virtual.md)
 
 다음 명령은 같은 platform 폴더에서 실행한다.

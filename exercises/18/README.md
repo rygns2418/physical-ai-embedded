@@ -12,6 +12,8 @@ ARM64 AP와 NUCLEO · 2축 로봇 팔
 
 공통 경로를 선택한다. 두 모드의 펌웨어, 작업 경로와 관절 범위를 유지한다. 초기 자세에서 각각 실행한 뒤 48번째 표본의 입력과 명령, 다음 표본의 관측을 대조한다.
 
+[실습 해설 · 같은 로봇 팔을 정지 촬영과 연속 검사에 쓰려면](../../platform/study/18.md)
+
 [상세 실습서](../../platform/design/edge-ai.md) · [준비물](../../platform/MATERIALS.md) · [가상 MCU 대체 경로](../../platform/virtual.md)
 
 다음 명령은 같은 platform 폴더에서 실행한다.

@@ -42,7 +42,7 @@ function downloadReport(ns){
  saveFile('physical-ai-'+(ns.length===1?pad(ns[0]):'portfolio')+'.md',experimentReport(ns),'text/markdown;charset=utf-8')
 }
 function openExercisePanel(name){
- if(name==='optional')$('#field').open=true;
+ if(name==='optional'||name==='study')$('#field').open=true;
  const el=$('#'+name);
  if(el){el.open=true;el.scrollIntoView({block:'start'})}
 }

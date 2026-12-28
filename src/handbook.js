@@ -33,14 +33,14 @@ function platformMap(){
  </section>`
 }
 function practiceIndex(){
- return `<div class="hb-banner ds-practice"><div><h2>실습을 시작하기 전에</h2><p>실습용 ZIP을 한 번 풀고 <code>student/platform</code> 폴더에서 18개 단원을 이어 갑니다. 단원별 본 실습은 6단계 종합설계의 일부입니다.</p>
+ return `<div class="hb-banner ds-practice"><div><h2>실습을 시작하기 전에</h2><p>실습용 ZIP을 한 번 풀고 <code>student/platform</code> 폴더에서 18개 단원을 이어 갑니다. 단원 제목을 누르면 본 실습이 열립니다. 실습 해설에서는 소스와 실행 기록을 읽고 조건을 바꿔 결과를 비교합니다.</p>
  <div class="hb-links">${handLink('plan','전체 실습 설계표')}${handLink('projects','6단계 종합설계')}${handLink('virtual','보드가 없을 때')}</div></div></div>
  ${platformMap()}
  <h2>단원별 실습</h2><p>제목을 선택하면 이전 단원에서 준비할 것과 이번에 실행할 코드가 열립니다. 브라우저 실험과 설계 문제는 본 실습에 필요한 원리를 따로 연습할 때 활용하세요.</p>
  ${pathways.map(([a,b,name],i)=>`<section class="hb-unit">
  <div class="hb-stage"><h3>${i+1}단계 · ${name}</h3>${handLink(stages[i][0],'종합설계 '+pad(i+1))}</div>
  <p>${stages[i][2]}</p>
- <div class="hb-chapters">${keys.filter(k=>k>=a&&k<=b).map(k=>`<article><small>${pad(k)}단원 · ${esc(BOOK[k].title)}</small><h4><a href="#${pad(k)}-01/field">${esc(BOOK[k].practical.name)} ${ico('arrow-right')}</a></h4><span>${esc(BOOK[k].practical.environment)}</span><div>${[['01/lab','브라우저 실험'],['08/design','설계 문제'],['01/seminar','심화 이론']].map(([slug,title])=>`<a href="#${pad(k)}-${slug}">${title}</a>`).join('')}</div></article>`).join('')}</div>
+ <div class="hb-chapters">${keys.filter(k=>k>=a&&k<=b).map(k=>`<article><small>${pad(k)}단원 · ${esc(BOOK[k].title)}</small><h4><a href="#${pad(k)}-01/field">${esc(BOOK[k].practical.name)} ${ico('arrow-right')}</a></h4><span>${esc(BOOK[k].practical.environment)}</span><div>${[['01/study','실습 해설'],['01/lab','브라우저 실험'],['08/design','설계 문제'],['01/seminar','심화 이론']].map(([slug,title])=>`<a href="#${pad(k)}-${slug}">${title}</a>`).join('')}</div></article>`).join('')}</div>
  <a class="hb-finish" href="#${stages[i][0]}"><b>${stages[i][3]}</b><span>${stages[i][4]}</span>${ico('arrow-right')}</a>
  </section>`).join('')}
  <div class="hb-banner ds-practice"><div><h2>시스템 통합 실습</h2><p>앞에서 만든 펌웨어와 리눅스, 제어기와 AI를 함께 실행한 기록을 살펴보고 로봇 팔의 경로를 설계합니다.</p></div>${handLink('integration','통합 실습 열기')}</div>

@@ -9,7 +9,8 @@ const check = (ok,name)=>{if(!ok)throw Error(id+' '+name)};
 for(let p=1;p<=18;p++){
  part=p; chapter=BOOK[p];const f=FIELD[p],d=DEEP[p];id=String(p);
  check(chapter.connection?.length===4&&chapter.connection.every(x=>x.length>6),'chapter continuity');
- const current=chapter.practical;
+ const current=chapter.practical,note=PLATFORM.study[p];
+ check(note.title&&note.html.includes('<h3>')&&note.html.includes('터미널에서 실행')&&note.html.includes('href="https://'),'study content');
  check(['environment','name','previous','plan','commands','result'].every(key=>current[key]?.trim()),'empty main lab');
  check(!/NUCLEO.*LED|qemu_cortex_m3/.test(current.commands),'unrelated exercise in primary course');
  const h=chapter.seminar;
@@ -28,6 +29,8 @@ for(let p=1;p<=18;p++){
    check(!/undefined|NaN|\[object Object\]/.test(id==='17-08'?s.replaceAll('NaN과',''):s),'invalid text '+fn.name);
    check(!/<button\b[^>]*>(?:(?!<\/button>)[\s\S])*?<button\b/.test(s),'nested buttons');
    if(fn!==quiz)check(s.includes('href="#'+dest+'/theory"')&&s.includes('href="#'+dest+'/lab"'),'connection links');
+   if(fn===lab)check(s.includes('href="#integration/inspect"')===(p===18),'inspection link');
+   if(fn===lab)check(s.includes('id="study"')&&s.includes(esc(note.title))&&s.includes(note.html)&&!s.includes('lesson-block-'),'study visible');
    if(fn===lab)check(s.includes(esc(current.name))&&s.includes(esc(current.commands))&&s.includes('id="optional"')&&s.includes('href="#'+routeFor(p)[0]+'"'),'main lab contents');
    if(fn===theory&&idx===1)check(s.includes(chapter.connection[0]),'chapter opening');
    if(fn===quiz&&idx===8)check(s.includes('풀이와 설계 이유')&&s.includes('href="#'+(p===18?'integration':slug(p+1,1)+'/theory')+'"'),'chapter close');
@@ -81,6 +84,9 @@ const intro=courseIntro(), designHome=workbook('projects'), practiceHome=workboo
 for(let p=1;p<=18;p++)for(const page of [intro,practiceHome,workbook(routeFor(p)[0])]){
  check(page.includes('href="#'+slug(p,1)+'/field"'),'missing main lab '+p)
 }
+for(let p=1;p<=18;p++)check(practiceHome.includes('href="#'+slug(p,1)+'/study"'),'main lab study '+p);
+const inspection=scheduleTable([[24,4.32,11.046,.08,10.924,.36],[36,5.76,7.487,.08,7.369,.363],[48,7.2,5.724,.08,5.606,.36],[60,null]],24,true);
+check(inspection.includes('<b>36회</b>')&&inspection.includes('관절 범위 벗어남')&&inspection.includes('11.046')&&workbook('integration').includes('id="ds-inspect"'),'inspection path');
 check(BOOK[5].practical.commands.includes('axis_f103')&&BOOK[6].practical.commands.includes('chain.sh'),'target continuity');
 check(practiceHome.includes('#18-01/optional')&&practiceHome.includes('#plan')&&practiceHome.includes('#virtual'),'supplements');
 check(stages.length===pathways.length&&designHome.includes('임베디드 로봇 시스템 종합설계'),'design syllabus');
@@ -119,6 +125,7 @@ for(const [a,b,name,lead,lab] of pathways){
  const sample=all.find(x=>x.id===lab);
  check(sample&&sample.p>=a&&sample.p<=b&&groups[a].includes(name),'course section '+name);
 }
+check(intro.includes('NUCLEO-F103RB 한 장')&&intro.includes('href="#virtual"')&&!intro.includes('실물 MCU는 선택 사항'),'primary hardware');
 check(pathways.length===6&&intro.includes('18개 단원 · 144개 수업'),'overview');
 for(const {id:lid} of all)check(intro.includes('href="#'+lid+'/theory"'),'syllabus '+lid);
 state.last='13-08/lab';state.visited=true;

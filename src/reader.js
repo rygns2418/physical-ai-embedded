@@ -119,6 +119,14 @@ function snippet(title,code){
  const j=snippets.push({title,code})-1;
  return `<section class="console"><div class="bar row"><strong>${ico('terminal')}${esc(title)}</strong><button data-copy="${j}">${ico('copy')}복사</button>${/^[\w.-]+\.\w+$/.test(title)?'<button data-dl="'+j+'">'+ico('download')+'저장</button>':''}</div><pre tabindex="0">${esc(code)}</pre></section>`
 }
+function studyPanel(){
+ const s=PLATFORM.study[part];
+ return `<details class="stack more-lab lab-reading" id="study">
+ <summary>${ico('book-open')}실습 해설 · ${esc(s.title)}</summary>
+ <div class="study-body">${s.html}</div>
+ <div class="optionrow"><a class="soft" href="#${slug(part,1)}/field">본 실습 처음으로</a>${part===18?'<a class="soft" href="#integration/inspect">검사 경로 설계하기</a>':`<a class="soft" href="#${slug(part+1,1)}/field">${pad(part+1)}단원 본 실습 ${ico('arrow-right')}</a>`}</div>
+ </details>`
+}
 function field(){
  const p=chapter.practical,[key,title]=routeFor(part);
  return `<details class="panel stack lab course-practice" id="field">
@@ -130,6 +138,7 @@ function field(){
  <p class="fine">실습용 ZIP을 처음 한 번 풀고 student/platform 폴더에서 실행합니다. 개발 도구 설치와 기판에 기록하는 순서는 상세 실습서를 따르세요.</p>
  ${snippet('platform 폴더에서 실행',p.commands)}
  ${call('layers','이번 결과와 다음 단계',p.result,'info')}
+ ${studyPanel()}
  <div class="optionrow">${part>1?`<a class="soft" href="#${slug(part-1,1)}/field">이전 실습</a>`:''}<a class="soft" href="#practice">실습편 목차</a>${part<18?`<a class="soft" href="#${slug(part+1,1)}/field">다음 실습 · ${esc(BOOK[part+1].practical.name)} ${ico('arrow-right')}</a>`:'<a class="soft" href="#integration">두 제어 방식 비교</a>'}</div>
  ${additionalField()}</details>`
 }
@@ -198,11 +207,11 @@ function show(){
 function navigate(path,fromHash=false){
  toggleCourse(false);state.visited=true;
  const [requested,tab]=path.split('/'),item=all.find(s=>s.id===requested)||all[0];
- part=item.p;idx=item.i;lesson=item.l;chapter=BOOK[part];id=item.id;const panel=(['portfolio','design','field','optional'].includes(tab)||(part===18&&tab==='pipeline'))?tab:null;mode=panel?'lab':modes.includes(tab)?tab:'theory';expanded=part;
+ part=item.p;idx=item.i;lesson=item.l;chapter=BOOK[part];id=item.id;const panel=(['portfolio','design','field','optional','study'].includes(tab)||(part===18&&tab==='pipeline'))?tab:null;mode=panel?'lab':modes.includes(tab)?tab:'theory';expanded=part;
  if(modal.open)modal.close();menu(false);
- state.last=id+'/'+mode;persist();
+ state.last=id+'/'+(panel||mode);persist();
  if(!fromHash&&location.hash!=='#'+state.last){try{history.pushState(null,'','#'+state.last)}catch{location.hash=state.last}}
- document.title=(mode==='seminar'?chapter.seminar.title:lesson.title)+' · 피지컬 AI 임베디드';
+ document.title=(panel==='study'?PLATFORM.study[part].title:panel==='field'?chapter.practical.name:mode==='seminar'?chapter.seminar.title:lesson.title)+' · 피지컬 AI 임베디드';
  $('#eyebrow').textContent='CHAPTER '+pad(part)+'  /  18';
  $('#chapter').textContent=chapter.title;
  $$('[data-mode]').forEach(b=>b.setAttribute('aria-selected',b.dataset.mode===mode));
@@ -220,6 +229,7 @@ function listing(type){
   const matches=x=>key.every(k=>x.toLowerCase().includes(k));
   $('#results').innerHTML=(dict?Object.entries(terms).filter(([k,v])=>matches(k+' '+v)).sort().map(([k,v])=>`<div class="result"><strong>${k}</strong><p>${esc(v)}</p></div>`).join(''):all.filter(o=>matches(o.id+o.title+JSON.stringify(o.l))).map(result).join('')+
   keys.map(p=>{const deep=DEEP[p],f=FIELD[p],u=DESIGN[p];const a=BOOK[p].principle;return (matches(JSON.stringify(BOOK[p].seminar))?`<button class="result" data-go="${slug(p,1)}/seminar"><small>${pad(p)}단원 · 심화</small>${esc(BOOK[p].seminar.title)}</button>`:'')+(matches(JSON.stringify(BOOK[p].evidence))?`<button class="result" data-go="${slug(p,8)}/portfolio"><small>${pad(p)}단원 · 포트폴리오</small>${esc(BOOK[p].evidence.artifact)}</button>`:'')+(matches([a.intro,a.core,a.example].join(' '))?`<button class="result" data-go="${slug(p,1)}/theory"><small>${pad(p)}단원 · 핵심 원리</small>${esc(BOOK[p].title)}</button>`:'')+(matches([...a.check,a.next].join(' '))?`<button class="result" data-go="${slug(p,BOOK[p].lessons.length)}/quiz"><small>${pad(p)}단원 · 마무리</small>${esc(a.check[0])}</button>`:'')+(matches(JSON.stringify(u))?`<button class="result" data-go="${slug(p,BOOK[p].lessons.length)}/lab" data-design="1"><small>${pad(p)}단원 · 설계 과제</small>${esc(u.title)}</button>`:'')+(deep&&matches(JSON.stringify(deep))?`<button class="result" data-go="${slug(p,deep.at)}/theory" data-deep="1"><small>${pad(p)}단원 · 심화</small>${esc(deep.title)}</button>`:'')+
+  (matches(PLATFORM.study[p].title+' '+PLATFORM.study[p].html.replace(/<[^>]+>/g,' '))?`<button class="result" data-go="${slug(p,1)}/study"><small>${pad(p)}단원 · 실습 해설</small>${esc(PLATFORM.study[p].title)}</button>`:'')+
   (matches(JSON.stringify(BOOK[p].practical))?`<button class="result" data-go="${slug(p,1)}/field"><small>${pad(p)}단원 · 본 실습</small>${esc(BOOK[p].practical.name)}</button>`:'')+(f&&matches(JSON.stringify(f))?`<button class="result" data-go="${slug(p,1)}/optional"><small>${pad(p)}단원 · 선택 실습</small>${esc(f.title)}</button>`:'')}).join(''))||'<p>일치하는 항목이 없습니다.</p>'
  };$('#query').oninput=update;$('#query').focus();update()
 }
@@ -418,6 +428,17 @@ addEventListener('hashchange',openBookURL);
 addEventListener('resize',()=>{if(innerWidth>960)menu(false)});
 modal.addEventListener('click',e=>{if(e.target===modal){const b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientY<b.top||e.clientX>b.right||e.clientY>b.bottom)modal.close()}});
 $$('[data-icon]').forEach(x=>{x.innerHTML=ico(x.dataset.icon);if(x.title)x.setAttribute('aria-label',x.title)});
+// The reader positions each deep link after building its content.
+if('scrollRestoration' in history)history.scrollRestoration='manual';
 theme();if(['#co-main','#page'].includes(location.hash))showCourse();else openBookURL();
+const initialAnchor=location.hash;
+if(/\/(?:study|field|optional|design|portfolio|inspect|pipeline)$/.test(initialAnchor)){
+ let moved=false;
+ for(const ev of ['wheel','touchstart','pointerdown','keydown'])addEventListener(ev,()=>{moved=true},{once:true,passive:true});
+ const target=initialAnchor.split('/')[1];
+ const realign=()=>{if(!moved&&location.hash===initialAnchor)$(target==='inspect'?'.ds-custom':'#'+target)?.scrollIntoView({block:'start'})};
+ addEventListener('pageshow',()=>requestAnimationFrame(realign),{once:true});
+ if(document.fonts)document.fonts.ready.then(()=>requestAnimationFrame(realign))
+}
 setTimeout(preparePython,900);
 if(storageError)toast('자동 저장이 꺼져 있습니다. 설정에서 기록을 내보내세요.');

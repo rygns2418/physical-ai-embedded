@@ -12,6 +12,8 @@
 
 같은 빌드의 uart.elf를 기록한다. SysTick은 1 ms마다 계수기를 갱신하고 주 반복문이 경과 시간을 위치 계산에 적용한다. PC가 보낸 문자열은 input_byte가 조립한다. 직렬 모니터를 닫고 아래 포트를 실제 ST-LINK 가상 포트에 맞춘 뒤 안내에 따라 리셋한다.
 
+[실습 해설 · 같은 직렬 포트인데 클록을 바꾸면 왜 글자가 깨질까](../../platform/study/04.md)
+
 [상세 실습서](../../platform/design/zephyr.md) · [준비물](../../platform/MATERIALS.md) · [가상 MCU 대체 경로](../../platform/virtual.md)
 
 다음 명령은 같은 platform 폴더에서 실행한다.

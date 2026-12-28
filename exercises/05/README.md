@@ -12,6 +12,8 @@
 
 2단계 실습서에서 Zephyr 도구를 준비한다. axis_f103.dts에 USART2 핀과 속도를 지정한다. 기존 STM32 SoC 지원 위에 보드 정의를 작성하는 작업이다. 위치 계산 함수는 유지하고 SysTick과 레지스터 접근을 커널 타이머와 UART 드라이버로 바꾼다.
 
+[실습 해설 · 보드 정의가 드라이버 호출로 이어지는 경로](../../platform/study/05.md)
+
 [상세 실습서](../../platform/design/zephyr.md) · [준비물](../../platform/MATERIALS.md) · [가상 MCU 대체 경로](../../platform/virtual.md)
 
 다음 명령은 같은 platform 폴더에서 실행한다.

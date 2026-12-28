@@ -58,7 +58,7 @@ python3 -m arm.demo --point 240,100 --point 260,60 --name two-points
 
 ## 14단원 · 한 포트에서 두 관절을 읽어 ROS 2로 보내기
 
-한 기판에서 두 관절을 독립된 두 구조체로 관리한다. 브리지 `arm/board.py`는 첫째 관절에 C, 둘째 관절에 D를 사용한다. 먼저 C의 응답이 돌아오고 나서 D를 보낸다. 응답을 모은 뒤 하나의 관절 상태로 조합하므로 두 관측 사이에는 짧은 시간 차가 있다.
+한 기판에서 두 관절을 독립된 두 구조체로 관리한다. 브리지 `arm/board.py`는 첫째 관절에 C, 둘째 관절에 D를 사용한다. 먼저 C의 응답이 돌아오고 나서 D를 보낸다. 각 관절의 제어 응답은 순서대로 오므로 두 위치 사이에 짧은 시차가 생긴다. 아래 명령으로 이 응답들을 먼저 관찰한다.
 
 ```bash
 python3 check.py 5
@@ -68,6 +68,14 @@ grep -E ',TX,|,MCU,S ' arm/out/nucleo-control-uart.csv | head -8
 ```
 
 `arm/arm.urdf`에서 위팔과 아래팔 길이는 m 단위로, 회전각은 rad 단위로 표현한다. 팔꿈치의 기준 방향은 관절의 `origin`에 1.2 rad로 한 번만 반영한다. `JointState.position`에는 인코더 각도 자체를 넣는다. 이 모형은 링크 연결과 좌표를 표현한다. 힘이나 물체와의 접촉을 해석할 때는 질량과 관성, 구동기 특성도 추가해야 한다.
+
+### 한 시각의 자세를 만드는 관측 요청
+
+[ROS 2 JointState의 메시지 정의](https://github.com/ros2/common_interfaces/blob/jazzy/sensor_msgs/msg/JointState.msg)는 한 메시지에 담긴 상태가 같은 시각에 관측된 값이라고 정한다. `--ros`를 쓰면 매 주기마다 두 명령을 보내기 직전에 `J` 요청을 추가한다. MCU가 같은 시각으로 두 축을 갱신한 뒤 두 위치를 한꺼번에 복사한다. 응답 `J 2289 -111 18`의 의미는 같은 기판에서 2289 ms에 기록한 어깨 −111 mrad와 팔꿈치 18 mrad다.
+
+이 요청은 제어 목표를 갱신하지 않는다. 명령이 수용된 시점의 응답은 이전처럼 제어기의 입력으로 쓰며, 동시 관측은 ROS 메시지와 별도의 `-states.csv`에 저장한다. 실제 작업에서는 어느 기록을 사용했는지 밝히고 시각을 기준으로 대조한다.
+
+### ROS 2로 관측하고 재생하기
 
 ROS 2 Jazzy가 있는 PC에서는 터미널 두 개를 `platform`에 열고 아래 환경 설정을 양쪽에서 실행한다. 관측기를 먼저 실행한 뒤 다른 쪽에서 재생한다. 제공 기록을 쓰면 QEMU 없이도 링크 좌표를 계산할 수 있다.
 
@@ -83,16 +91,16 @@ python3 -m arm.ros --count 108
 
 ```bash
 # 터미널 B · 제공 기록 재생
-python3 -m arm.ros --replay samples/arm-qemu-control.csv
+python3 -m arm.ros --replay samples/arm-qemu-states.csv
 ```
 
-`/arm/joint_states`에 관절 이름과 위치가 도착한다. 관측기는 이름으로 순서를 맞추고 팔 끝 좌표를 출력한다. 마지막 줄은 `108,190.002,69.933`에 가깝다. 실시간 경로에서는 관측기를 다시 실행하고 B에서 `python3 -m arm.demo --chain --serial "$PORT" --mode control --ros`를 사용한다. 발행 시각은 PC가 두 응답을 받은 뒤의 시각이다.
+`/arm/joint_states`에 관절 이름과 위치가 도착한다. 관측기는 이름으로 순서를 맞추고 팔 끝 좌표를 출력한다. 마지막 줄은 `108,190.002,69.933`에 가깝다. 실시간 경로에서는 관측기를 다시 실행하고 B에서 `python3 -m arm.demo --chain --serial "$PORT" --mode control --ros`를 사용한다. 실시간 발행에서는 ROS 시계로 관측 요청을 보낸 시각과 응답을 받은 시각의 중간을 추정 시각으로 사용한다. 각 시각은 `arm/out/nucleo-control-states.csv`의 request_ns와 reply_ns에 남는다. 전송과 처리 시간이 비대칭이면 실제 관측과 차이가 생긴다. mcu_ms는 기판의 독립된 32비트 밀리초 카운터다. `--replay`는 파일의 관절 순서를 유지하면서 현재 PC 기준의 새 시각을 붙인다.
 
 ### 관절 상태를 직접 기록하기
 
-세 번째 터미널에 같은 ROS 2 환경과 도메인 번호를 지정하고 `ros2 bag record -s mcap -o arm/out/joints-run1 /arm/joint_states`를 실행한다. 기록이 시작된 다음 B에서 실시간 경로를 실행한다. 완료 후 기록 터미널에서 Ctrl+C를 눌러 닫고 `ros2 bag info arm/out/joints-run1`로 토픽과 수를 확인한다. 같은 폴더명을 덮어쓰지 않도록 새 실행에는 새 이름을 사용한다. A의 관찰기를 다시 열고 `ros2 bag play arm/out/joints-run1`로 재생할 수 있다.
+세 번째 터미널에 같은 ROS 2 환경과 도메인 번호를 지정하고 `ros2 bag record -s mcap -o arm/out/joints-run1 --topics /arm/joint_states`를 실행한다. 기록이 시작된 다음 B에서 실시간 경로를 실행한다. 완료 후 기록 터미널에서 Ctrl+C를 눌러 닫고 `ros2 bag info arm/out/joints-run1`로 토픽과 수를 확인한다. 같은 폴더명을 덮어쓰지 않도록 새 실행에는 새 이름을 사용한다. A의 관찰기를 다시 열고 `ros2 bag play arm/out/joints-run1`로 재생할 수 있다.
 
-JointState에는 관절의 상태만 들어 있다. 학습에 필요한 목표 좌표와 명령은 같은 실행의 CSV에도 남긴다. 모든 시연에 메시지 순서와 명령 번호를 함께 저장하면 데이터 속의 관측이 어디서 비롯됐는지 확인할 수 있다.
+발행 전에 기록기의 준비 상태를 확인한다. 한 번의 기본 경로는 메시지 108개다. 관측 노드의 출력과 rosbag2 재생 결과에서 36·72·108번째 위치를 비교한다. 목표 좌표와 명령이 필요한 15단원에서는 제어용 `nucleo-control.csv`를 사용한다. 이 파일의 step은 0부터, `nucleo-control-states.csv`의 frame은 1부터 시작한다.
 
 ## 15단원 · 모형과 실행 기록 비교
 

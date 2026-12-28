@@ -12,6 +12,8 @@ PC · QEMU ARM64 virt
 
 MCU에 목표를 보낼 AP를 만든다. 3단계 실습서에서 TF-A 소스와 ARM64용 U-Boot를 준비한다. BL1과 FIP를 빌드해 가상 플래시를 구성하고 자동 부팅을 멈춘다. U-Boot에서 bdinfo로 DRAM 위치를 읽고 Ctrl+A를 누른 뒤 X로 종료한다.
 
+[실습 해설 · 플래시의 바이트가 실행 주소로 옮겨지는 과정](../../platform/study/06.md)
+
 [상세 실습서](../../platform/design/linux-system.md) · [준비물](../../platform/MATERIALS.md) · [가상 MCU 대체 경로](../../platform/virtual.md)
 
 다음 명령은 같은 platform 폴더에서 실행한다.

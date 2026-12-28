@@ -10,7 +10,7 @@
 #include "control.h"
 
 #define JOINT_UART DT_ALIAS(joint_uart)
-BUILD_ASSERT(DT_NODE_HAS_STATUS(JOINT_UART, okay), "Check boards/<board>.overlay");
+BUILD_ASSERT(DT_NODE_HAS_STATUS(JOINT_UART, okay), "Enable the joint-uart node in the board DTS or overlay");
 BUILD_ASSERT(DT_PROP(JOINT_UART, current_speed) == 115200, "Expected 115200 baud");
 BUILD_ASSERT(CONFIG_SYS_CLOCK_TICKS_PER_SEC == 1000, "Expected 1 ms kernel ticks");
 BUILD_ASSERT(!IS_ENABLED(CONFIG_SMP), "This lab assumes one core");
@@ -28,15 +28,16 @@ static volatile unsigned hold_mask;
 static struct input_line rx;
 static struct command incoming;
 static unsigned channel;
-static bool complete, timing;
+static bool complete, timing, snapshot;
 static uint32_t count, previous, shortest = UINT32_MAX, longest;
 
-static void advance_now(void)
+static uint32_t advance_now(void)
 {
     uint64_t now = (uint64_t)k_uptime_get();
     for (unsigned i = 0; i < AXES; ++i)
         if (joint_advance(&axis[i], now, &hold_event[i]))
             hold_mask |= 1u << i;
+    return (uint32_t)now;
 }
 
 static void on_tick(struct k_timer *timer)
@@ -63,7 +64,9 @@ static void poll_input(void)
             channel = (byte == 'D') ? 1u : 0u;
             if (channel) byte = 'C';  /* reuse the single-axis parser */
         }
-        timing = byte == '\n' && !rx.bad && rx.used == 1 && rx.text[0] == 'T';
+        bool query = byte == '\n' && !rx.bad && rx.used == 1;
+        timing = query && rx.text[0] == 'T';
+        snapshot = query && rx.text[0] == 'J';
         complete = input_byte(&rx, byte, &incoming);
     }
 }
@@ -99,14 +102,20 @@ int main(void)
 
         struct reply hold[AXES], response;
         bool received = complete, report = received && timing;
+        bool read_pair = received && snapshot;
+        int shoulder = 0, elbow = 0;
         uint32_t n = 0, lo = 0, hi = 0;
         unsigned int key = irq_lock();
-        advance_now();
+        uint32_t sampled_ms = advance_now();
         unsigned notify = hold_mask;
         for (unsigned i = 0; i < AXES; ++i)
             if (notify & (1u << i)) hold[i] = hold_event[i];
         hold_mask = 0;
-        if (report) {
+        if (read_pair) {
+            /* Both positions have advanced to the same tick. No target is refreshed. */
+            shoulder = axis[0].pos;
+            elbow = axis[1].pos;
+        } else if (report) {
             n = count;
             lo = count < 2 ? 0 : shortest;
             hi = longest;
@@ -118,7 +127,12 @@ int main(void)
 
         for (unsigned i = 0; i < AXES; ++i)
             if (notify & (1u << i)) send_reply(&hold[i]);
-        if (report) {
+        if (read_pair) {
+            char text[JOINT_OUTPUT_CAP];
+            int len = snprintf(text, sizeof text, "J %u %d %d\n",
+                               (unsigned)sampled_ms, shoulder, elbow);
+            if (len > 0 && (size_t)len < sizeof text) send_bytes(text, (size_t)len);
+        } else if (report) {
             char text[JOINT_OUTPUT_CAP];
             int len = snprintf(text, sizeof text, "T %u %u %u %u\n",
                                (unsigned)n, (unsigned)lo, (unsigned)hi,

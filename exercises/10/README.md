@@ -12,6 +12,8 @@ NUCLEO와 PC · 주기 측정
 
 한 주기 안에 무엇이 끝나야 하는지 먼저 나눈다. MCU 안에서는 타이머 사이의 간격을 사이클 단위로 재고, PC에서는 요청부터 응답까지 잰다. T 명령의 응답과 CSV를 비교한다. 04단원에서 지정한 PORT를 같은 셸에서 사용한다.
 
+[실습 해설 · 1 ms, 40 ms, 왕복 시간은 각각 어느 시계로 재는가](../../platform/study/10.md)
+
 [상세 실습서](../../platform/design/feedback.md) · [준비물](../../platform/MATERIALS.md) · [가상 MCU 대체 경로](../../platform/virtual.md)
 
 다음 명령은 같은 platform 폴더에서 실행한다.

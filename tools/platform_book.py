@@ -30,6 +30,7 @@ def inline(text, file):
 
 def guide(file):
     lines=(base/file).read_text(encoding='utf8').splitlines()
+    study=file.startswith('study/')
     body=[];toc=[];i=0
     def fmt(s):return inline(s,file)
     def closed(s):return s.startswith(('#','```','|','- ','* ','> ')) or not s.strip()
@@ -44,10 +45,18 @@ def guide(file):
                 code.append(lines[i]);i+=1
             assert i<len(lines),file
             i+=1
-            body.append('<div class="hand-code"><button type="button" data-hand-copy>복사</button><pre tabindex="0"><code>'+esc('\n'.join(code))+'</code></pre></div>')
+            label = ""
+            if study:
+                lang = line[3:].strip()
+                description = {"bash":"터미널에서 실행 · platform", "text":"자료 읽기"}.get(lang,"소스 읽기 · "+lang.upper())
+                label = '<span class="study-label">'+esc(description)+'</span>'
+            body.append('<div class="hand-code">'+label+'<button type="button" data-hand-copy>복사</button><pre tabindex="0"><code>'+esc('\n'.join(code))+'</code></pre></div>')
         elif line.startswith('## '):
             toc.append(line[3:])
-            body.append(f'<h2 tabindex="-1" id="lesson-block-{len(toc)}">'+fmt(line[3:])+'</h2>')
+            if study:
+                body.append('<h3>'+fmt(line[3:])+'</h3>')
+            else:
+                body.append(f'<h2 tabindex="-1" id="lesson-block-{len(toc)}">'+fmt(line[3:])+'</h2>')
         elif line.startswith('###'):body.append('<h3>'+fmt(line.lstrip('# '))+'</h3>')
         elif line.startswith('|'):
             rows=[line]
@@ -107,6 +116,13 @@ def browser_experiment():
 
 def bundle():
     pages={k:guide(v) for k,v in guides.items()}
+    study={}
+    for n in range(1,19):
+        name=f'study/{n:02}.md'
+        article=guide(name)
+        title=(base/name).read_text(encoding='utf8').splitlines()[0].removeprefix('# ')
+        assert len(article['toc'])>=3 and '터미널에서 실행' in article['html'],name
+        study[n]={'title':title,'html':article['html']}
     files=sorted(p for p in base.rglob('*') if p.is_file()
         and not any(part.startswith(('.','build-','__pycache__')) or part=='out' for part in p.relative_to(base).parts)
         and (p.suffix in ('.md','.py','.sh','.overlay','.conf','.h','.c','.dtso','.list','.csv') or p.suffix in ('.ld','.urdf','.dts','.yml','.cmake','.cfg') or p.name=='CMakeLists.txt' or p.name.startswith('Kconfig') or p.name.endswith('_defconfig')))
@@ -148,7 +164,7 @@ def bundle():
             rows = [[float(r[k]) for k in ("segment","ref_x_mm","ref_y_mm","cmd1","cmd2","pos1","pos2","x_mm","y_mm","error_mm")] for r in csv.DictReader(f)]
         assert len(rows)==108 and all(rows[i][-1] < 1 for i in [35,71,107])
         arm[mode] = rows
-    return {'armCode':browser_experiment(), 'arm':arm, 'quant':quant_table(),'pages':pages,'zip':complete,'starter':starter,'tasks':tasks,'trace':trace}
+    return {'study':study,'armCode':browser_experiment(), 'arm':arm, 'quant':quant_table(),'pages':pages,'zip':complete,'starter':starter,'tasks':tasks,'trace':trace}
 
 if __name__=='__main__':
     print({k:len(s['html']) for k,s in bundle()['pages'].items()})

@@ -12,6 +12,8 @@
 
 플랫폼 소스를 한 번만 풀고 platform 폴더에서 시작한다. mcu/src/control.c의 step_position에서 목표와 현재 위치의 차이를 구한다. 한 번에 이동할 수 있는 크기는 4 mrad/ms에 경과 시간을 곱한 값이다. 양쪽 방향 모두 목표를 지나치지 않도록 한다.
 
+[실습 해설 · 명령이 끝나는 시각과 멈추는 위치](../../platform/study/01.md)
+
 [상세 실습서](../../platform/design/firmware.md) · [준비물](../../platform/MATERIALS.md) · [가상 MCU 대체 경로](../../platform/virtual.md)
 
 다음 명령은 같은 platform 폴더에서 실행한다.
@@ -323,7 +325,7 @@ solve(hi, lo)에 오류 판정과 12비트 부호 변환을 구현한다. 기본
 
 ### 실습에서 확보할 자료
 
-Ubuntu 24.04의 GCC 13으로 확장 실습의 sensor.c에 온도 해독 함수를 추가해 빌드하고, 같은 입력에 대한 C와 Python의 출력 비교표를 첨부한다.
+Ubuntu 24.04의 GCC 13으로 선택 실습의 sensor.c에 온도 해독 함수를 추가해 빌드하고, 같은 입력에 대한 C와 Python의 출력 비교표를 첨부한다.
 
 ### 설계 검토 질문
 

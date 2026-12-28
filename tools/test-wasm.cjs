@@ -32,6 +32,11 @@ assert len(arm_result['control']) == 108
 assert round(arm_result["edge"][-1][-1],3) == 0.520
 assert len(experiment(TASK,60)["edge"])==216
 assert "error" in experiment([(320,0)])
+study = experiment([(260,60),(215,135),(230,105)],36,compare=True)
+assert len(study["timing"]) == 5
+assert study["timing"][2] == [36,5.76,7.487,0.08,7.369,0.363]
+assert len(study["edge"]) == 144
+assert "error" in experiment([(330,0)],24,compare=True)
 print("arm OK")
 `,'arm OK','arm experiment');
  console.log({num,design:Object.keys(DESIGN).length,projects:2,pipeline:1,bad});if(bad)process.exitCode=1;

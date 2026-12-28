@@ -12,6 +12,8 @@
 
 arm/geometry.py의 inverse를 완성한다. 두 링크의 길이는 180 mm와 140 mm이고 팔꿈치의 영점은 1.2 rad다. 목표 좌표를 두 각도로 바꾼 뒤 하나의 직렬 포트를 통해 C와 D 명령을 차례로 보낸다.
 
+[실습 해설 · 링크 길이로 닿는 점과 관절이 갈 수 있는 점](../../platform/study/13.md)
+
 [상세 실습서](../../platform/design/motion.md) · [준비물](../../platform/MATERIALS.md) · [가상 MCU 대체 경로](../../platform/virtual.md)
 
 다음 명령은 같은 platform 폴더에서 실행한다.

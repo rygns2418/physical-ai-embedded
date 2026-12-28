@@ -12,6 +12,8 @@ ARM64 virt ↔ PC ↔ NUCLEO
 
 개발 PC에서 두 통신 경로를 중계한다. 첫 명령의 순번을 기준으로 PC의 요청 P, AP의 제한된 명령 C, MCU의 응답 S, AP가 돌려준 R S를 찾는다. 소프트웨어 상한과 현재 관절 위치가 언제 다른지 설명한다.
 
+[실습 해설 · 요청, 허용된 목표, 관측값을 순번으로 연결하기](../../platform/study/11.md)
+
 [상세 실습서](../../platform/design/feedback.md) · [준비물](../../platform/MATERIALS.md) · [가상 MCU 대체 경로](../../platform/virtual.md)
 
 다음 명령은 같은 platform 폴더에서 실행한다.
@@ -19,6 +21,7 @@ ARM64 virt ↔ PC ↔ NUCLEO
 ```bash
 python3 -m arm.single --chain --serial "$PORT" --open-loop
 grep -E ',(P 1 |C 1 |S 1 |R S 1 )' arm/out/axis-uart.csv
+cp arm/out/axis-uart.csv arm/out/open-loop.csv
 ```
 
 요청 900은 800으로 제한된다. 수용 순간의 위치는 아직 0이다. 이 실험은 미리 정한 목표를 전송한다. 다음에는 MCU의 응답을 읽어 그때마다 다음 명령을 계산한다.

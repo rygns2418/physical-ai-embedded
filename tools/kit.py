@@ -31,6 +31,7 @@ for num,c in data["BOOK"].items():
         "**"+c['connection'][0]+"**","",c['connection'][1],"",
         "## 본 실습 · "+labplan['name'],"",labplan['environment'],"",
         "앞에서 준비한 "+labplan['previous'],"",labplan['plan'],"",
+        f"[실습 해설 · {data['PLATFORM']['study'][num]['title']}](../../platform/study/{p}.md)","",
         f"[상세 실습서](../../platform/design/{stage}.md) · [준비물](../../platform/MATERIALS.md) · [가상 MCU 대체 경로](../../platform/virtual.md)","",
         "다음 명령은 같은 platform 폴더에서 실행한다.","","```bash",labplan['commands'],"```","",labplan['result'],""]
     for i,l in enumerate(c["lessons"],1):

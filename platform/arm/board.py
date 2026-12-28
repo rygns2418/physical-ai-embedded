@@ -18,6 +18,7 @@ class Boards(Bench):
         self.deadline = None
         self.parity = 0
         self.late = 0
+        self.observe = None
 
     def boot(self):
         disk = ROOT/"arm/out/robot.cpio" if self.edge else None
@@ -53,6 +54,17 @@ class Boards(Bench):
         self.parity += 1
         return cmd
 
+    def sample_joints(self):
+        """Get a single MCU timestamp for the two positions without issuing a command."""
+        self.record("TX", "J")
+        self.send("MCU", "J")
+        src, answer = self.receive()
+        f = answer.split()
+        check(src == "MCU" and len(f) == 4 and f[0] == "J", f"Expected J ms joint1 joint2, got {answer}")
+        tick, a, b = map(int, f[1:])
+        check(0 <= tick < 2**32 and max(abs(a),abs(b)) <= TRAVEL, "Invalid joint sample")
+        return tick, a, b
+
     def exchange(self, cmd):
         # Serialize the two commands. There is only one outstanding request,
         # and globally increasing sequence numbers identify the two replies.
@@ -63,6 +75,8 @@ class Boards(Bench):
                 self.late += 1
             time.sleep(max(0, slack))
         self.deadline = time.monotonic() + PERIOD / 1000.
+        if self.observe is not None:
+            self.observe(self)  # one atomic read before either axis receives the new target
         pos = []
         for axis, target in zip(("C", "D"), cmd, strict=True):
             self.issue(target)

@@ -12,6 +12,8 @@ AP와 NUCLEO · 한 관절
 
 arm/control.py의 feedback에 직전 관측과 목표의 차이를 반영한다. 11단원에서 살펴본 통신 경로에 이 함수를 연결한다. 이득을 0.35로 낮추고 같은 목표에 도달하기까지 필요한 표본 수를 비교한다.
 
+[실습 해설 · 같은 위치를 목표로 할 때 이득과 응답 지연의 영향](../../platform/study/12.md)
+
 [상세 실습서](../../platform/design/feedback.md) · [준비물](../../platform/MATERIALS.md) · [가상 MCU 대체 경로](../../platform/virtual.md)
 
 다음 명령은 같은 platform 폴더에서 실행한다.

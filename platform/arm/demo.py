@@ -70,14 +70,15 @@ def main():
                     rclpy.init(args=[])
                     node = Publisher()
                     node.wait_for_listener()
+                    dev.observe = node.capture
                 dev.boot()
                 if dev.edge:
                     act = dev.infer
                 rows = []
                 for row in rollout(schedule, act, dev):
                     rows.append(row)
-                    if node:
-                        node.send(row[8:10])
+                if node:
+                    node.save_pairs(out/f"{stem}-states.csv")
                 print("period_ms", PERIOD, "late_frames", dev.late, "ARM64_matches", dev.parity)
             finally:
                 dev.close()

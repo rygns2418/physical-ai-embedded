@@ -47,6 +47,7 @@ python3 check.py 2 --virtual
 ```bash
 python3 mcu/tests/schedule.py --elf mcu/build-axis/zephyr/zephyr.elf
 python3 -m arm.single --chain --open-loop
+cp arm/out/axis-uart.csv arm/out/open-loop.csv
 python3 check.py 4
 python3 -m arm.single --chain --goal 600 --gain 0.65
 ```

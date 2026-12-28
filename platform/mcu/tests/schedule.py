@@ -47,6 +47,11 @@ def check_link(rx, tx, output, samples):
         raise RuntimeError("Check system clock and timer")
     if tuple(r[4] for r in rows[-2:]) != (120, -120):
         raise RuntimeError("Check C/D routing and elapsed time")
+    pair, _ = request("J")
+    if (len(pair) != 4 or pair[0] != "J" or pair[2:] != ["120", "-120"]
+            or not 0 <= int(pair[1]) < 2**32):
+        raise RuntimeError("Check simultaneous position reporting and firmware version")
+    print("same-tick positions", " ".join(pair))
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open("w", newline="", encoding="utf8") as f:
         w = csv.writer(f)

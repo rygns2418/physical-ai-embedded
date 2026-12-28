@@ -139,3 +139,23 @@
  .ds-signal dl>div{display:block}
  .ds-signal dd{font-size:15px}
 }
+
+.ds-challenge{background:#f3f5fd;padding:16px 19px;margin:15px 0 19px;border-radius:12px}
+#course .ds-challenge p,#course .ds-timing p{font-size:15px;margin:7px 0 12px}
+#course .ds-challenge button{color:var(--co-ac);background:white;border:1px solid #d5d7fd;padding:8px 11px;border-radius:9px;font-size:15px;margin:3px 14px 3px 0}
+#course .ds-challenge a{font-size:15px;display:inline-flex;align-items:center;gap:4px}
+.ds-challenge .i{width:15px;height:15px}
+#course .ds-timing h3{font-size:19px;margin:20px 0 9px}
+.ds-timing table{width:100%;table-layout:fixed;text-align:center;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}
+.ds-timing td,.ds-timing th{border-bottom:1px solid var(--co-line);padding:9px 4px;vertical-align:middle}
+.ds-timing th:first-child{width:15%}
+.ds-timing th:nth-child(2){width:22%}
+.ds-timing tr small{display:block;font-size:.88em;color:var(--co-body);font-weight:450}
+.ds-timing .ds-current{background:#eeefff;color:var(--co-ac);font-weight:750}
+.ds-timing .ds-balance{border-left:3px solid #6e63eb;padding:8px 13px}
+@media(max-width:530px){
+ .ds-timing table{font-size:13px}
+ .ds-timing th:first-child{width:14%}
+ .ds-timing td,.ds-timing th{padding:8px 2px;line-height:1.48}
+ .ds-challenge{padding:13px 12px}
+}

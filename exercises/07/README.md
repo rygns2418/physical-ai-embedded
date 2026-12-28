@@ -12,6 +12,8 @@
 
 3단계 실습서에 따라 실습 전용 커널 소스를 지정한다. PREEMPT_RT와 직렬 콘솔, 장치 트리 지원을 포함한 커널 Image를 빌드한다. init.c를 정적으로 링크해 초기 파일시스템에 넣는다. 아직 장치 노드를 준비하기 전이므로 여기서는 산출물을 검사한다.
 
+[실습 해설 · 커널이 부팅된 뒤 누가 첫 명령을 받는가](../../platform/study/07.md)
+
 [상세 실습서](../../platform/design/linux-system.md) · [준비물](../../platform/MATERIALS.md) · [가상 MCU 대체 경로](../../platform/virtual.md)
 
 다음 명령은 같은 platform 폴더에서 실행한다.

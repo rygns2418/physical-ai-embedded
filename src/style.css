@@ -200,3 +200,22 @@ pre,#editor,#design-editor{font-size:12.5px;padding:13px}.console .bar{padding:9
 .more-lab{padding-top:18px;border-top:1px solid var(--line)}
 .course-practice .optionrow,.cross-topic .optionrow{gap:7px}
 .course-practice .console strong{font-size:13px}
+
+#study{scroll-margin-top:126px}
+.lab-reading{min-width:0;margin:19px 0 18px;border:1px solid var(--line);border-radius:14px;padding:15px 18px;background:var(--bg)}
+.lab-reading[open]{background:var(--paper)}
+.lab-reading>summary{line-height:1.6;color:var(--sub)}
+.study-body{padding:2px 3px 4px;max-width:100%;overflow-wrap:anywhere}
+.study-body h3{font-size:20px;margin:30px 0 12px;line-height:1.5;letter-spacing:-.025em}
+.lab .study-body p{font-size:16px;line-height:1.86;color:var(--mid);margin:12px 0}
+.study-body p code,.study-body td code{font-family:var(--mono);font-size:.9em;background:var(--tint);color:var(--ink);padding:2px 4px;border-radius:4px}
+.study-body .hand-table{border-color:var(--line);margin:17px 0}
+.study-body .hand-table table{min-width:465px}
+.study-body .hand-table th{background:var(--tint)}
+.study-body .hand-table td{color:var(--mid);border-color:var(--line)}
+.study-body .hand-table td,.study-body .hand-table th{padding:9px 12px}
+.study-body .hand-code{margin:16px 0 22px;background:var(--code);color:#e8eefc}
+.study-body .study-label{float:left;font-size:13px;letter-spacing:.01em;padding:10px 16px;color:#b7c9f6;font-weight:640}
+.study-body .hand-code pre{clear:both;color:#f3f6ff;font:14px/1.7 var(--mono);padding:15px 18px 17px;border-top:1px solid #ffffff17;overflow:auto;white-space:pre;word-break:normal;overflow-wrap:normal}
+.study-body .hand-code code{background:none;color:inherit;font:inherit;white-space:pre}
+@media(max-width:690px){.lab-reading{padding:12px}.study-body{padding:0}.lab .study-body p{font-size:15px;line-height:1.75}.study-body h3{font-size:18px}.study-body .study-label{font-size:12px;padding:10px}.study-body .hand-code pre{font-size:13px;padding:12px}.study-body .hand-code button{padding:8px 10px}.study-body .hand-table table{font-size:14px;min-width:388px}}

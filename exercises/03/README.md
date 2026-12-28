@@ -12,6 +12,8 @@ NUCLEO-F103RB · 베어메탈
 
 bare/memory.ld에서 플래시와 SRAM의 끝 주소를 계산한다. bare/boot.c에서 리셋 후 .data 복사와 .bss 초기화를 찾는다. 아래 명령은 기판을 변경하지 않는다. 주소를 확인한 다음 1단계 실습서의 기록 절차로 boot.elf를 올린다.
 
+[실습 해설 · 초기값 20은 어디에서 RAM으로 옮겨질까](../../platform/study/03.md)
+
 [상세 실습서](../../platform/design/firmware.md) · [준비물](../../platform/MATERIALS.md) · [가상 MCU 대체 경로](../../platform/virtual.md)
 
 다음 명령은 같은 platform 폴더에서 실행한다.
