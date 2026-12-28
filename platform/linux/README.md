@@ -1,6 +1,6 @@
 # ARM64 Linux에 장치 한 개를 추가하고 사용자 공간까지 검증하기
 
-[06–09단원 본 실습](../design/linux-system.md)에서는 TF-A와 U-Boot를 거쳐 커널을 실행한다. 이 문서에서는 같은 커널을 직접 부팅해 장치 트리와 드라이버를 따로 점검한다.
+[06–09단원 실습](../design/linux-system.md)에서는 TF-A와 U-Boot를 거쳐 커널을 실행한다. 이 문서에서는 같은 커널을 직접 부팅해 장치 트리와 드라이버를 따로 점검한다.
 
 한 장치의 허용 각도를 펌웨어가 전달하고, Linux가 해석하고, 첫 사용자 프로세스가 명령에 적용하도록 구현한다. 한계값이 어디에서 결정되는지 알아보려면 **같은 커널과 같은 사용자 프로그램을 둔 채 DTB만 교체**해 본다. 800 mrad는 0.8 rad이다. 입력 1000 mrad가 800 mrad로 제한되면 실제 축이 어느 위치에 있는지는 아직 알 수 없다. 그 정보는 MCU의 응답에서 온다.
 
@@ -15,7 +15,7 @@ Linux 또는 WSL2의 Ubuntu 24.04를 기준으로 한다. 커널 소스와 결�
 | 호스트 빌드 도구 | `build-essential bc bison flex libssl-dev libelf-dev`, Bash, 기본 GNU 도구 |
 | AArch64 C 컴파일러와 정적 libc | `gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu libc6-dev-arm64-cross` |
 | 가상 보드와 DT 도구 | `qemu-system-arm device-tree-compiler` |
-| 검증 및 선택 실습 | `python3`, 선택적으로 `u-boot-qemu` |
+| 검증 및 응용 예제 | `python3`, 선택적으로 `u-boot-qemu` |
 | 커널 | 전체 커널 소스가 필요하다. [Linux 6.12 발표본](https://www.kernel.org/pub/linux/kernel/v6.x/linux-6.12.tar.xz) 또는 6.12 계열의 전용 소스 트리를 준비한다. |
 
 빌드 스크립트는 패키지를 설치하거나 커널을 내려받지 않는다. 이미 실습 도구가 준비된 환경에서 다음 명령으로 경로와 버전을 확인한다.
@@ -119,7 +119,7 @@ grep -E 'book-axis|limit_mrad|READY AP' "$OUT/off.log"
 
 `limit_mrad` 파일을 열지 못했다는 메시지가 나오고 `READY AP`가 없어야 한다. 시간 초과만으로는 어느 단계에서 멈췄는지 알 수 없다. `status`는 유지하고 속성값만 0으로 바꾼 시험도 추가한다. 이때는 `probe`가 잘못된 범위를 진단한 뒤 속성을 제공하지 않아야 한다. 두 실패 사례를 통해 장치가 생성되지 않은 경우와 생성 후 초기화가 거부된 경우를 구분한다.
 
-## 6. 선택 실습 · U-Boot를 거쳐 같은 산출물 부팅하기
+## 6. 응용 예제 · U-Boot를 거쳐 같은 산출물 부팅하기
 
 06단원의 ARM64용 U-Boot 바이너리가 있으면 `bash uboot.sh`를 실행한다. 기본 경로는 `/usr/lib/u-boot/qemu_arm64/u-boot.bin`이고 다른 바이너리는 `UBOOT`로 지정한다. `booti` 명령을 지원하는 QEMU ARM64용 빌드를 사용한다.
 

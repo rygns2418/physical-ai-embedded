@@ -7,25 +7,28 @@ const stages=[
  ['motion','로봇 기구학과 궤적 제어','작업 좌표를 두 관절의 각도로 변환합니다. 로봇 팔의 경로를 계획하고 ROS 2에서 움직임을 관찰합니다.','2축 로봇 팔 모델과 궤적 생성기','이 제어기가 보낸 명령과 응답이 다음 단계의 모방 학습 데이터가 됩니다.',['robot']],
  ['edge-ai','로봇 모방 학습과 엣지 추론','이전 단계의 제어 동작을 시연 데이터로 수집합니다. 두 관절의 명령을 예측하는 모델을 학습하고 ARM64에 탑재합니다.','학습 모델과 ARM64 추론 프로그램','마지막에는 기존 제어기와 학습 모델로 같은 경로를 실행해 로봇 팔의 움직임을 비교합니다.',['policy-lab','learning','advanced']]
 ];
+// The step number matches each TODO, the unit is where the learner edits the file.
+const implementationUnits=stages.map(([key])=>PLATFORM.tasks[key].unit);
 const workshopTasks=[
  ['한 주기 동안의 위치 갱신', '입력은 현재 위치 pos, 목표 goal, 경과 시간 dt입니다. 목표의 방향을 유지하며 최대 JOINT_STEP × dt만큼 이동한 위치를 반환하세요. 목표를 지나치지 않아야 합니다.', '현재 100, 목표 −20, 경과 10 ms이면 60입니다. 차이가 한 번의 이동량보다 작으면 목표가 그대로 답입니다.', '호스트 C 시험으로 이동 방향과 시각을 확인한 뒤 bash bare/build.sh f103으로 STM32용 펌웨어를 빌드합니다.'],
  ['NUCLEO의 USART2와 직렬 포트 구성', 'axis_f103 보드의 usart2를 활성화하세요. PA2에 송신, PA3에 수신 기능을 지정하고 115200 baud, 8N1로 구성합니다. 하드웨어 흐름 제어는 사용하지 않습니다.', 'joint-uart가 참조할 &usart2 노드의 pinctrl-0에 usart2_tx_pa2와 usart2_rx_pa3를 연결합니다. 공식 보드의 오버레이와 대조하세요.', '본문의 west build 명령으로 axis_f103을 빌드합니다. 검사기는 ELF의 주소, 최종 핀 설정과 클록을 읽습니다. 보드 기록 후에는 04단원의 직렬 시험을 반복하세요.'],
- ['리눅스 장치 트리와 드라이버 연결', '오버레이에 book-axis 노드를 작성하세요. linux/book_limit.c의 장치 식별자와 속성 이름을 찾고 상한을 800 mrad로 설정합니다. 장치 상태는 okay입니다.', 'of_device_id의 compatible 값과 device_property_read_u32의 key가 필요합니다. 범위는 문자열 대신 32비트 셀 하나로 표현합니다.', '커널 빌드 후 bash linux/build.sh dtb를 실행하세요. 검사기는 DTB 속성 세 개를 읽고 부팅한 커널에 명령을 보냅니다.'],
+ ['리눅스 장치 트리와 드라이버 연결', '오버레이에 book-axis 노드를 작성하세요. linux/book_limit.c의 장치 식별자와 속성 이름을 찾고 상한을 800 mrad로 설정합니다. 장치 상태는 okay입니다.', 'of_device_id의 compatible 값과 device_property_read_u32의 key가 필요합니다. 범위는 문자열 대신 32비트 셀 하나로 표현합니다.', '08단원에서 직접 부팅용과 전체 부팅용 DTB를 만듭니다. 09단원에서 드라이버 연결을 검사하세요. 검사기는 DTB 속성 세 개를 읽고 부팅한 커널에 명령을 보냅니다.'],
  ['위치 피드백 함수 구현', '목표 ref와 지난 관측 last의 차이에 gain을 곱하고 지난 위치에 더하세요. 최종 명령은 제공한 limit 함수로 반올림하고 제한합니다.', '입력이 ref=600, last=160이고 gain=0.65라면 명령은 446 mrad입니다. 음수 방향도 같은 식을 적용하세요.', '외부 패키지는 필요 없습니다. 입력과 반환값을 비교한 다음 같은 함수로 관절의 시간 응답을 계산합니다.'],
  ['두 관절의 역기구학 구현', '목표 좌표 xy를 두 관절의 위치로 바꾸세요. 팔꿈치가 양의 각도로 접힌 해를 사용하고, 영점 보정 뒤 mrad 정수 두 개를 반환합니다. 도달할 수 없는 좌표에는 ValueError를 발생시키세요.', '실수 계산에서 1을 아주 조금 넘어서는 오차를 허용한 뒤 acos의 범위를 제한하세요. 두 관절 모두 ±800 mrad 안에 있어야 합니다.', '4단계 함수를 먼저 완성하세요. 검사기는 순기구학으로 좌표를 복원하고 세 지점을 지나는 전체 경로를 확인합니다.'],
  ['가중치의 채널별 양자화', '출력마다 양의 스케일과 정수 가중치 배열을 계산합니다. 반환하는 딕셔너리의 키는 bits, scales, codes입니다. 2~8비트를 지원하고 절댓값이 모두 0인 행에는 스케일 1을 사용하세요.', '4비트일 때 대칭 범위는 −7부터 7입니다. 가중치 행이 [3.5, 0, −3.5]라면 스케일은 0.5이고 코드는 [7, 0, −7]입니다.', '4·5단계 함수가 필요합니다. 검사기는 시연 데이터를 만들고 모델을 학습한 뒤 16개 목적지에서 도착 오차를 비교합니다.']
 ];
-const starterButton=()=>`<button class="hb-zip" data-do="starter">${ico('download')}실습용 ZIP</button>`;
+const starterButton=()=>`<button class="hb-zip" data-do="starter">${ico('download')}시작 코드 ZIP</button>`;
 function workshop(i){
  const [title,exercise,hint,run]=workshopTasks[i], task=PLATFORM.tasks[stages[i][0]];
  const snippet=code=>`<div class="hand-code"><button type="button" data-hand-copy>복사</button><pre tabindex="0"><code>${esc(code)}</code></pre></div>`;
  return `<section class="ds-task" tabindex="-1">
- <div class="ds-subtitle">직접 설계하기　/　${pad(i+1)}</div><h2>${title}</h2>
+ <div class="ds-subtitle">${pad(implementationUnits[i])}단원 실습 · TODO ${pad(i+1)}</div><h2>${title}</h2>
  <p>${exercise}</p><p class="ds-filename"><b>수정할 파일</b><code>${esc(task.file)}</code></p>
- <p>실습용 ZIP을 처음 한 번 풀고 <code>student/platform</code>에서 작업합니다. 이전 단계의 파일을 그대로 사용하세요. <code>TODO ${pad(i+1)}</code>가 있는 아래 부분을 교체합니다.</p>
+ <p>시작 코드 ZIP을 처음 한 번 풀고 <code>student/platform</code>에서 작업합니다. 이미 시작했다면 같은 프로젝트 폴더를 계속 사용하세요. <code>TODO ${pad(i+1)}</code>가 있는 아래 부분을 교체합니다.</p>
  <details><summary>작성할 부분과 힌트</summary>${snippet(task.blank)}<p>${hint}</p></details>
  <details><summary>참고 구현 보기</summary>${snippet(task.answer)}</details>
- <h3>실행 방법</h3><p>${run}</p>${snippet('python3 check.py '+(i+1))}
+ <h3>${pad(task.checked)}단원에서 검사</h3><p>${run}</p>${snippet('python3 check.py '+(i+1))}
+ <div class="hb-links">${handLink(unitLink(implementationUnits[i]),pad(implementationUnits[i])+'단원 실습으로 이동')}</div>
  </section>`
 }
 const unitDesign=[
@@ -56,41 +59,41 @@ function unitRange(i){
 }
 function syllabusRoute(i){
  const [key,title]=stages[i];
- return `<a class="co-artifact ds-syllabus" href="#${key}">${ico('layers')}<span>종합설계 ${pad(i+1)} · ${title}</span>${ico('arrow-right')}</a>`
+ return `<a class="co-artifact ds-syllabus" href="#${key}">${ico('layers')}<span>종합설계 ${i+1}단계 · ${title}</span>${ico('arrow-right')}</a>`
 }
 function designList(){
- return `<ol class="ds-list">${stages.map(([key,title,intro,out],i)=>`<li><a href="#${key}"><div class="ds-num">${pad(i+1)}</div><div class="ds-copy"><span>${unitRange(i)}</span><h3>${title}</h3><p>${intro}</p></div><div class="ds-product"><b>실습 결과</b>${out}</div>${ico('chevron-right')}</a></li>`).join('')}</ol>
- <a href="#integration" class="ds-integrate"><div>${ico('layers')}</div><div><b>시스템 통합 실습</b><h3>2축 로봇 팔의 좌표 제어와 모방 학습</h3><p>직접 만든 제어기와 리눅스 이미지로 로봇 팔을 구동한 뒤, 작업 경로를 원하는 모양으로 바꿉니다.</p></div>${ico('arrow-right')}</a>`
+ return `<ol class="ds-list">${stages.map(([key,title,intro,out],i)=>`<li><a href="#${key}"><div class="ds-num">${pad(i+1)}</div><div class="ds-copy"><span>${unitRange(i)}</span><h3>${title}</h3><p>${intro}</p></div><div class="ds-product"><b>단계별 결과물</b>${out}</div>${ico('chevron-right')}</a></li>`).join('')}</ol>
+ <a href="#integration" class="ds-integrate"><div>${ico('layers')}</div><div><b>최종 결과 비교</b><h3>2축 로봇 팔의 좌표 제어와 모방 학습</h3><p>직접 만든 제어기와 리눅스 이미지로 로봇 팔을 구동한 뒤, 작업 경로를 원하는 모양으로 바꿉니다.</p></div>${ico('arrow-right')}</a>`
 }
 function stagePrelude(i){
  const [a,b]=pathways[i], [,,,out,handoff]=stages[i];
  return `<section class="ds-prereq">${i?`<a href="#${stages[i-1][0]}"><b>이전 단계에서 만든 것</b><span>${stages[i-1][3]}</span>${ico('arrow-right')}</a>`:''}<div class="ds-subtitle">${unitRange(i)} · 연계 수업</div>
  ${keys.filter(k=>k>=a&&k<=b).map(k=>`<a href="#${slug(k,unitDesign[k][0])}/theory"><b>${pad(k)}　${esc(BOOK[k].title)}</b><span>${unitDesign[k][1]}</span>${ico('arrow-right')}</a>`).join('')}
- <div class="hb-links ds-praclinks">${keys.filter(k=>k>=a&&k<=b).map(k=>handLink(slug(k,1)+'/field',pad(k)+'단원 본 실습')).join('')}</div>
+ <div class="hb-links ds-praclinks">${keys.filter(k=>k>=a&&k<=b).map(k=>handLink(slug(k,1)+'/field',pad(k)+'단원 실습'+(state.practiceDone[k]?' ✓':''))).join('')}</div>
  <div class="ds-pass"><h3>${out}</h3><p>${handoff}</p></div></section>`
 }
 function stageAfter(i){
  const labs=stages[i][5];
  const to=stages[i+1];
- return `${labs.length?`<section class="ds-extras"><h2>관련 실습서</h2>${labs.map(k=>`<a href="#${k}"><b>${sections[k][1]} ${ico('arrow-right')}</b><span>${sections[k][2]}</span></a>`).join('')}</section>`:''}
- <nav class="ds-turn" aria-label="설계 과정 이동">${i===0?handLink('projects','전체 과정'):handLink(stages[i-1][0],'이전 · '+stages[i-1][1])}${to?handLink(to[0],'다음 · '+to[1]):handLink('integration','다음 · 시스템 통합 실습')}</nav>`
+ return `${labs.length?`<section class="ds-extras"><h2>더 읽을 자료</h2>${labs.map(k=>`<a href="#${k}"><b>${sections[k][1]} ${ico('arrow-right')}</b><span>${sections[k][2]}</span></a>`).join('')}</section>`:''}
+ <nav class="ds-turn" aria-label="설계 과정 이동">${i===0?handLink('projects','전체 과정'):handLink(stages[i-1][0],'이전 · '+stages[i-1][1])}${to?handLink(to[0],'다음 · '+to[1]):handLink('integration','다음 · 최종 결과 비교')}</nav>`
 }
 function projectHome(){
  return courseBar()+`<main tabindex="-1" id="co-main" class="hand-main">
- <div class="hand-top"><div class="co-wrap ds-hero"><div><div class="co-kicker">종합 프로젝트　/　01–18단원</div>
- <h1>임베디드 로봇 시스템 종합설계</h1><p>관절 하나를 움직이는 펌웨어부터 두 관절을 함께 제어하는 AI 모델까지, 하나의 로봇 시스템을 여섯 단계에 걸쳐 설계합니다.</p>
+ <div class="hand-top"><div class="co-wrap ds-hero"><div><div class="co-kicker">단원 실습 18개 · 6단계</div>
+ <h1>임베디드 로봇 시스템 종합설계</h1><p>18개 단원 실습에서 만든 결과를 이어 하나의 로봇 시스템을 완성합니다. 여기서는 같은 실습을 여섯 단계로 묶어 설치부터 실행까지 설명합니다.</p>
  <p>실물 NUCLEO 한 장과 PC에서 구동하는 ARM64 리눅스를 연결합니다. 기판에서 두 관절의 위치를 계산하고, 로봇 팔 모형으로 동작을 살펴봅니다.</p>
  <div class="hb-links">${starterButton()} ${zipButton()} ${handLink('materials','준비물')}</div></div>${armPlayer(true)}</div></div>
- <div class="co-wrap hand-body ds-home"><div class="ds-overline"><h2>설계 교과과정</h2>${handLink('integration','시스템 통합 실습')}</div>
- <p>1단계부터 진행하면 앞에서 만든 코드와 부팅 이미지를 다음 단계에 사용합니다. 로봇 제어나 AI부터 공부할 때는 4단계부터 제공된 Python 모형으로 시작할 수 있습니다.</p>
- <p class="ds-how">직접 구현할 때는 <b>실습용 ZIP</b>을, 전체 동작부터 실행할 때는 <b>완성 예제 ZIP</b>을 사용하세요.</p>
- ${platformMap()}${designList()}<div class="hb-links hb-end">${handLink('plan','실습 설계표')}${handLink('syllabus','전체 교과과정')}${handLink('practice','단원별 실습')}${handLink('materials','실습 준비물')}</div></div></main>`
+ <div class="co-wrap hand-body ds-home"><div class="ds-overline"><h2>종합설계 단계별 안내</h2>${handLink('integration','최종 결과 비교')}</div>
+ <p>각 단계에서 한 번씩, 총 여섯 곳의 코드를 직접 채웁니다. 이미 단원 실습에서 작성한 부분은 그대로 사용하세요. 로봇 제어나 AI부터 공부할 때는 4단계부터 제공된 Python 모형으로 시작할 수 있습니다.</p>
+ <p class="ds-how">직접 작성할 때는 <b>시작 코드 ZIP</b>의 <code>student/platform</code>에서, 전체 동작을 먼저 볼 때는 <b>완성 코드 ZIP</b>의 <code>platform</code>에서 실행하세요.</p>
+ ${platformMap()}${designList()}<div class="hb-links hb-end">${handLink('plan','실습 순서표')}${handLink('syllabus','전체 교과과정')}${handLink('practice','단원 실습 목차')}${handLink('materials','실습 준비물')}</div></div></main>`
 }
 function armWorksheet(){
  return `<details class="ds-custom"><summary>내 작업 경로 설계하기</summary>
  <p>세 작업점의 좌표와 이동에 쓸 표본 수를 정하세요. 브라우저에서 완성 예제의 Python 코드를 실행해 두 경로를 새로 계산합니다. 아래 결과는 PC 모형에서 계산한 값입니다.</p>
  <div class="ds-challenge"><b>18단원 · 연속 검사 경로</b><p>세 곳을 6초 안에 방문하면서 이동 중 최대 오차를 10 mm 이하로 유지해 보세요. 이동 표본 수를 바꾸면 소요 시간과 오차가 함께 달라집니다.</p>
- <button type="button" id="ds-inspect">검사 경로 불러오기</button> <a href="#18-01/study">실습 해설 ${ico('arrow-right')}</a></div>
+ <button type="button" id="ds-inspect">검사 경로 불러오기</button> <a href="#18-01/study">결과 해설 ${ico('arrow-right')}</a></div>
  <div class="ds-points"><b>작업점</b><b>x (mm)</b><b>y (mm)</b>
  ${[[260,60],[210,180],[190,70]].map(([x,y],i)=>{
    const name='ABC'[i];

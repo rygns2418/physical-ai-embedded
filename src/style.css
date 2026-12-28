@@ -196,7 +196,7 @@ pre,#editor,#design-editor{font-size:12.5px;padding:13px}.console .bar{padding:9
 .cross-topic h3{margin-top:6px;font-size:20px;line-height:1.38}
 .cross-topic p{margin-top:7px}
 .course-practice{border-color:color-mix(in srgb,var(--ac) 33%,var(--line));scroll-margin-top:96px}
-.course-practice>summary{font-size:17px;line-height:1.55;color:var(--sub)}
+
 .more-lab{padding-top:18px;border-top:1px solid var(--line)}
 .course-practice .optionrow,.cross-topic .optionrow{gap:7px}
 .course-practice .console strong{font-size:13px}
@@ -219,3 +219,49 @@ pre,#editor,#design-editor{font-size:12.5px;padding:13px}.console .bar{padding:9
 .study-body .hand-code pre{clear:both;color:#f3f6ff;font:14px/1.7 var(--mono);padding:15px 18px 17px;border-top:1px solid #ffffff17;overflow:auto;white-space:pre;word-break:normal;overflow-wrap:normal}
 .study-body .hand-code code{background:none;color:inherit;font:inherit;white-space:pre}
 @media(max-width:690px){.lab-reading{padding:12px}.study-body{padding:0}.lab .study-body p{font-size:15px;line-height:1.75}.study-body h3{font-size:18px}.study-body .study-label{font-size:12px;padding:10px}.study-body .hand-code pre{font-size:13px;padding:12px}.study-body .hand-code button{padding:8px 10px}.study-body .hand-table table{font-size:14px;min-width:388px}}
+
+/* Lesson examples and chapter work have different navigation and progress. */
+.tabs button{white-space:nowrap}
+.tabs [data-mode="field"]{margin-left:5px;position:relative}
+.tabs [data-mode="field"]:before{content:"";position:absolute;left:-5px;width:1px;height:54%;background:color-mix(in srgb,var(--mid) 27%,var(--line))}
+.sub.unit-row{margin-top:5px;padding-block:10px;font-size:14px;font-weight:700;color:var(--sub);background:var(--wash)}
+.field-hero .over{font-size:14px;letter-spacing:.03em;flex-wrap:wrap}
+.field-hero .over a{color:var(--sub);font-weight:650;letter-spacing:0}
+.field-hero .lab-env{display:flex;align-items:center;gap:8px;font-weight:590}
+.field-hero .optionrow,.unit-nav{gap:7px;margin-top:14px}
+.field-hero .optionrow a,.unit-nav a{font-size:14px;white-space:normal;text-align:left;text-decoration:none}
+.unit-nav{margin:0;justify-content:space-between}
+.lab-guide{display:inline-flex;align-items:center;gap:8px;margin-top:11px;font-size:15px;line-height:1.55;font-weight:650;color:var(--sub)}
+.archive-info,.lab-step{border-block:1px solid var(--line);padding:14px 0}
+.archive-info[open]>p,.lab-step details[open]>.console,.lab-step details p{margin-top:10px}
+.archive-info summary,.lab-step summary{font-size:15px;color:var(--sub)}
+#page .course-practice h2{margin-top:6px}
+#page .course-practice .fine{font-size:14px}
+.lab-step{padding:20px;background:var(--bg);border:1px solid var(--line);border-radius:13px}
+.lab-step h3{font-size:18px}
+.lab-step code,.archive-info code,.course-practice code{overflow-wrap:anywhere;white-space:normal}
+.lab-step .over{font-size:14px;letter-spacing:.01em}
+.lab-step .console{max-width:100%}
+#study.lab-reading{margin:0;background:var(--paper)}
+#study.lab-reading summary,#optional>summary{font-size:16px;line-height:1.5}
+#optional>summary{color:var(--mid)}
+.unit-plus .fine{font-size:15px;margin-top:5px;line-height:1.6}
+.lab-foot a.soft{text-decoration:none}
+@media(max-width:1100px){.tabs button{padding:8px 10px}.tabs button [data-icon]{display:none}.tabs{gap:1px}}
+@media(max-width:750px){.tabs button{padding:7px 8px}.tabs button[data-mode="field"]:before{left:-3px}}
+@media(max-width:670px){
+ .tabs{display:grid;grid-template-columns:1fr 1.46fr 1fr 1fr 1.65fr}
+ .tabs button{font-size:14px;padding:8px 0}
+ .unit-nav{justify-content:start}
+ .field-hero .over,.field-hero .optionrow a{font-size:14px}
+ .lab-step{padding:14px}
+ .lab-step h3{font-size:17px}
+ .lab-foot a,.lab-foot button{white-space:nowrap}
+}
+@media(max-width:360px){.tabs button{font-size:13px}.field-hero .over{gap:6px}}
+
+.extras-shortcut{align-items:center;gap:8px}
+.extras-shortcut>span{color:var(--mut);font-size:14px;font-weight:650;margin-right:2px}
+#page .extras-shortcut button{font-size:14px}
+#page .lab .over{letter-spacing:.025em;font-size:14px}
+@media(max-width:370px){.lab-foot svg.i{display:none}}

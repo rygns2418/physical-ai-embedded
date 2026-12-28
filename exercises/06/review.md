@@ -42,7 +42,7 @@ observed x0 = 0x4ee00000
 
 ## 응용 실험
 
-통합 실습의 platform/linux/uboot.sh로 시작한다. U-Boot 프롬프트에서 fdt addr 0x49000000과 fdt print /book-axis를 실행한 뒤 스크립트가 출력한 부팅 명령을 사용한다. 다음 실행에서는 DTB 환경변수만 원본 out/virt.dtb로 바꾼다. 같은 주소에서 노드의 존재 여부와 Linux의 probe 로그, AP 준비 행을 기록한다. 두 경우 모두 Linux가 시작되고 합성본에서만 속성이 읽혀야 한다. 부팅 전에 멈췄다면 이 비교에서는 원인 판정을 보류한다.
+단원 실습의 platform/linux/uboot.sh로 시작한다. U-Boot 프롬프트에서 fdt addr 0x49000000과 fdt print /book-axis를 실행한 뒤 스크립트가 출력한 부팅 명령을 사용한다. 다음 실행에서는 DTB 환경변수만 원본 out/virt.dtb로 바꾼다. 같은 주소에서 노드의 존재 여부와 Linux의 probe 로그, AP 준비 행을 기록한다. 두 경우 모두 Linux가 시작되고 합성본에서만 속성이 읽혀야 한다. 부팅 전에 멈췄다면 이 비교에서는 원인 판정을 보류한다.
 
 ### 최종 트리의 파일 해시가 처음과 다르면 변조인가?
 

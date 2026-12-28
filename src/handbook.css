@@ -129,3 +129,25 @@
 #course .hb-chapters h4 a{color:var(--co-ink);font-weight:740;font-size:20px}
 .hb-chapters h4 .i{width:17px;height:17px;vertical-align:-2px;color:var(--co-ac)}
 @media(max-width:760px){.hb-rig{grid-template-columns:1fr;gap:18px}.hb-rig h3{margin-top:2px}.hb-rig p{margin-top:3px;font-size:15px}}
+
+#course .unit-start{margin:0 0 16px}
+.unit-start .co-kicker{margin-bottom:8px}
+#course .unit-start h2{font-size:clamp(21px,2vw,26px);line-height:1.4}
+#course .unit-start .co-start{flex-shrink:0}
+.unit-start p{margin-top:5px}
+.hb-units-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 16px}
+.unit-download,.unit-extras{padding:16px 22px;border:1px solid var(--co-line);border-radius:14px}
+.unit-download{margin-bottom:44px}
+#course .unit-download summary,#course .unit-extras summary{font-size:17px;line-height:1.45;font-weight:680;color:var(--co-ink);display:flex;align-items:center;gap:9px}
+#course .unit-download .hb-zip{border-color:#cdd5ed}
+#course .unit-card small{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#course .unit-card>div{margin-top:auto;padding-top:5px}
+.unit-finished{display:inline-flex;gap:4px;align-items:center;font-size:14px;font-weight:700;color:#087565}
+#course .unit-out{grid-template-columns:1fr}
+#course .unit-out b{color:var(--co-ink)}
+#course .unit-out:hover{background:#f5f6ff}
+@media(max-width:690px){
+ .unit-download,.unit-extras{padding:14px 16px}
+ .unit-download{margin-bottom:34px}
+ #course .unit-start .co-start{width:100%}
+}

@@ -50,7 +50,7 @@ async function sendRuntime(w){
   if(w===worker||w===pending)w.postMessage({bundle})
  }catch{
   assetsReady=null;
-  if(w===worker||w===pending)w.onmessage?.({data:{error:'실습 파일을 불러오지 못했습니다. 연결을 확인하고 실행을 다시 눌러 주세요.'}})
+  if(w===worker||w===pending)w.onmessage?.({data:{error:'Python 실행기를 불러오지 못했습니다. 연결을 확인하고 실행을 다시 눌러 주세요.'}})
  }
 }
 """
@@ -59,7 +59,7 @@ for target in ['w','worker']:
     replace(target+".postMessage({bundle:$('#runtime').textContent})","sendRuntime("+target+")")
 replace("setTimeout(preparePython,900);","")
 replace("toc();show();foot();revealNav();window.scrollTo(0,0)","toc();show();foot();revealNav();window.scrollTo(0,0);if(mode==='lab')preparePython()")
-replace("처음에는 수 초에서 수십 초가 걸릴 수 있습니다.","처음에는 실습 파일 약 14MB를 내려받습니다.")
+replace("처음에는 수 초에서 수십 초가 걸릴 수 있습니다.","처음에는 브라우저에서 Python을 실행하기 위해 약 14MB를 내려받습니다.")
 replace("파일 위치나 브라우저를 바꾸기 전에 기록을 내보내세요.","다른 컴퓨터에서 이어 보려면 먼저 기록을 내보내고 그곳에서 불러오세요.")
 assert str(Path.home()) not in doc and Path.home().as_posix() not in doc
 for script in re.findall(r'<script[^>]*>(.*?)</script>',doc,re.S):

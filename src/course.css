@@ -164,3 +164,27 @@
 .co-bridge{display:flex;gap:32px;align-items:center;padding:24px 26px;background:#fff;border:1px solid var(--co-line);border-radius:14px;margin:30px 0 0}
 .co-bridge a{flex-shrink:0;margin-top:0}.co-bridge p{font-size:16px;margin-top:6px}
 @media(max-width:760px){.co-bridge{display:block;padding:20px}.co-bridge a{margin-top:10px}}
+
+.co-learning{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:26px 0 20px;padding:23px 0;list-style:none;border-block:1px solid var(--co-line);gap:0}
+.co-learning li{display:flex;flex-direction:column;padding:0 25px}
+.co-learning li:first-child{padding-left:0}
+.co-learning li:last-child{padding-right:0}
+.co-learning li+li{border-left:1px solid var(--co-line)}
+#course .co-learning a{display:inline-flex;align-items:center;gap:9px;font-size:20px;line-height:1.4;color:var(--co-ac);font-weight:740;align-self:flex-start}
+.co-learning a .i{width:21px;height:21px}
+.co-learning b{display:block;margin-top:10px;font-size:15px;line-height:1.45;color:var(--co-ink);font-weight:655}
+.co-block .co-learning p,.co-block .co-elective{font-size:16px;line-height:1.7;margin-top:7px}
+@media(max-width:780px){
+ .co-learning{grid-template-columns:1fr;padding:0;margin-top:16px}
+ .co-learning li{padding:16px 0}
+ .co-learning li+li{border-left:0;border-top:1px solid var(--co-line)}
+ #course .co-learning a{font-size:19px}
+ .co-learning b{margin-top:6px}
+ .co-block .co-learning p{margin-top:5px}
+}
+
+@media(max-width:375px){
+ #course .co-nav{width:calc(100% - 24px)}
+ #course .co-nav nav{gap:4px;flex-wrap:wrap;justify-content:space-between;overflow:visible}
+ #course .co-nav nav a{letter-spacing:-.035em;line-height:1.65}
+}

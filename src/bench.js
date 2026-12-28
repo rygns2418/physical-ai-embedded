@@ -11,7 +11,7 @@ const benches={
 };
 function renderBench(key){
  const [title,intro,controls]=benches[key];
- return `<section class="hb-experiment"><div class="co-kicker">브라우저 실험</div><h2>${title}</h2><p>${intro}</p>
+ return `<section class="hb-experiment"><div class="co-kicker">조건 바꿔 보기</div><h2>${title}</h2><p>${intro}</p>
  <div class="hb-console"><div class="hb-controls">${controls.map(([label,lo,hi,step,initial,unit],i)=>Array.isArray(lo)?
   `<label>${label}<select id="knob-${i}">${lo.map((v,n)=>`<option value="${n}" ${n===hi?'selected':''}>${v}</option>`).join('')}</select></label>`:
   `<label><span>${label} <output id="knob-out-${i}">${initial} ${unit}</output></span><input type="range" aria-label="${label}" id="knob-${i}" min="${lo}" max="${hi}" step="${step}" value="${initial}"></label>`).join('')}</div><div class="hb-diagram" role="group" aria-label="실험 결과" aria-live="polite"></div></div></section>`

@@ -2,7 +2,7 @@
 const practicums = [
  null,
  ['관절 위치를 갱신하는 C 함수','개발 PC · C','각도와 시간의 단위',
-  '플랫폼 소스를 한 번만 풀고 platform 폴더에서 시작한다. mcu/src/control.c의 step_position에서 목표와 현재 위치의 차이를 구한다. 한 번에 이동할 수 있는 크기는 4 mrad/ms에 경과 시간을 곱한 값이다. 양쪽 방향 모두 목표를 지나치지 않도록 한다.',
+  'mcu/src/control.c의 step_position에서 목표와 현재 위치의 차이를 구한다. 한 번에 이동할 수 있는 크기는 4 mrad/ms에 경과 시간을 곱한 값이다. 양쪽 방향 모두 목표를 지나치지 않도록 한다.',
   'python3 check.py 1',
   '처음 0에서 목표 240을 주면 20 ms 뒤에는 80이다. 목표가 50이라면 50에서 멈춘다. 목표와 관측을 따로 저장한 구조체와 이 함수를 다음 단원에서도 쓴다.'],
  ['같은 C 코드의 Cortex-M3 목적 파일','개발 PC · Arm GNU','01단원의 control.c',
@@ -12,31 +12,31 @@ arm-none-eabi-readelf -h control.o
 arm-none-eabi-objdump -d --disassemble=step_position control.o`,
   'ELF 헤더의 Machine은 ARM, Type은 REL이다. 아직 리셋 주소가 정해지지 않았다. 다음에는 같은 소스에 시작 코드와 메모리 배치를 더한다.'],
  ['STM32 리셋과 첫 제어 프로그램','NUCLEO-F103RB · 베어메탈','02단원의 Arm 빌드와 메모리 지도',
-  'bare/memory.ld에서 플래시와 SRAM의 끝 주소를 계산한다. bare/boot.c에서 리셋 후 .data 복사와 .bss 초기화를 찾는다. 아래 명령은 기판을 변경하지 않는다. 주소를 확인한 다음 1단계 실습서의 기록 절차로 boot.elf를 올린다.',
+  'bare/memory.ld에서 플래시와 SRAM의 끝 주소를 계산한다. bare/boot.c에서 리셋 후 .data 복사와 .bss 초기화를 찾는다. 아래 명령은 기판을 변경하지 않는다. 주소를 확인한 다음 1단계 안내의 기록 절차로 boot.elf를 올린다.',
   `bash bare/build.sh f103
 python3 mcu/tests/image.py bare
 arm-none-eabi-objdump -s -j .vectors bare/build-f103/boot.elf`,
   '초기 MSP 0x20005000과 Thumb 리셋 주소를 확인한다. USART2에서 ms,target,pos와 여섯 행이 나온다. 이때 시간은 프로그램이 지정한 입력이다. 다음에는 타이머로 교체한다.'],
- ['USART2와 SysTick을 이용한 위치 제어','같은 NUCLEO · 베어메탈','03단원의 리셋 코드와 PA2·PA3',
+ ['USART2와 SysTick을 이용한 위치 제어','NUCLEO-F103RB · 베어메탈','03단원의 리셋 코드와 PA2·PA3',
   '같은 빌드의 uart.elf를 기록한다. SysTick은 1 ms마다 계수기를 갱신하고 주 반복문이 경과 시간을 위치 계산에 적용한다. PC가 보낸 문자열은 input_byte가 조립한다. 직렬 모니터를 닫고 아래 포트를 실제 ST-LINK 가상 포트에 맞춘 뒤 안내에 따라 리셋한다.',
   `ls -l /dev/serial/by-id/
 export PORT=/dev/ttyACM0
 python3 mcu/tests/probe.py --serial "$PORT"`,
   '상한을 넘는 목표에는 LIMIT, 오래된 순번에는 STALE이 돌아온다. 같은 입력과 예상 응답을 다음 단원에서 그대로 사용한다.'],
- ['같은 STM32 보드에 Zephyr 포팅','같은 NUCLEO · Zephyr 4.2.0','04단원의 핀과 명령 규약, control.c',
-  '2단계 실습서에서 Zephyr 도구를 준비한다. axis_f103.dts에 USART2 핀과 속도를 지정한다. 기존 STM32 SoC 지원 위에 보드 정의를 작성하는 작업이다. 위치 계산 함수는 유지하고 SysTick과 레지스터 접근을 커널 타이머와 UART 드라이버로 바꾼다.',
+ ['STM32 보드에 Zephyr 포팅','NUCLEO-F103RB · Zephyr 4.2.0','04단원의 핀과 명령 규약, control.c',
+  '04단원에서 사용한 기판을 그대로 쓴다. 2단계 안내에서 Zephyr 도구를 준비한다. axis_f103.dts에 USART2 핀과 속도를 지정한다. 기존 STM32 SoC 지원 위에 보드 정의를 작성하는 작업이다. 위치 계산 함수는 유지하고 SysTick과 레지스터 접근을 커널 타이머와 UART 드라이버로 바꾼다.',
   `. "$HOME/pai-west42/bin/activate"
 export ZEPHYR_BASE="$HOME/pai-z42/zephyr"
 west build -p always -b axis_f103 -d mcu/build-f103 mcu -- -DBOARD_ROOT="$PWD/bsp"
 python3 check.py 2`,
-  '최종 DTS와 ELF를 확인하고 2단계 실습서에 따라 Zephyr를 기록한다. 04단원의 probe.py를 다시 실행한다. 이제 이 기판의 펌웨어를 유지하고 상위 컴퓨터를 준비한다.'],
+  '최종 DTS와 ELF를 확인하고 2단계 안내에 따라 Zephyr를 기록한다. 04단원의 probe.py를 다시 실행한다. 이제 이 기판의 펌웨어를 유지하고 상위 컴퓨터를 준비한다.'],
  ['ARM64의 초기 부팅과 U-Boot 진입','PC · QEMU ARM64 virt','05단원에서 명령을 받을 준비가 된 MCU',
-  'MCU에 목표를 보낼 AP를 만든다. 3단계 실습서에서 TF-A 소스와 ARM64용 U-Boot를 준비한다. BL1과 FIP를 빌드해 가상 플래시를 구성하고 자동 부팅을 멈춘다. U-Boot에서 bdinfo로 DRAM 위치를 읽고 Ctrl+A를 누른 뒤 X로 종료한다.',
+  'MCU에 목표를 보낼 AP를 만든다. 3단계 안내에서 TF-A 소스와 ARM64용 U-Boot를 준비한다. BL1과 FIP를 빌드해 가상 플래시를 구성하고 자동 부팅을 멈춘다. U-Boot에서 bdinfo로 DRAM 위치를 읽고 Ctrl+A를 누른 뒤 X로 종료한다.',
   `bash linux/chain.sh build
 bash linux/chain.sh loader`,
   'BL2가 BL31과 BL33을 준비하고 U-Boot가 실행된다. 이 단계의 BL33은 U-Boot다. 다음에 적재할 리눅스 커널, 초기 파일시스템, 장치 트리의 주소를 정한다.'],
  ['ARM64 실시간 커널과 첫 사용자 프로그램','같은 ARM64 virt · Linux 6.12','06단원의 펌웨어와 RAM 적재 계획',
-  '3단계 실습서에 따라 실습 전용 커널 소스를 지정한다. PREEMPT_RT와 직렬 콘솔, 장치 트리 지원을 포함한 커널 Image를 빌드한다. init.c를 정적으로 링크해 초기 파일시스템에 넣는다. 아직 장치 노드를 준비하기 전이므로 여기서는 산출물을 검사한다.',
+  '3단계 안내에 따라 실습 전용 커널 소스를 지정한다. PREEMPT_RT와 직렬 콘솔, 장치 트리 지원을 포함한 커널 Image를 빌드한다. init.c를 정적으로 링크해 초기 파일시스템에 넣는다. 아직 장치 노드를 준비하기 전이므로 여기서는 산출물을 검사한다.',
   `export KERNEL_SRC="$HOME/src/linux-6.12"
 bash linux/build.sh kernel
 bash linux/build.sh root
@@ -79,7 +79,7 @@ python3 -m arm.geometry
 python3 -m arm.demo --chain --serial "$PORT" --mode control`,
   'nucleo-control.csv에 목표 좌표와 두 관절 위치, 팔 끝 좌표가 저장된다. 다음에는 두 위치를 ROS 2가 해석할 수 있는 이름과 단위로 보낸다.'],
  ['관절 상태를 ROS 2로 발행하고 기록하기','개발 PC · ROS 2 Jazzy','13단원의 관절 순서와 mrad 단위',
-  'ROS 2 실습은 5단계 실습서의 준비 절차를 먼저 따른다. 첫 터미널에서 관찰 노드를 실행한 뒤 두 번째 터미널에서 제어기를 시작한다. J 요청으로 같은 시각의 두 위치를 읽고, 어깨와 팔꿈치를 이름으로 구분해 mrad를 rad로 바꾼다.',
+  '5단계 안내에서 ROS 2 환경을 먼저 준비한다. 첫 터미널에서 관찰 노드를 실행한 뒤 두 번째 터미널에서 제어기를 시작한다. J 요청으로 같은 시각의 두 위치를 읽고, 어깨와 팔꿈치를 이름으로 구분해 mrad를 rad로 바꾼다.',
   `# 터미널 A
 source /opt/ros/jazzy/setup.bash
 export ROS_DOMAIN_ID=73 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST

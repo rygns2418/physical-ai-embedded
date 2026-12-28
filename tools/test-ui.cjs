@@ -2,14 +2,19 @@
 const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 process.chdir(path.resolve(__dirname,'..'));
 const input=require('../work/curriculum.json'),read=name=>fs.readFileSync('src/'+name+'.js','utf8');
-const ctx={...input,console,document:{querySelector:()=>null},localStorage:{getItem:()=>null}};
+const ctx={...input,console,fsLayout:fs.readFileSync('src/layout.html','utf8'),document:{querySelector:()=>null},localStorage:{getItem:()=>null}};
 const script=read('capstone')+'\n'+read('bench')+'\n'+read('handbook')+'\n'+read('portfolio')+'\n'+read('prep')+'\n'+read('course')+'\n'+read('visuals')+'\n'+read('studio')+'\n'+read('reader').split("document.addEventListener('click'")[0]+String.raw`
-let scenes=0, tests=0;
+let scenes=0, tests=0, labViews=0;
 const check = (ok,name)=>{if(!ok)throw Error(id+' '+name)};
 for(let p=1;p<=18;p++){
  part=p; chapter=BOOK[p];const f=FIELD[p],d=DEEP[p];id=String(p);
  check(chapter.connection?.length===4&&chapter.connection.every(x=>x.length>6),'chapter continuity');
  const current=chapter.practical,note=PLATFORM.study[p];
+ const n=stageIndex(routeFor(p)[0]),task=PLATFORM.tasks[routeFor(p)[0]];
+ const [first,last]=pathways[n];
+ check(task.unit>=first&&task.unit<=task.checked&&task.checked<=last,'invalid task order');
+ check(BOOK[task.checked].practical.commands.includes('python3 check.py '+(n+1)),'wrong checker unit');
+ check(BOOK[task.unit].practical.plan.includes(task.file.split('/').at(-1)),'wrong assignment unit');
  check(note.title&&note.html.includes('<h3>')&&note.html.includes('터미널에서 실행')&&note.html.includes('href="https://'),'study content');
  check(['environment','name','previous','plan','commands','result'].every(key=>current[key]?.trim()),'empty main lab');
  check(!/NUCLEO.*LED|qemu_cortex_m3/.test(current.commands),'unrelated exercise in primary course');
@@ -29,20 +34,29 @@ for(let p=1;p<=18;p++){
    check(!/undefined|NaN|\[object Object\]/.test(id==='17-08'?s.replaceAll('NaN과',''):s),'invalid text '+fn.name);
    check(!/<button\b[^>]*>(?:(?!<\/button>)[\s\S])*?<button\b/.test(s),'nested buttons');
    if(fn!==quiz)check(s.includes('href="#'+dest+'/theory"')&&s.includes('href="#'+dest+'/lab"'),'connection links');
-   if(fn===lab)check(s.includes('href="#integration/inspect"')===(p===18),'inspection link');
-   if(fn===lab)check(s.includes('id="study"')&&s.includes(esc(note.title))&&s.includes(note.html)&&!s.includes('lesson-block-'),'study visible');
-   if(fn===lab)check(s.includes(esc(current.name))&&s.includes(esc(current.commands))&&s.includes('id="optional"')&&s.includes('href="#'+routeFor(p)[0]+'"'),'main lab contents');
+   if(fn===lab)check(!s.includes('id="field"')&&!s.includes('id="study"')&&!s.includes('id="optional"')&&!s.includes(esc(current.commands)),'unit mixed into example');
+   if(fn===lab)check(s.includes('코드 예제 · 브라우저에서 Python 실행')&&s.includes('href="#'+id+'/field"'),'example label and dedicated lab');
    if(fn===theory&&idx===1)check(s.includes(chapter.connection[0]),'chapter opening');
    if(fn===quiz&&idx===8)check(s.includes('풀이와 설계 이유')&&s.includes('href="#'+(p===18?'integration':slug(p+1,1)+'/theory')+'"'),'chapter close');
    if(fn===theory)check(s.includes('class="panel stack principle"')===(idx===1),'principle');
-   if(fn===lab)check(s.includes('id="portfolio"')&&s.includes('data-record="data"')&&s.includes('id="run-pipeline"')===(p===18),'portfolio');
    if(fn===quiz)check(s.includes('class="panel stack review"')===(idx===chapter.lessons.length),'review');
    if(fn===theory)check(s.includes('id="deep"')===(d.at===idx),'missing deep');
-   if(fn===lab)check(s.includes('id="editor"')&&s.includes('id="field"')&&s.includes('id="ctrl"')&&s.includes('id="design-editor"')&&s.includes('id="run-design"')&&(p!==18||s.includes('id="run-cart"')),'missing lab');
+   if(fn===lab)check(s.includes('id="editor"')&&s.includes('id="ctrl"')&&s.includes('id="design-editor"')&&s.includes('id="run-design"')&&(p!==18||s.includes('id="run-cart"')),'missing lab');
    if(fn===lab)check(s.includes('id="portfolio"')&&s.includes('data-record="data"')&&s.includes('id="run-pipeline"')===(p===18),'portfolio');
    if(fn===quiz)check((s.match(/data-answer=/g)||[]).length===4,'choices');
    scenes++;
   }
+  const fieldView=field();
+  check(!/undefined|\[object Object\]/.test(fieldView),'main lab HTML');
+  check(!fieldView.includes('id="editor"')&&!fieldView.includes('design-editor')&&!fieldView.includes('이 수업 완료'),'lab independent of example');
+  check(fieldView.includes('href="#integration/inspect"')===(p===18),'inspection link');
+  check(fieldView.includes('id="study"')&&fieldView.includes(esc(note.title))&&fieldView.includes(note.html)&&!fieldView.includes('lesson-block-'),'study visible');
+  check(fieldView.includes(esc(current.name))&&fieldView.includes(esc(current.commands))&&fieldView.includes('id="optional"')&&fieldView.includes('href="#'+routeFor(p)[0]+'"'),'main lab contents');
+  check(fieldView.includes('data-todo="')===(task.unit===p),'show TODO only once');
+  if(task.unit===p)check(fieldView.includes(task.file)&&fieldView.includes(esc(task.blank))&&fieldView.includes(esc(task.answer)),'consistent task');
+  check(fieldView.includes('href="#'+id+'/study"')&&fieldView.includes('href="#'+id+'/field"'),'return from explanation');
+  check(labFoot().includes('data-do="completeField"')&&labFoot().includes('#'+(p===18?'integration':unitLink(p+1))),'lab progression');
+  if(idx===1)labViews++;
   check(relative(0).id===id,'current');check(relative(1)?.id===all[(p-1)*8+idx]?.id,'next');check(relative(-1)?.id===all[(p-1)*8+idx-2]?.id,'prev');
   for(let q=0;q<4;q++){
    state.quiz[id]=q;
@@ -80,6 +94,24 @@ for(const name of Object.keys(sections)){
  check(!page.includes('[object Object]')&&page.includes('co-main')&&!page.includes('undefined')&&(['projects','practice'].includes(name)||PLATFORM.pages[name].html.length>1400),'workbook '+name)
 }
 check(PLATFORM.trace.every(r=>r.length===65&&r[32][2]>0),'traces');
+for(const tab of ['field','optional','study'])check(modeFor(tab)==='field','dedicated field mode');
+for(const tab of ['lab','design','portfolio','pipeline'])check(modeFor(tab)==='lab','example routes');
+const unitTabs=fsLayout.matchAll(/role="tab" data-mode="(.*?)".*?<\/span>([^<]+)/g);
+check([...unitTabs].map(m=>m[1]+m[2]).join()===['theory이론','lab코드 예제','quiz퀴즈','seminar심화','field단원 실습'].join(),'lesson tabs');
+const labRecords={version:1,practiceDone:{1:true,2:false,7:'yes',25:true},done:{'02-01':true},solutions:{1:'return 1'},passed:{1:true}};
+const loaded=clean(labRecords);
+check(Object.keys(loaded.practiceDone).join()==='1'&&loaded.done['02-01']&&loaded.passed[1],'keep course records separate');
+check(Object.keys(clean({version:1,tasks:{'05-010':true}}).practiceDone).length===0,'legacy task flags never complete a unit');
+state.practiceDone=loaded.practiceDone;
+check(completedLabs()===1&&practiceIndex().includes('href="#02-01/field">실습 이어가기')&&practiceIndex().includes('unit-finished'),'resume next lab');
+state.practiceDone=Object.fromEntries(keys.map(k=>[k,true]));
+check(completedLabs()===18&&practiceIndex().includes('18개 단원 실습을 모두 마쳤습니다'),'finish all');
+state.practiceDone={};
+for(const [q,route] of [['05단원 실습','05-01/field'],['제퍼 포팅','05-01/field'],['코드 예제','01-01/lab'],['설계 과제','01-08/design'],['선택 실습','01-01/optional'],['05단원 결과 해설','05-01/study'],['실습편','practice']]){
+ const page=searchBook(q);
+ check(page.includes('data-go="'+route+'"'),'missing search result '+q)
+}
+check(!searchBook('단원 실습').includes('/lab"')&&!searchBook('코드 예제').includes('/field"'),'disjoint names');
 const intro=courseIntro(), designHome=workbook('projects'), practiceHome=workbook('practice');
 for(let p=1;p<=18;p++)for(const page of [intro,practiceHome,workbook(routeFor(p)[0])]){
  check(page.includes('href="#'+slug(p,1)+'/field"'),'missing main lab '+p)
@@ -130,7 +162,16 @@ check(pathways.length===6&&intro.includes('18개 단원 · 144개 수업'),'over
 for(const {id:lid} of all)check(intro.includes('href="#'+lid+'/theory"'),'syllabus '+lid);
 state.last='13-08/lab';state.visited=true;
 check(courseIntro().includes('href="#13-08/lab"'),'resume');
-check(scenes===432&&total===144,'counts');
-console.log(scenes+' views, '+tests+' chart positions, 576 answer cases passed');
+for(const p of keys){
+ for(const suffix of ['field','study','optional','design','portfolio','lab']){
+  state.last=slug(p,5)+'/'+suffix;
+  const resumed=courseIntro();
+  check(resumed.includes('href="#'+state.last+'"')&&resumed.includes(esc(readingTitle(p,BOOK[p].lessons[4],suffix))),'matching resume link and title');
+ }
+}
+const outdated=/본 실습|실습편|브라우저 실습|설계 과제|설계 문제|종합 프로젝트|선택 실습|실습용 ZIP|완성 예제 ZIP|실습 탭|실습 해설/;
+for (const page of [intro,practiceHome,designHome,field(),lab(),...Object.keys(sections).map(workbook)])check(!outdated.test(page),'old terms '+page.match(outdated)?.[0]);
+check(scenes===432&&labViews===18&&total===144,'counts');
+console.log(labViews+' unit labs, '+scenes+' views, '+tests+' chart positions, 576 answer cases passed');
 `;
 vm.runInNewContext(script,ctx,{timeout:20000});

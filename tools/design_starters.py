@@ -35,20 +35,32 @@ def compress(weights, bits=8):
 ]
 
 
+# Unit at which a TODO is filled, then the unit that runs the stage check.
+UNITS = {"firmware": (1,1), "zephyr": (5,5), "linux-system": (8,9),
+         "feedback": (12,12), "motion": (13,13), "edge-ai": (17,17)}
+
+
 def create(files):
     tasks, changed = {}, {}
     for name, path, start, stop, blank in TASKS:
         text = files[path].decode("utf8")
         a = text.index(start)
         b = text.index(stop, a) if stop else len(text)
-        tasks[name] = {"file": path, "answer": text[a:b].rstrip(), "blank": blank.strip("\n")}
+        unit, checked = UNITS[name]
+        tasks[name] = {"file": path, "unit": unit, "checked": checked, "answer": text[a:b].rstrip(), "blank": blank.strip("\n")}
         changed[path] = text.replace(tasks[name]["answer"], tasks[name]["blank"], 1).encode("utf8")
-    changed["README.md"] = ("# 실습용 소스 이용 안내\n\n"
-                            "이 파일은 직접 작성할 여섯 부분이 비어 있는 실습용 소스다. "
-                            "각 단계의 TODO를 채우면 다음 단계에서 해당 파일을 그대로 사용한다. "
-                            "전체 코드를 먼저 실행하려면 웹 교과서에서 완성 예제 ZIP을 받아 별도 폴더에 푼다. "
-                            "먼저 [실습 설계표](COURSE.md)를 읽는다. NUCLEO가 없을 때에는 [가상 MCU 대체 절차](virtual.md)를 따른다.\n\n"
-                            + "\n".join(f"- {k:02d}단계 · [설계 안내](design/{key}.md) · `{obj['file']}` · `python3 check.py {k}`"
-                                        for k, (key, obj) in enumerate(tasks.items()))
-                            + "\n\n" + files["README.md"].decode("utf8")).encode("utf8")
+    intro = [
+        "# 시작 코드 이용 안내", "",
+        "18개 단원 실습은 한 프로젝트다. 이 폴더(`student/platform`)를 계속 사용한다. "
+        "아래 여섯 개 파일은 해당 단원에서 표시된 TODO를 채운 뒤 이어 쓴다. "
+        "브라우저 연습문제의 답은 이 폴더에 옮기지 않는다. "
+        "전체 동작을 먼저 보려면 웹에서 완성 코드 ZIP을 받아 다른 폴더에 푼다.", "",
+        "[실습 순서표](COURSE.md) · [준비물](MATERIALS.md) · [보드가 없을 때](virtual.md)", "",
+        "| 종합설계 | 작성 단원 | 수정할 파일 | 검사할 때 |",
+        "| --- | --- | --- | --- |",
+    ]
+    for i,(key,task) in enumerate(tasks.items(),1):
+        intro.append(f"| [{i}단계 안내](design/{key}.md) | {task['unit']:02}단원 | "
+                     f"`{task['file']}` | {task['checked']:02}단원 · `python3 check.py {i}` |")
+    changed["README.md"] = ("\n".join(intro)+"\n\n").encode("utf8")+files["README.md"]
     return tasks, changed

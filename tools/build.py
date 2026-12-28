@@ -41,7 +41,7 @@ design=runpy.run_path(str(ROOT/'content/design.py'))['DESIGN']
 design[18]['encoder']=kit['18/telemetry.c']
 design[18]['receiver']=kit['18/pipeline.py']
 design[18]['pipeline']=design[18]['receiver'].removeprefix('from solution_18 import solve\n')
-design[18]['cart']=kit['18/cart.py'].replace('from solution_18 import solve','# solve는 현재 설계 과제 편집기의 함수를 사용한다.')
+design[18]['cart']=kit['18/cart.py'].replace('from solution_18 import solve','# solve는 현재 연습문제 편집기의 함수를 사용한다.')
 data+='\nwindow.FIELD={};window.DEEP={};\nconst KIT='+js(kit)+';\nconst DESIGN='+js(design)+';\n'
 data+='\n'.join(read(p) for p in sorted((ROOT/'src').glob('field-*.js')))
 data+='\n'.join(read(p) for p in sorted((ROOT/'src').glob('deep-*.js')))

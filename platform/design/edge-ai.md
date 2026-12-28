@@ -97,4 +97,4 @@ python3 -m arm.demo --chain --serial "$PORT" --mode edge
 
 [Hugging Face Robotics Course의 데이터 구성](https://huggingface.co/learn/robotics-course/en/unit1/3)은 영상과 상태를 포함하는 시연을 에피소드로 다루는 방법을 소개한다. [ACT와 VLA 심화 자료](../policy/ADVANCED.md)에서 입력이 영상과 언어로 늘어날 때 무엇이 바뀌는지 이어서 살펴본다.
 
-[시스템 통합 실습](integration.md)
+[최종 결과 비교](integration.md)

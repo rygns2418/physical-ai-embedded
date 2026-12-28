@@ -75,4 +75,4 @@ python3 -m arm.demo --chain --qemu --mode edge
 python3 -m arm.inspect arm/out/qemu-edge.csv --compare arm/out/qemu-control.csv --sample 48
 ```
 
-이후 [시스템 통합 실습](design/integration.md)에서 같은 기록을 읽는다. 실물 경로로 옮기면 파일 이름 앞부분이 `qemu-`에서 `nucleo-`로 바뀐다.
+이후 [최종 결과 비교](design/integration.md)에서 같은 기록을 읽는다. 실물 경로로 옮기면 파일 이름 앞부분이 `qemu-`에서 `nucleo-`로 바뀐다.

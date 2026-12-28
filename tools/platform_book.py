@@ -37,7 +37,7 @@ def guide(file):
     while i<len(lines):
         line=lines[i].strip();i+=1
         if not line or line.startswith('# '):continue
-        if file.startswith('design/') and i==len(lines) and line.startswith(('[다음 단계 ·','[시스템 통합 실습](')):
+        if file.startswith('design/') and i==len(lines) and line.startswith(('[다음 단계 ·','[최종 결과 비교](')):
             continue  # The web reader adds previous/next navigation below the assignment.
         if line.startswith('```'):
             code=[]
