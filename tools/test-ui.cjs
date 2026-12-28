@@ -58,7 +58,7 @@ for(let p=1;p<=18;p++){
   check(!fieldView.includes('id="editor"')&&!fieldView.includes('design-editor')&&!fieldView.includes('이 수업 완료'),'lab independent of example');
   check(fieldView.includes('href="#integration/inspect"')===(p===18),'inspection link');
   check(fieldView.includes('id="study"')&&fieldView.includes(esc(note.title))&&fieldView.includes(note.html)&&!fieldView.includes('lesson-block-'),'study visible');
-  check(fieldView.includes(esc(current.name))&&fieldView.includes(esc(current.summary))&&fieldView.includes(esc(current.commands))&&fieldView.includes('id="optional"')&&fieldView.includes('href="#'+routeFor(p)[0]+'"'),'main lab contents');
+  check(fieldView.includes(esc(current.name))&&fieldView.includes(rich(current.summary,new Set()))&&fieldView.includes(esc(current.commands))&&fieldView.includes('id="optional"')&&fieldView.includes('href="#'+routeFor(p)[0]+'"'),'main lab contents');
   check(fieldView.includes('data-todo="')===(task.unit===p),'show TODO only once');
   if(task.unit===p)check(fieldView.includes(task.file)&&fieldView.includes(esc(task.blank))&&fieldView.includes(esc(task.answer)),'consistent task');
   check(fieldView.includes('id="portfolio"')&&fieldView.includes('data-record="data"')&&fieldView.includes('심화 과제')&&fieldView.includes('href="#'+id+'/field"'),'return from explanation');
@@ -126,6 +126,15 @@ const intro=courseIntro(), designHome=workbook('projects'), practiceHome=workboo
 for(let p=1;p<=18;p++)for(const page of [practiceHome,workbook(routeFor(p)[0])]){
  check(page.includes('href="#'+slug(p,1)+'/field"'),'missing main lab '+p)
 }
+check(rich('실시간 운영체제(RTOS)').includes('class="term-bracket"'),'keep acronym and parentheses together');
+check(BOOK[1].lessons[6].lab.title.includes('16비트')&&BOOK[4].lessons[6].title.includes('온도')&&BOOK[4].lessons[6].title.includes('전압'),'experiment titles match their scope');
+check(new Set(all.map(({l})=>l.lab.title)).size===all.length,'individual Python headings');
+const outcomes=intro.split('class="co-goals">')[1].split('</section>')[0];
+for(const id of ['04-07','05-05','12-06','18-05']){
+ check(outcomes.includes('href="#'+id+'/lab"')&&all.some(l=>l.id===id),'outcome opens a real experiment '+id);
+}
+check(!/\/field|#materials|data-do=/.test(outcomes),'try learning outcomes in the browser');
+check(BOOK[5].practical.plan.includes('on_tick')&&BOOK[5].practical.summary.includes('포팅')&&BOOK[5].practical.summary.includes('1 ms'),'porting has specific steps');
 const syllabus=workbook('syllabus');
 const kept=clean({version:1,controls:{'12-04':1.7,'core-12-04':2,'12-07':.4,'core-12-07':7}});
 check(kept.controls['12-04']===1.7&&kept.controls['core-12-04']===2&&kept.controls['12-07']===.4&&kept.controls['core-12-07']===7,'remember exercise and comparison separately');
@@ -151,9 +160,9 @@ for(const key of ['name','summary']){
 for(const k of keys){
  const task=BOOK[k].practical;
  check(practiceHome.includes('aria-label="실습 '+pad(k)+' · '+esc(task.name)),'readable lab label '+k);
- check(practiceHome.includes('aria-describedby="task-'+pad(k)+'"')&&practiceHome.includes('<b>'+esc(task.name)+'</b><small id="task-'+pad(k)+'">'+esc(task.summary)+'</small>'),'catalogue matches task '+k);
+ check(practiceHome.includes('aria-describedby="task-'+pad(k)+'"')&&practiceHome.includes('<b>'+esc(task.name)+'</b><small id="task-'+pad(k)+'">'+esc(keepMeasureTogether(task.summary))+'</small>'),'catalogue matches task '+k);
 }
-check(projectDomains.length===3&&projectDomains.every(([name,desc])=>practiceHome.includes(esc(name))&&practiceHome.includes(esc(desc)))&&!syllabus.includes('class="path-domains"'),'project overview');
+check(projectDomains.length===3&&projectDomains.every(([name,desc])=>practiceHome.includes(esc(name))&&practiceHome.includes(esc(keepMeasureTogether(desc))))&&!syllabus.includes('class="path-domains"'),'project overview');
 check((practiceHome.match(/class="path-row/g)||[]).length===18&&(syllabus.match(/class="path-row/g)||[]).length===144,'one entry per task');
 check(!/전체 실습|설계표|순서표|6단계 종합|보드가 없|#plan|#virtual|#projects|ZIP|\/study|\/optional|\/theory|\/lab/.test(practiceHome),'project entry clutter');
 check(!/#materials|\/field|\/portfolio|설치하|ZIP/.test(syllabus),'lesson entry clutter');

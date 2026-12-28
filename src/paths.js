@@ -16,7 +16,7 @@ const projectDomains=[
  ['모방 학습과 배포','직접 만든 제어기로 로봇 팔을 움직여 81개 목적지에 대한 시연을 기록합니다. 목표 좌표와 직전 관절 각도를 모델에 입력하고, 제어기가 두 관절에 보낸 명령을 정답으로 삼습니다. 학습한 모델을 ARM64 리눅스에서 실행해 기존 제어기와 같은 경로를 따라가며 이동 중 오차와 도착 오차를 비교합니다.']
 ];
 function projectOverview(){
- return `<dl class="path-domains">${projectDomains.map(([domain,action])=>`<div><dt>${esc(domain)}</dt><dd>${esc(action)}</dd></div>`).join('')}</dl>`
+ return `<dl class="path-domains">${projectDomains.map(([domain,action])=>`<div><dt>${esc(domain)}</dt><dd>${esc(keepMeasureTogether(action))}</dd></div>`).join('')}</dl>`
 }
 function catalogPage(name){
  const project=name==='practice',t=trackNext(project),[,title,intro]=sections[name];
@@ -24,7 +24,7 @@ function catalogPage(name){
  const row=(n,lesson)=>{
   const k=project?pad(n):slug(n,lesson),done=project?state.practiceDone[n]:state.done[k];
   const label=project?BOOK[n].practical.name:BOOK[n].lessons[lesson-1].title;
-  const text=project?`<span class="path-task"><b>${esc(label)}</b><small id="task-${k}">${esc(BOOK[n].practical.summary)}</small></span>`:`<span>${esc(label)}</span>`;
+  const text=project?`<span class="path-task"><b>${esc(label)}</b><small id="task-${k}">${esc(keepMeasureTogether(BOOK[n].practical.summary))}</small></span>`:`<span>${esc(label)}</span>`;
   const attrs=project?` aria-label="실습 ${k} · ${esc(label)}${done?' · 완료':''}" aria-describedby="task-${k}"`:'';
   return `<a class="path-row${t.active===k?' is-next':''}" href="#${project?unitLink(n):k+'/theory'}"${attrs}><span>${k}</span> ${text}${done?'<span class="path-done" aria-label="완료">'+tick+'</span>':ico('chevron-right')}</a>`
  };

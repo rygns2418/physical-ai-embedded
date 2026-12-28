@@ -7,11 +7,18 @@ const slug=(p,k)=>pad(p)+'-'+pad(k);
 const all=keys.flatMap(p=>BOOK[p].lessons.map((l,i)=>({p,i:i+1,l,id:slug(p,i+1),title:BOOK[p].title})));
 const total=all.length;
 const expand=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-const tregex=new RegExp('(?<![A-Za-z0-9_])('+Object.keys(terms).sort((a,b)=>b.length-a.length).map(expand).join('|')+')(?![A-Za-z0-9_]|[.][A-Za-z0-9_])','g');
+const termNames=Object.keys(terms).sort((a,b)=>b.length-a.length).map(expand).join('|');
+const tregex=new RegExp('(?<![A-Za-z0-9_])('+termNames+')(?![A-Za-z0-9_]|[.][A-Za-z0-9_])','g');
 function rich(s,seen=new Set()){
- return s.split('`').map((x,i)=>i%2?'<code>'+esc(x)+'</code>':esc(keepMeasureTogether(x)).replace(tregex,(t,match,offset,source)=>{
-  if(seen.has(t)||(/^[가-힣]/.test(t)&&/[가-힣]/.test(source[offset-1]||'')))return t; seen.add(t);return `<button class="term" data-term="${t}">${t}</button>`
- })).join('').replaceAll('\n','<br>');
+ const annotate=text=>esc(keepMeasureTogether(text)).replace(tregex,(t,match,offset,source)=>{
+  if(seen.has(t)||(/^[가-힣]/.test(t)&&/[가-힣]/.test(source[offset-1]||'')))return t;
+  seen.add(t);return `<button class="term" data-term="${t}">${t}</button>`
+ });
+ return s.split('`').map((x,i)=>{
+  if(i%2)return '<code>'+esc(x)+'</code>';
+  // A glossary button can otherwise leave a lone parenthesis at the end of a line.
+  return x.split(/(\([A-Za-z][A-Za-z0-9+_-]{1,13}\))/g).map((t,k)=>k%2?'<span class="term-bracket">'+annotate(t)+'</span>':annotate(t)).join('')
+ }).join('').replaceAll('\n','<br>');
 }
 const STORE='physical-ai.reader.v1',modes=['theory','lab','quiz','seminar'];
 const fieldPages=['field','study','optional','portfolio'];
@@ -178,7 +185,7 @@ function field(){
  const p=chapter.practical,[key,title]=routeFor(part),i=stageIndex(key),explained=new Set();
  return `<section class="heading field-hero" id="field">
  <div class="over">프로젝트 실습 ${pad(part)} / ${keys.length}</div>
- <h1>${esc(p.name)}</h1><p class="project-goal">${esc(p.summary)}</p><p class="lab-env">${ico('cpu')} ${esc(p.environment)}</p>
+ <h1>${esc(p.name)}</h1><p class="project-goal">${rich(p.summary,explained)}</p><p class="lab-env">${ico('cpu')} ${esc(p.environment)}</p>
  </section>
  <section class="panel stack lab course-practice">
  <h2>이번에 할 일</h2><p>${rich(p.plan,explained)}</p>

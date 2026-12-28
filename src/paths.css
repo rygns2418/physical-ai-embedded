@@ -158,7 +158,7 @@
 #course .path-row:has(.path-task)>span:first-child{line-height:1.75;color:#596984}
 #course .path-row:has(.path-task)>.i{margin-top:4px}
 #course .path-row:has(.path-task) .path-done{line-height:1.5}
-.path-task b,.path-task small{display:block}
+.path-task b,.path-task small{display:block}\n.path-task b,.path-group h3,.path-current h2{text-wrap:balance}\n.path-task small,.path-domains dd,.path-purpose{text-wrap:pretty}
 .path-task b{font-size:1.0625rem;line-height:1.45;letter-spacing:-.025em;font-weight:665}
 .path-task small{color:#526078;font-weight:455;font-size:.9375rem;margin-top:4px;line-height:1.55;letter-spacing:-.015em}
 .path-row.is-next .path-task b{font-weight:730}
