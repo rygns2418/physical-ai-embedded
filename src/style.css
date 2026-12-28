@@ -259,3 +259,6 @@ pre,#editor,#design-editor{font-size:12.5px;padding:13px}.console .bar{padding:9
 
 #page .lab .over{letter-spacing:.025em;font-size:14px}
 @media(max-width:370px){.lab-foot svg.i{display:none}}
+
+.ix-compare[open]>.panel.ix{box-shadow:none;margin:10px 0 0;padding:0;border:0;background:transparent}
+.ix-compare>summary{line-height:1.5;text-wrap:pretty}

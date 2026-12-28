@@ -6,6 +6,8 @@
 
 **이론 수업은 보드나 설치 없이 브라우저에서 진행한다.** 수업마다 조건을 직접 바꾸는 개념 실험이 있고, 단원마다 기록을 분석하는 심화 실험이 있다. [로봇 팔의 관절 각도 바꿔 보기](https://rygns2418.github.io/physical-ai-embedded/#13-03/lab)
 
+[로봇 제어](https://rygns2418.github.io/physical-ai-embedded/#12-04/lab)에서는 마찰 때문에 속도가 목표에 못 미치는 이유를 직접 계산한 뒤, 보상 토크를 더하거나 부하를 바꿔 결과를 비교한다. [시스템 통합](https://rygns2418.github.io/physical-ai-embedded/#18-05/lab)에서는 같은 가상 회전대에 직접 설계한 제어기와 시연으로 학습한 제어기를 연결한다. 두 단원의 비교 실험에서는 조건이 다른 장치에 같은 원리를 적용해 본다.
+
 **설계 프로젝트는 개발 PC와 MCU를 사용한다.** 18개 실습을 순서대로 진행하면서 앞에서 작성한 코드를 확장한다. [준비물과 수량표](https://rygns2418.github.io/physical-ai-embedded/#materials)에서 하드웨어와 도구를 확인할 수 있다.
 
 ## 교과과정

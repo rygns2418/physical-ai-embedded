@@ -41,6 +41,7 @@ for(let p=1;p<=18;p++){
    noExternal(s,fn.name);
    if(fn===theory)check(s.includes('href="#'+dest+'/theory"'),'connection links');
    if(fn===lab)check(!s.includes('id="field"')&&!s.includes('id="study"')&&!s.includes('id="optional"')&&!s.includes(esc(current.commands)),'project mixed into example');
+   if(fn===lab)check(s.includes('data-ix="alt"')===!!alternateInteractive[id]&&(!alternateInteractive[id]||s.includes(esc(alternateInteractive[id].heading))),'preserve comparison '+id);
    if(fn===lab)check(s.includes('data-ix="act"')&&s.includes('data-ix-value')&&s.includes('data-ix-reset')&&s.indexOf('data-ix="act"')<s.indexOf('id="code-example"')&&s.includes('<details class="panel stack lab" id="code-example">'),'immediate experiment, optional Python');
    if(fn===theory&&idx===1)check(s.includes(chapter.connection[0]),'chapter opening');
    if(fn===quiz&&idx===8)check(s.includes('풀이와 설계 이유')&&s.includes('href="#'+id+'/design"')&&s.includes(p===18?'이론 수업 목차':'다음 수업'),'close chapter without project');
@@ -126,6 +127,8 @@ for(let p=1;p<=18;p++)for(const page of [practiceHome,workbook(routeFor(p)[0])])
  check(page.includes('href="#'+slug(p,1)+'/field"'),'missing main lab '+p)
 }
 const syllabus=workbook('syllabus');
+const kept=clean({version:1,controls:{'12-04':1.7,'core-12-04':2,'12-07':.4,'core-12-07':7}});
+check(kept.controls['12-04']===1.7&&kept.controls['core-12-04']===2&&kept.controls['12-07']===.4&&kept.controls['core-12-07']===7,'remember exercise and comparison separately');
 check((syllabus.match(/class="path-focus"/g)||[]).length===keys.length,'all chapter summaries visible');
 for(const k of keys)check(syllabus.includes('<span class="path-focus">'+esc(BOOK[k].connection[0])+'</span>'),'missing chapter context '+k);
 check(new Set(all.map(({l})=>l.title)).size===144&&new Set(all.map(({l})=>l.goal)).size===144,'individual titles and goals');

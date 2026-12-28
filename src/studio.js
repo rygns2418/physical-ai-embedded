@@ -39,11 +39,11 @@ function simulate(n,v){
   const c=crc16(arr),recv=arr.slice();if(k===1)recv[5]^=1;
   const dump=a=>a.map(x=>x.toString(16).toUpperCase().padStart(2,'0')).join(' ');
   txt=`         HDR FLG SEQ AGE POS_H/L CRC_H/L\n송신     ${dump([...arr,c>>8,c&255])}\n수신     ${dump([...recv,c>>8,c&255])}\nCRC      ${hex(crc16(recv))} ${crc16(recv)===c?'일치':'불일치'}`;
-  tips='예시 규약은 앞 6바이트에 CRC-16/MODBUS를 계산한 뒤 결과를 상위 바이트부터 붙인다. AGE는 수신 시점의 나이를 모사하는 값이다. 오류 검출을 통과한 패킷도 순번과 시각에 따라 거절될 수 있다.'
+  tips='예시 규약은 앞 6바이트에 CRC-16/MODBUS를 계산한 뒤 결과를 상위 바이트부터 붙인다. AGE는 센서에서 측정한 뒤 수신할 때까지 걸린 시간이다. 오류 검출을 통과한 패킷도 순번과 시각에 따라 거절될 수 있다.'
  }
  if(n===18){
   const request=[.6,2.4,1.1][k],age=[20,20,120][k]+v*20;
-  txt=`관측 나이   ${age} ms    허용 80 ms\n요청 속도   ${request.toFixed(1)} rad/s    상한 1.2 rad/s\n적용 값     ${(age>80?0:Math.min(1.2,request)).toFixed(1)} rad/s    ${age>80?'만료':request>1.2?'포화':'유효'}`;
+  txt=`측정 후 경과 ${age} ms    허용 80 ms\n요청 속도   ${request.toFixed(1)} rad/s    상한 1.2 rad/s\n적용 값     ${(age>80?0:Math.min(1.2,request)).toFixed(1)} rad/s    ${age>80?'만료':request>1.2?'포화':'유효'}`;
   tips='위 추종 그래프와 별도로 한 건의 명령을 검사한다. 같은 관측 지연을 추가한 뒤 기한을 먼저 검사하고, 허용 속도를 적용한다. 이 가상 모델은 실제 로봇의 정지 절차를 다루지 않는다.'
  }
  return `<h3>${conf.title}</h3><div class="optionrow" aria-label="${conf.label}">${conf.opts.map((o,i)=>`<button class="soft" data-config="${i}" aria-pressed="${k===i}">${o}</button>`).join('')}</div><div class="console"><pre>${esc(txt)}</pre></div><p class="fine">${tips}</p>`

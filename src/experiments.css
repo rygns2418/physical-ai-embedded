@@ -87,3 +87,6 @@
  .ix-grid span{overflow-wrap:anywhere}
 }
 @media(prefers-reduced-motion:reduce){#page article{animation:none}}
+
+.ix-controls output{flex-shrink:0;white-space:nowrap}
+.ix-reading strong,.ix-reading p,.ix-prompt,.ix-legend span{text-wrap:pretty}

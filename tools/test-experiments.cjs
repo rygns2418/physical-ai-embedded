@@ -6,7 +6,7 @@ const state={partial:process.argv.includes('--partial'),console};
 vm.runInNewContext(models+String.raw`
 const esc=String,ico=()=>'',pad=n=>String(n).padStart(2,'0');
 let views=0,conditions=0;
-for(const listing of [lessonsInteractive,seminarInteractive]){
+for(const listing of [lessonsInteractive,seminarInteractive,alternateInteractive]){
  for(const [key,c] of Object.entries(listing)){
   const panels=new Set();
   const results=new Set();
@@ -32,5 +32,5 @@ for(const listing of [lessonsInteractive,seminarInteractive]){
  }
 }
 if(!partial&&(Object.keys(lessonsInteractive).length!==144||Object.keys(seminarInteractive).length!==18))throw Error('missing controls');
-console.log({views,conditions});
+console.log({views,conditions,comparisons:Object.keys(alternateInteractive).length});
 `,state);

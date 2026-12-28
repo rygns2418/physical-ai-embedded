@@ -8,8 +8,6 @@ const all=keys.flatMap(p=>BOOK[p].lessons.map((l,i)=>({p,i:i+1,l,id:slug(p,i+1),
 const total=all.length;
 const expand=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const tregex=new RegExp('(?<![A-Za-z0-9_])('+Object.keys(terms).sort((a,b)=>b.length-a.length).map(expand).join('|')+')(?![A-Za-z0-9_]|[.][A-Za-z0-9_])','g');
-// Keep quantities together in flowing text without modifying commands or identifiers.
-const keepMeasureTogether=text=>text.replace(/(?<![A-Za-z0-9_.])(\d+(?:[.,]\d+)*) *(mrad|rad|(?:[kMGT]i?)?B|[kMGT]?Hz|[mnµμu]?s|[cmnµμu]?m|[mkµμu]?[VAW]|kg|N|px|°C|[kM]?bit)(?![a-zA-Z0-9_]|[.][A-Za-z0-9_])/g,'$1\u00a0$2');
 function rich(s,seen=new Set()){
  return s.split('`').map((x,i)=>i%2?'<code>'+esc(x)+'</code>':esc(keepMeasureTogether(x)).replace(tregex,(t,match,offset,source)=>{
   if(seen.has(t)||(/^[가-힣]/.test(t)&&/[가-힣]/.test(source[offset-1]||'')))return t; seen.add(t);return `<button class="term" data-term="${t}">${t}</button>`
@@ -54,7 +52,8 @@ function clean(raw){
   if(raw.passed?.[key]===true && s.solutions[key])s.passed[key]=true
  }
  for(const {id} of all){
-  loadControl(id,lessonsInteractive[id]);
+  loadControl(exampleControlKey(id),lessonsInteractive[id]);
+  if(alternateInteractive[id])loadControl(id,alternateInteractive[id]);
   for(const k of ['done','marks'])if(raw[k]?.[id]===true)s[k][id]=true;
   for(const k of ['notes','answers','drafts'])if(typeof raw[k]?.[id]==='string')s[k][id]=raw[k][id].slice(0,40000);
   if([0,1,2,3].includes(raw.quiz?.[id]))s.quiz[id]=raw.quiz[id];
@@ -340,7 +339,7 @@ function searchBook(query){
    const {lab,...theory}=l;
    if(!byType&&matches(text+' '+JSON.stringify(theory))){
     (matches(text)?hits:more).push(result({id:lid,l,title:c.title}));
-   }else if(matches(text+' 개념 실험 코드 예제 '+JSON.stringify(lab))){
+   }else if(matches(text+' 개념 실험 코드 예제 '+JSON.stringify([lessonsInteractive[lid]?.prompt,alternateInteractive[lid]?.prompt,lab]))){
     (matches(text+' 개념 실험 코드 예제 '+lab.title)?hits:more).push(entry(lid+'/lab',lid+' · 개념 실험',l.title))
    }
   });

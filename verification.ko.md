@@ -2,8 +2,8 @@
 
 ## 브라우저 안에서 진행하는 수업
 
-- 수업별 개념 실험 144개와 단원별 심화 실험 18개에서 모든 선택지와 슬라이더 눈금 3,732개를 검사했다. `node tools/test-experiments.cjs`로 다시 확인할 수 있다.
-- `node tools/test-concepts.cjs`는 별도로 계산한 사례 119건으로 결과를 점검한다. 타이머 되감기, 버퍼가 가득 찬 시각, 작업 마감, 부호 확장, 좌표 변환, 폐루프 극점, 양자화와 명령 만료 등 18단원의 대표 경계값을 포함한다.
+- 수업별 개념 실험 144개, 로봇 제어와 시스템 통합의 비교 실험 16개, 단원별 심화 실험 18개에서 선택지와 슬라이더 눈금 4,809개를 검사했다. `node tools/test-experiments.cjs`로 다시 확인할 수 있다.
+- `node tools/test-concepts.cjs`는 별도로 계산한 사례 160건으로 결과를 점검한다. 타이머 되감기, 버퍼가 가득 찬 시각, 작업 마감, 부호 확장, 좌표 변환, 폐루프 극점, 양자화와 명령 만료 등 18단원의 대표 경계값을 포함한다.
 - 설정과 부팅 규칙은 [Zephyr의 장치 트리 진단 안내](https://docs.zephyrproject.org/latest/build/dts/troubleshooting.html), [Zephyr 스케줄링 문서](https://docs.zephyrproject.org/latest/kernel/services/scheduling/index.html), [리눅스 ARM64 부팅 규약](https://docs.kernel.org/arch/arm64/booting.html)에 맞춰 확인했다. ROS 2에서는 [Jazzy의 QoS 호환성 표](https://github.com/ros2/ros2_documentation/blob/jazzy/source/Concepts/Intermediate/About-Quality-of-Service-Settings.rst)와 [콜백 그룹 안내](https://github.com/ros2/ros2_documentation/blob/jazzy/source/How-To-Guides/Using-callback-groups.rst)를 대조했다.
 - 이론, 실험, 퀴즈, 심화에 외부 빌드 명령과 프로젝트 파일 다운로드가 섞이지 않았는지 검사했다. 온라인판은 사용자가 실행을 요청한 경우에만 Python을 준비한다.
 - 프로젝트의 18개 실습과 이론 144개 수업은 완료 여부와 이어 볼 위치를 각각 기록한다. 구버전의 개별 수업, 실행 예제, 설계 과정, 결과 해설 링크를 유지한다.

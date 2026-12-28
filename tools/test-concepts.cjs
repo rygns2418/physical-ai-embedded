@@ -4,10 +4,10 @@ process.chdir(path.resolve(__dirname,'..'));
 const fs=require('node:fs'),vm=require('node:vm');
 const models=fs.readFileSync('src/experiments.js','utf8');
 const out={};
-vm.runInNewContext(models+'\nthis.quiz=lessonsInteractive;this.deep=seminarInteractive;',out);
+vm.runInNewContext(models+'\nthis.quiz=lessonsInteractive;this.deep=seminarInteractive;this.comparisons=alternateInteractive;',out);
 let n=0;
-function result(id,x,expected){
- const a=(typeof id==='string'?out.quiz:out.deep)[id];
+function result(id,x,expected,example=false){
+ const a=typeof id==='string'?(example?out.quiz[id]:(out.comparisons[id]||out.quiz[id])):out.deep[id];
  const step=(x-a.lo)/a.step;
  if(x<a.lo||x>a.hi||Math.abs(step-Math.round(step))>1e-6)throw Error(id+' unreachable input '+x);
  const [value]=a.run(x);
@@ -19,7 +19,7 @@ const tests=[
  ['02-01',103,'초과'],['02-03',3,'대기'],['02-04',2,'EL3'],['02-05',0,'0x8AABC'],['02-07',1,'정렬되지'],['02-08',0,'근거 부족'],
  ['03-02',8,'플래시 32 KiB · RAM 14 KiB'],['03-05',12,'만료'],['03-06',4,'여유 0'],['03-07',9,'거부 2'],['03-08',2,'설정 7'],
  ['04-01',0,'3회'],['04-01',5,'1회'],['04-02',30,'30%'],['04-03',0,'0x41'],['04-04',3,'CPOL 1 · CPHA 1'],['04-05',72,'0x91'],['04-06',6.4,'없음'],['04-07',1700,'50 °C'],['04-08',160,'298.2 ns'],
- ['05-02',8,'여유 0 ms'],['05-03',1,'2 ms'],['05-05',3,'사용 가능'],['05-06',50,'사용'],['05-06',55,'보류'],['05-07',4,'8 ms'],
+ ['05-02',8,'여유 0 ms'],['05-03',1,'2 ms'],['05-05',3,'사용 가능'],['05-06',50,'보류'],['05-06',55,'보류'],['05-07',4,'8 ms'],
  ['06-01',78,'초과 2'],['06-03',52,'가능'],['06-04',16,'없음'],['06-04',20,'4 MiB'],['06-07',40,'초과'],['06-08',2,'슬롯 A'],
  ['07-02',1,'접근할 수 없음'],['07-05',3,'17 MiB'],['07-07',3,'16 MiB'],['07-08',2,'설정 B'],
  ['08-02',224,'0x40E0'],['08-03',1,'두 개'],['08-05',1,'200'],['08-07',9,'10.667 MHz'],
@@ -37,4 +37,20 @@ const tests=[
 ];
 if(tests.length!==119)throw Error('Incomplete reference set');
 let bad=0;for(const args of tests)try{result(...args)}catch(e){console.log(e.message);bad++}
+// Expected values are calculated independently in the workbook, including the Python examples.
+const examples=[
+ ['05-06',45,'사용'],['05-06',50,'보류'],
+ ['12-01',250,'4.5°'],['12-01',-50,'-0.9°'],['12-01',136,'2.448°'],['12-02',.5,'29.8125'],['12-02',1,'36°'],
+ ['12-03',.02,'3.2566'],['12-04',0,'8 rad/s · 오차 2'],['12-04',1,'10 rad/s · 오차 0'],['12-04',2,'9 rad/s · 오차 1'],
+ ['12-05',0,'0.453'],['12-05',1,'-0.029'],['12-06',0,'0% · 정착 140 ms'],['12-06',1,'0% · 정착 80 ms'],['12-06',3,'37.5% · 정착 290 ms'],
+ ['12-07',4,'크기 1'],['12-07',5,'크기 1.118'],['12-07',8,'크기 1.414'],['12-08',3.5,'3 V · 잔차 0.4 V'],
+ ['18-01',0,'365번 열'],['18-01',1,'27905번 열'],['18-02',320,'0.09967'],['18-02',330,'0.07983'],
+ ['18-03',50,'0.0252'],['18-03',450,'0.0403'],['18-03',500,'0.1029'],
+ ['18-04',130,'사용 가능'],['18-04',140,'0으로 변경'],['18-04',190,'0으로 변경'],['18-04',200,'사용 가능'],
+ ['18-05',.10,'0.0252 rad · 학습 0.017 rad'],['18-05',.18,'0.0451 rad · 학습 0.0306 rad'],
+ ['18-06',1,'45° · 센서 B 45°'],['18-06',2,'-45° · 센서 B -45°'],
+ ['18-07',100,'1,000줄'],['18-07',200,'2,000줄'],['18-08',0,'통과 · 가용률 75% · 연속 누락 10 ms'],
+ ['18-08',1,'미달 · 가용률 75% · 연속 누락 20 ms'],['18-08',2,'가용률 0%'],['18-08',3,'기록 오류']
+];
+for(const args of examples)try{result(...args,true)}catch(e){console.log(e.message);bad++}
 console.log(n,'independent answers',bad,'bad');process.exitCode=bad?1:0
