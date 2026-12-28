@@ -11,6 +11,7 @@ PROFILE=${PROFILE:-tinyconfig}
 KBUILD_DIR="$OUT/kernel"
 IMAGE="$KBUILD_DIR/arch/arm64/boot/Image"
 vm=(-cpu cortex-a57 -m 256M -smp 1 -display none -monitor none -nic none -no-reboot)
-linux_args=(-kernel "$IMAGE" -initrd "$OUT/root.cpio"
+RAMDISK=${BOOK_RAMDISK:-"$OUT/root.cpio"}
+linux_args=(-kernel "$IMAGE" -initrd "$RAMDISK"
             -append "console=ttyAMA0,115200 rdinit=/init loglevel=7")
 die() { printf '%s\n' "$*" >&2; exit 1; }

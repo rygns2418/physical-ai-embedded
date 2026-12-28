@@ -2,7 +2,7 @@
 
 컴퓨터가 물리 세계의 신호를 읽고 장치를 움직이는 과정을 배운다. 코드를 직접 실행하고, MCU에 Zephyr를, ARM64 시스템에 리눅스를 올리고, 로봇 제어와 AI를 조합해 원하는 기능을 만들어 보는 교과서다. 전자공학·컴퓨터공학 학부생, 개발자, 임베디드 분야에 처음 입문하는 독자를 대상으로 한다.
 
-[웹 교과서](https://rygns2418.github.io/physical-ai-embedded/) · [교과과정](https://rygns2418.github.io/physical-ai-embedded/#syllabus) · [실습편](https://rygns2418.github.io/physical-ai-embedded/#practice) · [준비물과 수량표](https://rygns2418.github.io/physical-ai-embedded/#materials) · [테마별 종합 프로젝트](https://rygns2418.github.io/physical-ai-embedded/#projects)
+[웹 교과서](https://rygns2418.github.io/physical-ai-embedded/) · [교과과정](https://rygns2418.github.io/physical-ai-embedded/#syllabus) · [실습편](https://rygns2418.github.io/physical-ai-embedded/#practice) · [준비물과 수량표](https://rygns2418.github.io/physical-ai-embedded/#materials) · [임베디드 로봇 시스템 종합설계](https://rygns2418.github.io/physical-ai-embedded/#projects)
 
 ## 교과과정
 
@@ -21,12 +21,18 @@
 
 처음에는 브라우저에서 예제를 바꾸며 동작을 확인한다. 수업마다 이론·실습·퀴즈가 있고, 각 단원의 **심화** 탭에는 개발 사례와 응용 실험, 읽어 볼 원문 자료가 있다. **포트폴리오**는 구현한 내용을 기록하고 싶을 때 쓰는 선택 기능이다.
 
-- [준비물](./platform/MATERIALS.md)에서 환경을 고르고 [Zephyr](./platform/mcu/README.md)와 [리눅스](./platform/linux/README.md)의 두 실행 파일을 만든다.
-- [상위 제어](./platform/policy/README.md)에서 동작 모델을 학습하고 [공통 통합 실습](./platform/README.md)에서 리눅스, MCU, ROS 2를 연결한다. 개발 보드 없이 QEMU로 실행할 수 있다.
-- [두 제품의 부팅 환경](./platform/projects/bringup.md), [실시간 제어](./platform/projects/realtime.md), [검사 장치의 이동 경로](./platform/projects/robot.md), [작은 장치용 동작 모델](./platform/projects/learning.md) 중 원하는 테마를 골라 응용한다.
-- [고급 로봇 학습](./platform/policy/ADVANCED.md)에서 여러 관절, 시각·언어 입력, 행동 묶음을 다룬다.
+### 임베디드 로봇 시스템 종합설계
 
-웹 실습편의 **통합 실습 소스 ZIP**에 위 파일과 실행 예제, 두 설정으로 실행한 CSV 기록이 모두 포함된다. 이 파일은 통합 실습용이며 운영체제 원본과 개발 도구는 각 안내에 따라 따로 준비한다.
+[설계 과정](./platform/README.md)은 18개 단원을 여섯 단계로 묶는다. 가상 로봇 팔에 작업 좌표를 보내고 그 경로를 따라 움직이도록 제어한다. [준비물](./platform/MATERIALS.md)에서 환경을 고른다.
+
+1. [Cortex-M 펌웨어 설계](./platform/design/firmware.md) · 관절 제어 코드를 C로 작성하고 운영체제 없이 실행한다.
+2. [Zephyr RTOS 포팅과 주변장치 제어](./platform/design/zephyr.md) · 프로젝트 안에 보드 정의를 작성하고 주기 처리와 UART를 연결한다.
+3. [ARM64 임베디드 리눅스 구축](./platform/design/linux-system.md) · 커널, 장치 트리, 드라이버와 사용자 프로그램을 구성한다.
+4. [실시간 통신과 위치 제어](./platform/design/feedback.md) · 이전 응답으로 다음 명령을 계산한다.
+5. [로봇 기구학과 궤적 제어](./platform/design/motion.md) · 두 축을 결합하고 좌표 경로를 설계한다. ROS 2 관측은 선택 사항이다.
+6. [로봇 모방 학습과 엣지 추론](./platform/design/edge-ai.md) · 시연에서 정책을 학습하고 ARM64 리눅스에서 C로 실행한다.
+
+[시스템 통합 실습](./platform/design/integration.md)에서 제어 방식이나 작업 경로를 바꿔 본다. 웹 교과서의 **통합 실습 소스 ZIP**에 전체 설계 실습서, 소스 코드와 QEMU 실행 기록이 들어 있다. 운영체제 원본과 개발 도구는 필요에 따라 별도로 설치한다.
 
 ## 시작하기
 

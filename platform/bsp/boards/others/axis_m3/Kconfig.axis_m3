@@ -1,0 +1,2 @@
+config BOARD_AXIS_M3
+    select SOC_TI_LM3S6965

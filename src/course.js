@@ -16,7 +16,7 @@ function courseIndex(){
     <a class="co-artifact" href="#${slug(k,1)}/seminar">${ico('book-open')}<span>심화 이론 · ${esc(BOOK[k].seminar.title)}</span>${ico('arrow-right')}</a><br>
     <a class="co-artifact" href="#${slug(k,BOOK[k].lessons.length)}/portfolio">${ico('file-code')}<span>응용 과제 · ${esc(BOOK[k].evidence.artifact)}</span>${ico('arrow-right')}</a></div>`).join('');
   return `<details class="co-unit"><summary><span class="co-range">${pad(start)}–${pad(end)}단원</span><span class="co-subject"><b>${i+1}단계 · ${name}</b><span>${lead}</span></span>${ico('chevron-down')}</summary>
-   <div class="co-contents"><a class="co-example" href="#${lab}/lab">${ico('terminal')}<span>실습 미리보기</span>${sample}</a>${links}</div></details>`
+   <div class="co-contents"><a class="co-example" href="#${lab}/lab">${ico('terminal')}<span>실습 미리보기</span>${sample}</a>${syllabusRoute(i)}${links}</div></details>`
  }).join('')
 }
 function courseIntro(){
@@ -32,7 +32,7 @@ function courseIntro(){
    <div class="co-label">${ico('book-open')} 인터랙티브 교과서 <span></span> 임베디드 풀스택</div>
    <h1>피지컬 AI 임베디드<br><em>0 to 100</em></h1>
    <p>컴퓨터 구조와 운영체제부터 로봇 제어와 AI까지.<br class="co-wide"> 기초 원리를 배우고 직접 만들어 보며, 원하는 장치와 서비스에 응용합니다.</p>
-   <div class="co-facts"><span>${ico('layers')}${keys.length}개 단원 · ${total}개 수업</span><span>${ico('terminal')}브라우저 실습</span><span>${ico('box')}프로젝트 4개</span></div>
+   <div class="co-facts"><span>${ico('layers')}${keys.length}개 단원 · ${total}개 수업</span><span>${ico('terminal')}브라우저 실습</span><span>${ico('box')}6단계 종합설계</span></div>
    <div class="co-actions"><a class="co-start" href="${jump}">${ico('play')}${label}</a><a class="co-outline" href="#syllabus">교과과정 보기</a><a class="co-outline" href="#practice">실습편 열기</a></div>
    ${returning?`<div class="co-last">최근 수업　${recent.id}　${esc(recent.l.title)}　<a href="#01-01/theory">처음부터 보기</a></div>`:''}
    </div></div></div>
@@ -77,10 +77,10 @@ function courseIntro(){
    <div class="co-list">${courseIndex()}</div>
   </section>
   <div class="co-band"><section class="co-wrap co-block" id="co-final">
-   <div class="co-kicker">종합 프로젝트</div><h2>테마별로 완성하는 네 가지 프로젝트</h2>
-   <p>관심 있는 주제부터 선택하세요. 한 번 만든 기능을 다른 보드나 새로운 장치에 맞게 바꿔 볼 수 있습니다.</p>
-   ${projectCards()}
-   <div class="hb-links">${handLink('projects','프로젝트 전체 보기')}${handLink('capstone','공통 통합 실습')}${handLink('materials','실습 준비물')}</div>
+   <div class="co-kicker">종합 프로젝트</div><h2>임베디드 로봇 시스템 종합설계</h2>
+   <p>제어기 하나에서 출발해 두 관절이 함께 움직이는 로봇 팔을 설계합니다. 앞에서 만든 펌웨어와 리눅스 이미지를 이어 쓰며, 직접 설계한 동작을 AI에 학습시킵니다.</p>
+   <div class="hb-links">${handLink('projects','종합설계 전체 과정과 로봇 팔 보기')}${handLink('materials','실습 준비물')}</div>
+   ${designList()}
   </section></div>
   <section class="co-wrap co-block" id="start">
    <div class="co-kicker">학습 안내</div><h2>시작하기 전에</h2>

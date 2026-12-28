@@ -1,101 +1,44 @@
-# 종합 프로젝트 · 한 축의 제어 시스템을 부팅부터 검증까지
+# 임베디드 로봇 시스템 종합설계
 
-원하는 각도로 움직이는 관절을 만든 뒤 이 관절을 회전식 검사대나 로봇 팔에 응용해 보자. 이 프로젝트에서는 하위 제어기의 시간 규칙, 리눅스의 장치 설정, 학습한 정책의 판단을 서로 다른 실행 환경에 배치한다. 기본 동작을 익히면 자신이 만들 장치의 동작 범위와 통신 주기에 맞춰 설정을 바꿔 본다.
+입력한 평면 좌표를 따라 움직이는 가상 2축 로봇 팔을 설계한다. 처음에는 관절 하나의 위치를 계산한다. 같은 코드를 펌웨어, RTOS와 리눅스에 연결해 로봇을 제어하고, 제어기의 동작을 학습한 모델을 ARM64에서 실행한다.
 
-## 1. 개발 환경과 제출물
+## 개발 순서
 
-Ubuntu 24.04 또는 WSL2의 리눅스 홈 디렉터리에 이 폴더를 풀고 시작한다. 폴더 이름에 공백을 넣지 않는다. 브라우저에서 읽을 수 있는 실습 설명과 PC에서 실행하는 전체 소스가 함께 들어 있다. 설치할 자료와 선택 장비는 [준비물](MATERIALS.md)에서 확인한다.
+모든 명령은 이 파일이 있는 `platform` 디렉터리에서 실행한다. [준비물](MATERIALS.md)에서 개발 환경을 선택한다.
 
-| 학습 단계 | 실제로 만들어 넘길 산출물 | 다음 단계의 확인 지점 |
+| 범위 | 실습서 | 다음 단계에 사용할 내용 |
 | --- | --- | --- |
-| 01~05 · 제어기 | Zephyr ELF와 오버레이, UART 시험 로그 | Zephyr가 자기 시계로 명령 만료를 판단한다 |
-| 06~10 · 리눅스 | Image, book.dtb, root.cpio와 probe 로그 | 게스트 안의 프로그램이 장치 제한값을 읽는다 |
-| 11~15 · 연결과 모델 | 명령과 관측 규약, 왕복 기록, 한 축의 운동 모형 | 상태값을 보고 다음 명령을 결정한다 |
-| 16~17 · 학습과 추론 | demos.csv, policy.json, evaluation.csv | 같은 모델을 통합 실행과 ROS 2 양쪽이 읽는다 |
-| 18 · 검증 | 두 설정의 CSV, ROS 2 기록, 원인 분석 보고서 | 제어 규칙·센서 응답·모델 성능을 서로 구별한다 |
+| 01–03 | [Cortex-M 펌웨어 설계](design/firmware.md) | 입출력에서 분리한 관절 제어 모듈 |
+| 04–05 | [Zephyr RTOS 포팅과 주변장치 제어](design/zephyr.md) | 직접 정의한 axis_m3 보드와 Zephyr ELF |
+| 06–09 | [ARM64 임베디드 리눅스 구축](design/linux-system.md) | Image, DTB와 initramfs |
+| 10–12 | [실시간 통신과 위치 제어](design/feedback.md) | 목표와 관측으로 명령을 만드는 위치 제어기 |
+| 13–15 | [로봇 기구학과 궤적 제어](design/motion.md) | 2축 로봇 팔 모형, 궤적, ROS 2 관측기 |
+| 16–18 | [로봇 모방 학습과 엣지 추론](design/edge-ai.md) | 정책 가중치와 추론용 초기 파일시스템 |
 
-## 2. 한 명령을 끝까지 추적하기
+[시스템 통합 실습](design/integration.md)에서 각 단계의 결과를 조합한다. 별도의 [단일 관절 실습](axis.md)은 통신과 동작을 더 단순한 환경에서 관찰할 때 참고한다.
 
-사람이나 학습 모델이 목표 위치를 정한다. 호스트는 명령을 ARM64 리눅스에 보낸다. 게스트가 디바이스 트리에서 읽은 제한을 적용하고, Zephyr가 자기 한계를 다시 적용한다. 호스트의 run.py는 두 QEMU 직렬 포트 사이에 바이트를 전달하고 시각을 기록한다. 별도 네트워크나 실물 전력단은 없다. 관절의 위치는 MCU 메모리에서 1 ms마다 바뀌는 정수다.
+## PC에서 먼저 실행하기
 
-```text
-host   P 1 1200
-AP     C 1 800
-MCU    S 1 800 0 276 OK
-AP     R S 1 800 0 276 OK
+Python 3.10 이상의 표준 라이브러리로 실행할 수 있다. Windows에서는 환경에 맞게 `python3`를 `python` 또는 `py -3`로 바꾼다.
+
+```bash
+python3 -m arm.demo
+python3 -m arm.learn
+python3 -m arm.demo --mode int8
+python3 -m arm.demo --point 240,100 --point 260,60 --steps 36 --name custom
 ```
 
-첫 정수는 명령 순번이다. 호스트가 1,200 mrad를 요청했지만 리눅스는 800 mrad만 전달했다. MCU가 반환한 800은 채택 목표이고 0은 그 순간의 위치다. 276은 MCU 부팅 이후의 ms이며 호스트 시각과 기준점이 다르다. 마지막 행은 리눅스가 응답을 받아 다시 송신했다는 증거다. 이 네 줄에서 실제 관절이 목표에 도착했다는 결론을 내릴 수는 없다.
+출력은 `arm/out`에 저장한다. `samples/arm-qemu-control.csv`와 `samples/arm-qemu-edge.csv`는 실제 QEMU 실행에서 얻은 두 가지 경로다. 웹 교과서의 재생 화면은 이 파일을 읽는다. 위치는 실제 모터 대신 MCU 메모리에서 갱신되는 가상 관절의 값이다.
 
-시리얼 규약은 양쪽 모두 ASCII와 줄바꿈을 사용한다. 한 세션의 순번은 1부터 증가한다. 이 교재에서는 사람이 원문을 대조하기 위해 문자 형식을 택했다. 실습 중 통신량을 추정하려면 한 행의 바이트 수에 8N1의 10비트를 곱한다. UART 115,200 bit/s에서 30바이트짜리 한 행은 선로 시간만 약 2.60 ms다. 내부 1 kHz 제어와 상위 25 Hz 명령을 분리한 이유다. QEMU 표준입출력의 시간은 물리 UART의 전송 시간과 구별한다.
+## 전체 시스템에서 실행하기
 
-## 3. 각 계층을 따로 합격시키기
+2단계에서 만든 `mcu/build-axis/zephyr/zephyr.elf`와 3단계의 `linux/out` 파일이 필요하다. 먼저 같은 환경에서 `python3 -m arm.learn`으로 정책을 학습한다.
 
-[MCU 실습](mcu/README.md)을 따라 Zephyr를 포팅하고 단독 시험을 마친다. [리눅스 실습](linux/README.md)에서 전용 소스 트리에 장치 드라이버를 넣어 직접 커널을 빌드한다. [정책 실습](policy/README.md)의 앞 세 절에서 모델을 만든다. 다음 명령은 두 빌드가 끝난 뒤 platform 폴더에서 실행한다. 가상 환경을 사용했다면 MCU 시험에 필요한 Python 패키지가 보이는 환경인지 확인한다.
-
-```sh
-test -s mcu/build-qemu/zephyr/zephyr.elf
-test -s linux/out/kernel/arch/arm64/boot/Image
-test -s linux/out/book.dtb
-test -s linux/out/root.cpio
-python3 mcu/tests/probe.py --elf mcu/build-qemu/zephyr/zephyr.elf
-python3 linux/smoke.py
-python3 -m policy.train
-python3 -m unittest -v policy.test_policy
+```bash
+python3 -m arm.single
+python3 -m arm.demo --qemu
+bash arm/build.sh
+python3 -m arm.demo --qemu --mode edge
 ```
 
-MCU는 probe OK, 리눅스는 READY AP 800과 PASS, 정책은 독립 검증 표본 160개의 오차 및 단위 시험 결과를 확인한다. 각각의 성공은 연결을 검증하는 출발점이다. 단독 검사가 실패하면 연동을 시작하기 전에 그 계층의 실행 파일·설정·입력부터 확인한다.
-
-## 4. 기한 초과를 재현하고 제어를 복구하기
-
-새 작업 폴더에서 실행한다. 기존 기록을 보존하려면 매번 다른 출력 이름을 준다. 결과가 SYSTEM PASS로 끝나면 기록 검사기로 줄별 순번과 복구 결과를 확인한다.
-
-```sh
-python3 run.py --trace my800.csv
-python3 inspect_trace.py my800.csv
-```
-
-검사기는 첫 명령과 순번이 같은 두 번째 명령을 의도적으로 보낸다. 중복이 거부된 후 전송을 멈춘다. 유효 명령을 받은 시점부터 149회 동안 최대 4 mrad씩 이동하고 150 ms가 되는 틱에는 위치를 고정한다. 800 mrad까지 갈 시간이 부족하므로 유지 위치가 596 mrad다. 같은 순번이 시간을 갱신한다면 이 시험이 놓칠 수 있는 경우도 있다. 두 명령이 같은 틱에 들어왔다면 두 번째 명령을 의도적으로 늦춰 다시 검증한다.
-
-다음 순번부터 학습 모델이 직전 위치를 받아 목표를 갱신한다. 목표 0, +600, −600, 0 mrad 각각에 대해 16번씩 보낸다. 판정 기준은 중복 거부, MCU 시각으로 150 ms 뒤 유지, 새 순번으로 복구, 각 구간 마지막 위치가 허용된 목표에서 8 mrad 이내다. 호스트 왕복 시간과 40 ms를 넘긴 횟수도 출력한다. 시간 통계는 실행 환경에 따라 달라지며 최악 실행 시간의 보장값이 아니다.
-
-## 5. 디바이스 트리만 바꿔 원인 분리하기
-
-이미지, 모델, 하위 제어기는 그대로 두고 DTB 사본의 값만 낮춘다. 변경된 파일은 그 명령을 실행할 때만 선택한다. 원본 800 파일은 다시 비교할 때 사용한다.
-
-```sh
-cp linux/out/book.dtb linux/out/limit400.dtb
-fdtput -t u linux/out/limit400.dtb /book-axis book,limit-mrad 400
-DTB="$PWD/linux/out/limit400.dtb" python3 run.py --trace my400.csv
-python3 inspect_trace.py my800.csv my400.csv
-```
-
-400에서는 관절이 100번의 갱신으로 제한 위치에 이르므로 유지 위치는 400이다. 목표가 600이어도 실제 응답이 400인 이유를 P와 C의 첫 차이에서 찾는다. 허용된 목표에 대한 오차가 0이어도 원래 요청과의 차이는 200 mrad다. 보고서에는 두 기준을 모두 적는다. 결론을 반박하려면 다음 실행에서 원래 DTB로 돌아가 최종 위치가 복원되는지 살핀다.
-
-## 6. ROS 2를 연결해 관측과 행동 기록하기
-
-[상위 제어 실습](policy/README.md)의 4~6절을 따라 세 터미널에서 브리지, 기록기, 정책을 순서대로 실행한다. ROS 2는 개발 PC에 있다. ARM64 게스트에는 장치 드라이버와 첫 사용자 프로세스가 들어 있다. 정책 노드가 읽는 모델 파일은 3단계에서 만든 policy.json이다. 두 QEMU를 동시에 구동하는 run.py는 브리지에서 자동으로 실행한다.
-
-```sh
-# 터미널 A
-bash policy/ros.sh bridge
-# 터미널 B
-bash policy/ros.sh record joint_run
-# 터미널 C
-bash policy/ros.sh policy --goal 600 --steps 125 --flip 50
-```
-
-정책이 끝난 뒤 유지 상태를 기다리고 기록기와 브리지를 순서대로 종료한다. 기록을 별도 이름의 토픽으로 재생해 명령이 실제 연결로 다시 들어가지 않게 한다. 두 차례 실행에서 정책은 125번 명령을 만들었다. 기록기에서는 명령 125건 또는 126건, 상태 127건을 읽었다. 기동 시 조회와 종료 후 HOLD도 상태를 발생시키므로 단순 건수 차이를 손실률로 해석할 수 없다. [로봇 모형·ACT·VLA 확장](policy/ADVANCED.md)에서는 이 시험이 담지 못한 관측과 학습 문제를 다룬다.
-
-## 7. 새 장치에 응용하고 경험 정리하기
-
-- 소스 버전과 빌드 명령, 보드 이름, .config, DTB와 모델 파일을 남긴다. 보드가 없다면 QEMU에서 확인한 범위를 적는다.
-- 정상·중복·만료·복구마다 호스트 명령, 리눅스의 제한 결과, MCU 응답을 한 묶음씩 고른다. 측정에 쓴 두 시각이 같은 시계인지 명시한다.
-- 기준 정책, 학습 정책, 목표 직송의 오차를 같은 조건에서 비교한다. 이 단순 모형에서는 직송이 더 유리할 수 있다. 학습 모델이 필요한 조건을 추가 실험으로 제시한다.
-- 부팅 실패나 측정 불일치 한 건을 재현하고, 바꾼 조건 하나와 그 근거를 기록한다. 다른 사람이 반대 조건으로 원래 결과를 복원할 수 있어야 한다.
-
-코드를 전혀 빌드하지 않아도 samples 폴더의 두 CSV를 검사할 수 있다. 이 파일은 QEMU에서 실행한 두 시스템의 기록에서 부팅 중 일반 로그를 제외한 결과다. 직접 측정한 자료와 구분한다.
-
-```sh
-python3 inspect_trace.py samples/baseline.csv samples/alternate.csv
-```
+[웹 교과서에서 보기](https://rygns2418.github.io/physical-ai-embedded/#projects)

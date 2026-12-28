@@ -1,0 +1,6 @@
+board:
+  name: axis_m3
+  full_name: Axis controller on a virtual LM3S6965
+  vendor: others
+  socs:
+    - name: ti_lm3s6965

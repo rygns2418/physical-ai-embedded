@@ -3,7 +3,7 @@ const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 process.chdir(path.resolve(__dirname,'..'));
 const input=require('../work/curriculum.json'),read=name=>fs.readFileSync('src/'+name+'.js','utf8');
 const ctx={...input,console,document:{querySelector:()=>null},localStorage:{getItem:()=>null}};
-const script=read('bench')+'\n'+read('handbook')+'\n'+read('portfolio')+'\n'+read('prep')+'\n'+read('course')+'\n'+read('visuals')+'\n'+read('studio')+'\n'+read('reader').split("document.addEventListener('click'")[0]+String.raw`
+const script=read('capstone')+'\n'+read('bench')+'\n'+read('handbook')+'\n'+read('portfolio')+'\n'+read('prep')+'\n'+read('course')+'\n'+read('visuals')+'\n'+read('studio')+'\n'+read('reader').split("document.addEventListener('click'")[0]+String.raw`
 let scenes=0, tests=0;
 const check = (ok,name)=>{if(!ok)throw Error(id+' '+name)};
 for(let p=1;p<=18;p++){
@@ -67,7 +67,28 @@ for(const name of Object.keys(sections)){
  check(!page.includes('[object Object]')&&page.includes('co-main')&&!page.includes('undefined')&&(['projects','practice'].includes(name)||PLATFORM.pages[name].html.length>1400),'workbook '+name)
 }
 check(PLATFORM.trace.every(r=>r.length===65&&r[32][2]>0),'traces');
-const intro=courseIntro();
+const intro=courseIntro(), designHome=workbook('projects');
+check(stages.length===pathways.length&&designHome.includes('임베디드 로봇 시스템 종합설계'),'design syllabus');
+for(const [i,[key]] of stages.entries()){
+ const guide=workbook(key);
+ check(guide.includes('href="#'+(stages[i+1]?.[0]||'integration')+'"')&&designHome.includes('#'+key)&&intro.includes('#'+key),'design route '+key);
+ const [a,b]=pathways[i];
+ for(let p=a;p<=b;p++)check(routeFor(p)[0]===key&&guide.includes('#'+slug(p,unitDesign[p][0])+'/theory'),'chapter to project '+p)
+}
+for(const mode of ['control','edge'])for(let i=0;i<108;i++){
+ check(!/NaN|undefined|Infinity/.test(armView(mode,i,false).join('')),'arm trace '+mode+' '+i)
+}
+check(armView('edge',107,false)[1].includes('0.520'),'QEMU endpoint');
+for(const page of [designHome,intro])check(!/통신이 끊긴 제어기|네 가지 프로젝트|프로젝트 4개/.test(page),'old list');
+for(const name of ['web','python','vm','board']) {
+ state.materialTrack=name;
+ check(supplyList().includes('Python 3.10')===(name!=='web'),'materials '+name);
+}
+for(const html of [intro,...Object.keys(sections).map(workbook)]){
+ for(const match of html.matchAll(/<a [^>]*href="#([^"]+)"/g)){
+  const h=match[1];check(courseHashes.includes(h)||Object.hasOwn(sections,h)||all.some(v=>v.id===h.split('/')[0]),'dead link '+h);
+ }
+}
 for(const n of keys){
  const a=BOOK[n].evidence;
  check(['artifact','build','measure','extend','question'].every(k=>a[k]?.trim())&&intro.includes('#'+slug(n,8)+'/portfolio'),'portfolio link '+n)

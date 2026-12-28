@@ -59,6 +59,10 @@ static bool number(const char **p, char delim, long low, long high, long *out)
     return true;
 }
 
+#ifdef ENABLE_POLICY
+#include "predict.h"
+#endif
+
 static long read_limit(void)
 {
     char buf[32];
@@ -93,6 +97,12 @@ static void relay(const char *line, long limit)
     const char *p = line + 2;
     if (!number(&p, ' ', 1, 2147483647L, &seq))
         return;
+#ifdef ENABLE_POLICY
+    if (line[0] == 'G') {
+        policy_request(p, seq, limit);
+        return;
+    }
+#endif
     if (line[0] == 'P') {
         if (!number(&p, '\0', -10000, 10000, &target))
             return;

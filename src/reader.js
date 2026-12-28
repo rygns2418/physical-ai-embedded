@@ -19,7 +19,7 @@ let state=newState(),storageError=false;
 function clean(raw){
  if(!raw||raw.version!==1)throw Error();
  const s=newState();
- if(['web','vm','board'].includes(raw.materialTrack))s.materialTrack=raw.materialTrack;
+ if(['web','python','vm','board'].includes(raw.materialTrack))s.materialTrack=raw.materialTrack;
  s.withRos=s.materialTrack!=='web'&&raw.withRos===true;
  supplyRows.forEach((_,i)=>{if(raw.supplies?.[i]===true)s.supplies[i]=true});
  s.dark=!!raw.dark;s.visited=!!raw.visited;
@@ -153,7 +153,7 @@ function lab(){
  ${call('sliders-horizontal','조건 바꿔 보기',l.change,'info')}
  ${call('wrench','오류 재현과 진단',l.debug)}
  <section class="panel stack"><h3>실습 체크리스트</h3><div class="list">${['원본을 실행하고 예상 출력과 대조했다.','조건을 바꾸고 결과가 달라진 이유를 설명할 수 있다.','오류의 원인을 찾고 원래 동작을 복구했다.'].map((t,j)=>`<label class="check"><input type="checkbox" data-task="${id+j}" ${state.tasks[id+j]?'checked':''}>${t}</label>`).join('')}</div></section>
- <section class="panel stack lab"><div class="over">연계 실습</div><h3>${routeFor(part)[2]}</h3><div class="optionrow"><a class="soft" href="#${routeFor(part)[0]}">실습서 열기</a><a class="soft" href="#materials">준비물</a><a class="soft" href="#projects">종합 프로젝트</a></div></section>
+ <section class="panel stack lab"><div class="over">종합설계와 연결하기</div><h3>${routeFor(part)[1]}</h3><p>${unitDesign[part][1]}</p><div class="optionrow"><a class="soft" href="#${routeFor(part)[0]}">설계 과정 열기</a><a class="soft" href="#materials">준비물</a><a class="soft" href="#projects">종합 프로젝트</a></div></section>
  ${picture()}${designPanel()}${pipelinePanel()}${evidencePanel()}${field()}${motion()}`
 }
 function quiz(){

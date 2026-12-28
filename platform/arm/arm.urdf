@@ -1,0 +1,34 @@
+<?xml version="1.0"?>
+<robot name="planar_arm">
+  <link name="base_link"/>
+  <link name="upper">
+    <visual>
+      <origin xyz="0.09 0 0"/>
+      <geometry><box size="0.18 0.015 0.015"/></geometry>
+      <material name="indigo"><color rgba="0.32 0.26 0.86 1"/></material>
+    </visual>
+  </link>
+  <joint name="shoulder" type="revolute">
+    <parent link="base_link"/><child link="upper"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-0.8" upper="0.8" velocity="4" effort="1"/>
+  </joint>
+  <link name="forearm">
+    <visual>
+      <origin xyz="0.07 0 0"/>
+      <geometry><box size="0.14 0.012 0.012"/></geometry>
+      <material name="teal"><color rgba="0.03 0.52 0.47 1"/></material>
+    </visual>
+  </link>
+  <joint name="elbow" type="revolute">
+    <origin xyz="0.18 0 0" rpy="0 0 1.2"/>
+    <parent link="upper"/><child link="forearm"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-0.8" upper="0.8" velocity="4" effort="1"/>
+  </joint>
+  <link name="tool"/>
+  <joint name="tool_mount" type="fixed">
+    <origin xyz="0.14 0 0"/>
+    <parent link="forearm"/><child link="tool"/>
+  </joint>
+</robot>
