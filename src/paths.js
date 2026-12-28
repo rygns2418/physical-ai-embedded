@@ -11,9 +11,9 @@ function trackNext(project){
  return {number,done,max:entries.length,link,title,kind,active:project?pad(number):next.id,continued:!!prev||done>0,finished:done===entries.length}
 }
 const projectDomains=[
- ['임베디드 개발','STM32에 Zephyr를 이식하고 가상 ARM64 보드에서 리눅스를 부팅합니다. 두 보드가 목표 각도와 현재 각도를 주고받도록 연결합니다.'],
- ['로봇 제어','목표 좌표에서 두 관절의 각도를 구합니다. 현재 각도를 읽어 오차를 줄이는 제어기를 만들고 ROS 2로 움직임을 기록합니다.'],
- ['모방 학습과 배포','제어 기록으로 다음 명령을 예측하는 모델을 학습시킵니다. 모델을 ARM64에서 실행하고 기존 제어기와 경로 오차를 비교합니다.']
+ ['임베디드 개발','PC가 40 ms마다 새 명령을 보내는 동안 STM32 보드는 1 ms마다 관절이 얼마나 움직였는지 계산합니다. 이 일을 제때 처리하도록 실시간 운영체제 Zephyr의 타이머를 설정합니다. PC 안에는 QEMU로 가상 컴퓨터(ARM64)를 만들어 리눅스를 실행합니다. 리눅스 프로그램은 명령을 허용 범위 안으로 조정해 보드에 보냅니다.'],
+ ['로봇 제어','팔 끝이 지나갈 점의 좌표와 팔 길이로 어깨와 팔꿈치의 목표 각도를 구합니다. 예를 들어 목표가 30°이고 보드가 돌려준 각도가 20°라면, 남은 10°의 65%를 반영해 다음에는 26.5°를 요청합니다. ROS 2로 두 각도를 관찰 프로그램에 보내 팔 끝이 계획한 경로를 따라갔는지 확인합니다.'],
+ ['모방 학습과 배포','직접 만든 제어기로 로봇 팔을 움직여 81개 목적지에 대한 시연을 기록합니다. 목표 좌표와 직전 관절 각도를 모델에 입력하고, 제어기가 두 관절에 보낸 명령을 정답으로 삼습니다. 학습한 모델을 ARM64 리눅스에서 실행해 기존 제어기와 같은 경로를 따라가며 이동 중 오차와 도착 오차를 비교합니다.']
 ];
 function projectOverview(){
  return `<dl class="path-domains">${projectDomains.map(([domain,action])=>`<div><dt>${esc(domain)}</dt><dd>${esc(action)}</dd></div>`).join('')}</dl>`
@@ -35,10 +35,11 @@ function catalogPage(name){
  };
  const outline=pathways.map(([a,b,label],i)=>`<section class="path-group">
   <h3><span>${i+1}단계</span>${esc(project?stages[i][1]:label)}</h3>
+  <p class="path-purpose">${esc(project?stages[i][2]:pathways[i][3])}</p>
   ${keys.filter(k=>a<=k&&k<=b).map(n=>project?row(n):chapterList(n)).join('')}
  </section>`).join('');
  return courseBar(name)+`<main tabindex="-1" id="co-main" class="path-index co-wrap">
-  <div class="path-intro"><h1>${title}</h1><p>${intro}</p>${project?projectOverview():''}</div>
+  <div class="path-intro"><h1>${title}</h1><p>${intro}</p></div>
   <section class="path-continue" aria-label="${t.kind} 진도">
    <div class="path-meter"><span>${t.kind} 진도</span><b>${t.done} <span>/ ${t.max}</span></b></div>
    <progress aria-label="완료한 ${t.kind} 수" value="${t.done}" max="${t.max}"></progress>
@@ -47,6 +48,7 @@ function catalogPage(name){
    ${project?`<a class="path-material" href="#materials">${ico('layers')}프로젝트 준비물${ico('chevron-right')}</a>`:''}
   </section>
   <section class="path-outline" aria-label="${t.kind} 목차">
+   ${project?projectOverview():''}
    <div class="path-tools"><h2>${t.kind} 목차</h2>${project?'':`<button type="button" id="co-expand" aria-expanded="false">모두 펼치기</button>`}</div>
    ${outline}
    ${project?`<a class="path-final" href="#integration">${ico('layers')}최종 결과 비교<span>로봇 팔의 두 경로 살펴보기</span>${ico('arrow-right')}</a>`:''}

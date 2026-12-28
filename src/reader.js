@@ -7,7 +7,7 @@ const slug=(p,k)=>pad(p)+'-'+pad(k);
 const all=keys.flatMap(p=>BOOK[p].lessons.map((l,i)=>({p,i:i+1,l,id:slug(p,i+1),title:BOOK[p].title})));
 const total=all.length;
 const expand=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-const tregex=new RegExp('(?<![A-Za-z0-9_])('+Object.keys(terms).sort((a,b)=>b.length-a.length).map(expand).join('|')+')(?![A-Za-z0-9_])','g');
+const tregex=new RegExp('(?<![A-Za-z0-9_])('+Object.keys(terms).sort((a,b)=>b.length-a.length).map(expand).join('|')+')(?![A-Za-z0-9_]|[.][A-Za-z0-9_])','g');
 function rich(s,seen=new Set()){
  return s.split('`').map((x,i)=>i%2?'<code>'+esc(x)+'</code>':esc(x).replace(tregex,t=>{
   if(seen.has(t))return t; seen.add(t);return `<button class="term" data-term="${t}">${t}</button>`
@@ -175,14 +175,14 @@ function implementation(i){
 }
 const keepMeasureTogether=text=>text.replace(/(\d) (mrad|ms|mm|rad)/g,'$1\u00a0$2');
 function field(){
- const p=chapter.practical,[key,title]=routeFor(part),i=stageIndex(key);
+ const p=chapter.practical,[key,title]=routeFor(part),i=stageIndex(key),explained=new Set();
  return `<section class="heading field-hero" id="field">
  <div class="over">프로젝트 실습 ${pad(part)} / ${keys.length}</div>
  <h1>${esc(p.name)}</h1><p class="project-goal">${esc(p.summary)}</p><p class="lab-env">${ico('cpu')} ${esc(p.environment)}</p>
  </section>
  <section class="panel stack lab course-practice">
- <h2>이번에 할 일</h2><p>${esc(keepMeasureTogether(p.plan))}</p>
- <div class="thread-note"><h3>시작하기 전에</h3><p class="paragraph">${part===1?'개발 PC에서 C 컴파일러와 Python 3를 준비합니다.':esc(p.previous)}</p>
+ <h2>이번에 할 일</h2><p>${rich(keepMeasureTogether(p.plan),explained)}</p>
+ <div class="thread-note"><h3>시작하기 전에</h3><p class="paragraph">${rich(p.previous,explained)}</p>
  <a class="lab-guide" href="#${key}">${ico('book-open')}${i+1}단계 작업 안내 · ${esc(title)}</a></div>
  <details class="archive-info" ${part===1?'open':''}><summary>${part===1?'시작 코드 받기':'프로젝트 파일과 작업 폴더'}</summary>
  <p>직접 작성하려면 <b>시작 코드 ZIP</b>을 한 번만 풀고 <code>student/platform</code>에서 작업합니다. 마지막 실습까지 같은 폴더를 사용하세요. 구현된 코드를 먼저 실행하려면 <b>완성 코드 ZIP</b>의 <code>platform</code> 폴더를 사용하세요.</p>

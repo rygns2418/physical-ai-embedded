@@ -139,8 +139,14 @@
 }
 
 /* Project outline, with the discipline and the work visible at a glance. */
-.path-intro:has(.path-domains){max-width:none}
-#course .path-domains{display:grid;gap:15px;margin:24px 0 0;padding:0}
+.path-index:has(.path-domains) .path-intro{max-width:none}
+.path-index:has(.path-domains) .path-intro p{max-width:none}
+#course .path-purpose{margin:-4px 0 14px;font-size:1rem;line-height:1.72;letter-spacing:-.02em;color:var(--co-body)}
+.path-purpose+.path-row,.path-purpose+.path-unit{border-top:1px solid #e8edf5}
+.path-group h3{word-break:keep-all;overflow-wrap:anywhere}
+.path-group h3 span{flex:none}
+
+#course .path-domains{display:grid;gap:20px;margin:-12px 0 38px;padding:0}
 .path-domains>div{display:grid;grid-template-columns:7.6rem minmax(0,1fr);gap:1rem;align-items:baseline}
 #course .path-domains dt,#course .path-domains dd{margin:0;font-size:1rem;line-height:1.68;letter-spacing:-.02em}
 #course .path-domains dt{color:var(--co-ink);font-weight:720}
@@ -159,8 +165,9 @@
  .path-domains>div{grid-template-columns:6.75rem minmax(0,1fr);gap:12px}
 }
 @media(max-width:630px){
- .path-intro:has(.path-domains) p{font-size:1rem;line-height:1.62}
- #course .path-domains{gap:12px;margin-top:16px}
+ .path-index:has(.path-domains) .path-intro p{font-size:1rem;line-height:1.62}
+ #course .path-domains{gap:17px;margin:0 0 30px}
+ #course .path-purpose{font-size:.94rem;line-height:1.65}
  .path-domains>div{display:block}
  #course .path-domains dt,#course .path-domains dd{display:inline;line-height:1.6}
  #course .path-domains dt{margin-right:8px}

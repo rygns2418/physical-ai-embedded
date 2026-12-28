@@ -1,11 +1,11 @@
 // The design sequence uses the same unit boundaries as pathways in course.js.
 const stages=[
- ['firmware','Cortex-M 펌웨어 설계','PC에서 시험한 C 코드를 NUCLEO-F103RB에 올립니다. 전원을 켜면 첫 명령을 실행하고 위치를 출력하도록 만듭니다.','축 제어 모듈과 부팅 코드','다음 단계에서는 같은 기판에서 명령을 직접 받고 실제 경과 시간으로 위치를 갱신합니다.',[]],
- ['zephyr','Zephyr RTOS 포팅과 주변장치 제어','NUCLEO의 USART2와 SysTick을 직접 설정한 뒤 같은 회로에 맞는 Zephyr 보드 정의를 작성합니다. 같은 명령을 보내 두 펌웨어의 동작을 비교합니다.','보드 정의와 Zephyr 펌웨어','기판 한 장이 두 관절을 관리합니다. 이 펌웨어를 그대로 두고 다음 단계에서 상위 컴퓨터를 준비합니다.',['mcu-lab']],
- ['linux-system','ARM64 임베디드 리눅스 구축','가상 AP에서 TF-A와 U-Boot를 거쳐 PREEMPT_RT 커널을 부팅합니다. 장치 트리와 드라이버에서 관절의 동작 범위를 읽습니다.','리눅스 부팅 이미지와 장치 드라이버','다음 단계에서는 사용자 프로그램이 읽은 동작 범위 안에서 각 축에 명령을 보냅니다.',['linux-lab','bringup']],
- ['feedback','실시간 통신과 위치 제어','리눅스와 MCU를 연결하고, 직전에 측정한 위치를 이용해 다음 명령을 계산하는 피드백 제어기를 설계합니다.','단일 관절의 폐루프 제어기','다음 단계에서는 같은 제어기를 두 축에 적용하고 관절 위치를 작업 좌표로 바꿉니다.',['realtime','capstone']],
- ['motion','로봇 기구학과 궤적 제어','작업 좌표를 두 관절의 각도로 변환합니다. 로봇 팔의 경로를 계획하고 ROS 2에서 움직임을 관찰합니다.','2축 로봇 팔 모델과 궤적 생성기','이 제어기가 보낸 명령과 응답이 다음 단계의 모방 학습 데이터가 됩니다.',['robot']],
- ['edge-ai','로봇 모방 학습과 엣지 추론','이전 단계의 제어 동작을 시연 데이터로 수집합니다. 두 관절의 명령을 예측하는 모델을 학습하고 ARM64에 탑재합니다.','학습 모델과 ARM64 추론 프로그램','마지막에는 기존 제어기와 학습 모델로 같은 경로를 실행해 로봇 팔의 움직임을 비교합니다.',['policy-lab','learning','advanced']]
+ ['firmware','C로 만든 관절 모형을 STM32에서 실행하기','처음에는 PC에서 관절 한 개가 시간에 따라 얼마나 회전하는지 계산합니다. 이 코드를 STM32 칩 안의 프로세서(Cortex-M3)가 실행할 수 있게 변환하고, 보드에 전원을 넣으면 스스로 시작하는 펌웨어를 만듭니다.','관절 각도를 출력하는 펌웨어','지금은 시간과 목표 각도를 코드에 미리 적습니다. 다음에는 보드의 타이머로 시간을 재고 PC에서 목표를 바꿉니다.',[]],
+ ['zephyr','관절 제어를 실시간 운영체제 Zephyr로 옮기기','PC에서 명령을 받는 동안에도 관절은 계속 움직입니다. 먼저 STM32의 통신 핀과 타이머를 직접 설정합니다. 이어서 같은 보드에서 Zephyr가 통신과 시간 측정을 맡도록 바꾸고, 같은 명령을 보냈을 때 각도가 어떻게 변하는지 비교합니다.','통신 핀과 타이머를 설정한 Zephyr 펌웨어','이제 한 보드가 두 관절의 움직임을 계산합니다. 다음에는 명령을 보드에 보내기 전에 허용 각도를 확인할 리눅스 시스템을 만듭니다.',['mcu-lab']],
+ ['linux-system','관절 명령을 처리할 임베디드 리눅스 만들기','PC 안에 QEMU로 가상의 ARM64 컴퓨터를 만듭니다. 전원을 켤 때 커널을 메모리에 올려 줄 부트로더부터 직접 빌드합니다. 관절의 회전 범위를 장치 트리에 적고, 드라이버가 읽은 제한값으로 프로그램이 명령을 조정하게 합니다.','부팅 가능한 커널과 각도 제한을 읽는 드라이버','허용 범위를 넘는 명령을 조정할 수 있게 됐습니다. 다음에는 이 명령을 STM32에 보내고 관절이 어디까지 움직였는지 읽습니다.',['linux-lab','bringup']],
+ ['feedback','관절의 현재 각도로 다음 명령 조절하기','목표 각도를 보낸 순간에는 관절이 아직 그곳에 도달하지 않았습니다. 리눅스를 거쳐 명령을 보내고 STM32가 돌려준 각도를 목표와 비교합니다. 남은 차이를 다음 명령에 얼마나 반영할지 바꿔 가며 응답 속도를 살펴봅니다.','한 관절의 각도를 조절하는 피드백 제어기','관절 하나에 원하는 각도를 줄 수 있습니다. 다음에는 팔 끝이 한 점에 닿으려면 두 관절을 각각 얼마나 돌려야 하는지 계산합니다.',['realtime','capstone']],
+ ['motion','두 관절로 로봇 팔 끝의 경로 제어하기','어깨와 팔꿈치가 있는 로봇 팔을 평면에 놓습니다. 두 마디의 길이로 경로 위 각 지점에 필요한 관절 각도를 구합니다. ROS 2로 두 각도를 함께 받아 팔 끝의 위치를 계산하고 계획한 경로와 비교합니다.','두 관절의 제어 코드와 팔 끝의 이동 기록','목표 좌표와 직전 각도를 알면 제어기가 어떤 명령을 냈는지 기록할 수 있습니다. 이 기록이 다음 단계의 학습 데이터입니다.',['robot']],
+ ['edge-ai','제어 기록을 학습한 모델로 로봇 팔 움직이기','직접 설계한 제어기가 81개 지점으로 팔을 옮기는 과정을 기록합니다. 목표 좌표와 직전 관절 각도에서 다음 두 명령을 예측하도록 모델을 학습시킵니다. ARM64 리눅스에서 이 모델이 명령을 결정하게 하고 같은 팔을 움직입니다.','모방 학습 모델과 리눅스용 추론 프로그램','팔 끝이 움직이는 동안 경로에서 가장 멀리 벗어난 거리와 도착한 뒤 남은 오차를 각각 비교합니다.',['policy-lab','learning','advanced']]
 ];
 // The step number matches each TODO, the unit is where the learner edits the file.
 const implementationUnits=stages.map(([key])=>PLATFORM.tasks[key].unit);
@@ -59,7 +59,7 @@ function unitRange(i){
 }
 function designList(){
  return `<ol class="ds-list">${stages.map(([key,title,intro,out],i)=>`<li><a href="#${key}"><div class="ds-num">${pad(i+1)}</div><div class="ds-copy"><span>${unitRange(i)}</span><h3>${title}</h3><p>${intro}</p></div><div class="ds-product"><b>단계별 결과물</b>${out}</div>${ico('chevron-right')}</a></li>`).join('')}</ol>
- <a href="#integration" class="ds-integrate"><div>${ico('layers')}</div><div><b>최종 결과 비교</b><h3>2축 로봇 팔의 좌표 제어와 모방 학습</h3><p>직접 만든 제어기와 리눅스 이미지로 로봇 팔을 구동한 뒤, 작업 경로를 원하는 모양으로 바꿉니다.</p></div>${ico('arrow-right')}</a>`
+ <a href="#integration" class="ds-integrate"><div>${ico('layers')}</div><div><b>최종 결과 비교</b><h3>2축 로봇 팔의 좌표 제어와 모방 학습</h3><p>직접 만든 제어기와 학습한 모델로 같은 세 지점을 지납니다. 속도를 높이면 이동 시간과 경로 오차가 얼마나 달라지는지 확인합니다.</p></div>${ico('arrow-right')}</a>`
 }
 function stagePrelude(i){
  const [a,b]=pathways[i], [,,,out,handoff]=stages[i];
@@ -77,8 +77,8 @@ function projectHome(){
  return courseBar()+`<main tabindex="-1" id="co-main" class="hand-main">
  <div class="co-wrap ds-hero guide-head"><div><a href="#practice">${ico('arrow-left')}설계 프로젝트</a>
  <h1>2축 로봇 팔 제어 시스템</h1>
- <p>기판에서 두 관절의 위치를 계산하고, 리눅스에서 제어 명령을 보냅니다. 처음에는 직접 작성한 제어 규칙을 쓰고, 나중에는 기록한 시연으로 학습한 모델이 명령을 결정합니다.</p>
- <p>재생 버튼을 누르거나 슬라이더를 움직여 관절의 위치와 로봇 팔의 경로를 살펴보세요.</p>
+ <p>팔 끝을 A에서 B로 옮기려면 어깨와 팔꿈치를 각각 얼마나 돌려야 할까요? 먼저 두 마디의 길이와 현재 각도로 다음 명령을 계산하는 제어기를 만듭니다. 이어서 제어기가 보낸 명령을 학습한 모델에 같은 일을 맡깁니다.</p>
+ <p>재생한 뒤 두 제어 방식의 경로를 비교해 보세요. 도착한 위치가 비슷해도 이동 중에는 팔 끝이 목표 경로에서 벗어날 수 있습니다.</p>
  <div class="hb-links">${handLink('practice','프로젝트 실습 시작하기')}</div></div>${armPlayer(true)}</div>
  <div class="co-wrap hand-body ds-home"><h2>단계별 결과물</h2>
  ${designList()}<div class="hb-links hb-end">${handLink('plan','실습별 준비 사항과 결과물')}${handLink('practice','설계 프로젝트 목차')}</div></div></main>`

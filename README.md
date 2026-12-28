@@ -27,12 +27,12 @@
 
 [18개 단원 실습 순서표](./platform/COURSE.md)와 [설계 과정](./platform/README.md)은 18개 단원을 여섯 단계로 묶는다. 실물 NUCLEO-F103RB 한 장에서 베어메탈, Zephyr와 주기 제어를 익힌다. PC의 QEMU ARM64에서 TF-A, U-Boot와 리눅스를 구동하고 기판에 연결한다. 관절은 펌웨어에서 계산하는 모형이다. 기판이 없으면 [가상 MCU](./platform/virtual.md)를 사용한다. [준비물](./platform/MATERIALS.md)에서 환경을 고른다.
 
-1. [Cortex-M 펌웨어 설계](./platform/design/firmware.md) · 관절 제어 코드를 C로 작성하고 운영체제 없이 실행한다.
-2. [Zephyr RTOS 포팅과 주변장치 제어](./platform/design/zephyr.md) · 프로젝트 안에 보드 정의를 작성하고 주기 처리와 UART를 연결한다.
-3. [ARM64 임베디드 리눅스 구축](./platform/design/linux-system.md) · 커널, 장치 트리, 드라이버와 사용자 프로그램을 구성한다.
-4. [실시간 통신과 위치 제어](./platform/design/feedback.md) · 이전 응답으로 다음 명령을 계산한다.
-5. [로봇 기구학과 궤적 제어](./platform/design/motion.md) · 두 축을 결합하고 좌표 경로를 설계한다. ROS 2 관측은 선택 사항이다.
-6. [로봇 모방 학습과 엣지 추론](./platform/design/edge-ai.md) · 시연에서 정책을 학습하고 ARM64 리눅스에서 C로 실행한다.
+1. [C로 만든 관절 모형을 STM32에서 실행하기](./platform/design/firmware.md) · 관절 제어 코드를 C로 작성하고 운영체제 없이 실행한다.
+2. [관절 제어를 실시간 운영체제 Zephyr로 옮기기](./platform/design/zephyr.md) · 프로젝트 안에 보드 정의를 작성하고 주기 처리와 UART를 연결한다.
+3. [관절 명령을 처리할 임베디드 리눅스 만들기](./platform/design/linux-system.md) · 커널, 장치 트리, 드라이버와 사용자 프로그램을 구성한다.
+4. [관절의 현재 각도로 다음 명령 조절하기](./platform/design/feedback.md) · 이전 응답으로 다음 명령을 계산한다.
+5. [두 관절로 로봇 팔 끝의 경로 제어하기](./platform/design/motion.md) · 두 축을 결합하고 좌표 경로를 설계한다. ROS 2 관측은 선택 사항이다.
+6. [제어 기록을 학습한 모델로 로봇 팔 움직이기](./platform/design/edge-ai.md) · 시연에서 정책을 학습하고 ARM64 리눅스에서 C로 실행한다.
 
 [최종 결과 비교](./platform/design/integration.md)에서 제어 방식이나 작업 경로를 바꿔 본다. [18단원 검사 경로](https://rygns2418.github.io/physical-ai-embedded/#integration/inspect)에서는 시간과 위치 오차를 비교한다. 웹 교과서의 **시작 코드 ZIP**은 직접 작성할 여섯 부분을 비워 둔 자료다. **완성 코드 ZIP**은 실행 가능한 전체 소스와 실습서, QEMU 기록을 제공한다. 각자 다른 폴더에 풀어 사용한다. 운영체제 원본과 개발 도구는 필요에 따라 별도로 설치한다.
 

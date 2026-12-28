@@ -126,6 +126,10 @@ for(let p=1;p<=18;p++)for(const page of [practiceHome,workbook(routeFor(p)[0])])
  check(page.includes('href="#'+slug(p,1)+'/field"'),'missing main lab '+p)
 }
 const syllabus=workbook('syllabus');
+check(!rich('probe.py').includes('data-term')&&rich('포팅').includes('data-term="포팅"'),'glossary shortcut outside file names');
+for(const [i,stage] of stages.entries()){
+ check(practiceHome.includes(esc(stage[2]))&&syllabus.includes(esc(pathways[i][3])),'stage context '+i);
+}
 for(const key of ['name','summary']){
  check(new Set(keys.map(k=>BOOK[k].practical[key])).size===18,'distinct practical '+key);
 }
