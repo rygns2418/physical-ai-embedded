@@ -51,15 +51,24 @@ function simulate(n,v){
 function delays(v,k){
  return Array.from({length:500},(_,i)=>Math.round(6+((i*71)%113)/113*(40+2.6*v)+(i%47===0?(k?4:16)*v:0)))
 }
+// Boot traces used in the browser. The actual build procedures stay in the project.
+function lessonDeep(n){
+ const d=DEEP[n];if(n===7)return {...d,title:'첫 사용자 프로세스가 시작되기까지',intro:'같은 가상 보드와 초기 RAM 파일시스템을 쓰는 두 부팅 기록입니다. 커널이 출력한 마지막 줄과 사용자 공간의 첫 줄을 구분해 봅시다.',
+ body:[['커널이 시작됐다는 흔적','Linux version은 커널이 자체 버전 정보를 출력하는 지점입니다. 압축된 초기 파일시스템이 정상적으로 풀렸는지와 그 안의 실행 파일이 유효한지는 이 행만으로 판단할 수 없습니다.'],['첫 프로세스의 역할','커널은 초기 루트에서 실행 가능한 프로그램을 찾습니다. /init이 스크립트이면 파일의 실행 권한, 첫 줄의 인터프리터 경로, 그 인터프리터가 필요로 하는 동적 로더까지 일치해야 합니다.'],['첫 실행과 서비스 준비','첫 사용자 프로그램이 자신의 프로세스 번호와 아키텍처를 출력하도록 한 예입니다. PID 1 표식은 사용자 공간에 도달했다는 뜻입니다. 다음 서비스가 열렸는지는 그 서비스가 기록한 사건으로 확인합니다.']],
+ sample:'A   Linux version 6.12   arm64\nA   Run /init as init process\nA   FIRST  pid=1  aarch64\n\nB   Linux version 6.12   arm64\nB   Run /init as init process\nB   Failed to execute /init (error -8)',
+ read:'A에서 FIRST 행은 /init이 실행된 뒤에만 나옵니다. B의 −8은 실행 파일 형식 오류에 해당합니다. 두 기록에서 같은 아키텍처가 보이더라도 B에서는 커널의 실행 형식 지원과 /init의 형식을 함께 살펴야 합니다.'};
+ if(n===10)return {...d,title:'RT 커널 설정과 응답 기록 구분하기',intro:'두 구성이 같은 장치에서 같은 작업을 실행한 가상 기록입니다. 설정, 실행 중인 커널, 관측 지연은 각각 다른 자료에서 확인합니다.',
+ body:[['설정이 적용되는 조건','커널 설정에는 의존 관계가 있습니다. 원하는 선택지를 켰다는 메모보다 최종 구성에 어떤 값이 남았는지 확인하는 편이 정확합니다.'],['빌드와 실행을 연결하는 표식','버전 접미사가 다르면 실행 중인 이미지와 기록을 대응시키기 쉽습니다. RT 구성 여부는 표식과 실제 설정을 함께 확인합니다.'],['남은 지연의 출처','많은 인터럽트가 스레드 문맥에서 실행되더라도 높은 우선순위로 동작하는 다른 작업과 자원 경쟁이 남습니다. IRQ와 작업 실행 시각을 나눠 보면 어느 구간에 지연이 집중됐는지 알 수 있습니다.']],
+ sample:'가상 관찰  ·  단위 µs\n구성       PREEMPT_RT     IRQ까지   이후 대기   총지연\nA  base        n             90        60       150\nB  rt          y             25       135       160',
+ read:'B는 IRQ까지의 시간이 65 µs 줄었지만 이후 대기가 75 µs 늘었습니다. 두 구간을 더하면 전체 지연은 10 µs 늘어납니다. 같은 부하의 반복 관측에서 분포를 비교해야 원인을 더 좁힐 수 있습니다.'};
+ return d
+}
 function dive(){
- const d=DEEP[part];if(!d)return '';
+ const d=lessonDeep(part);if(!d)return '';
  if(d.at!==idx)return `<button class="soft dive" data-go="${slug(part,d.at)}/theory" data-deep="1">${ico('layers')}심화 · ${esc(d.title)} ${ico('arrow-up-right')}</button>`;
  return `<section class="panel stack lab" id="deep"><div class="over">CHAPTER ${pad(part)} · 심화 사례</div><h2>${esc(d.title)}</h2><p>${rich(d.intro)}</p>${d.body.map(([h,p])=>`<h3>${esc(h)}</h3><p>${rich(p)}</p>`).join('')}${snippet('분석 자료',d.sample)}<div class="paragraph">${rich(d.read)}</div>${anchor(d.link)}</section>`
 }
 function guide(){
- pop('학습 안내와 전체 목차',`<p class="paragraph">컴퓨터 구조부터 AI와 제어기의 통합까지 ${pathways.length}단계로 배운다. 전체 ${keys.length}개 단원, ${total}개 수업으로 구성했다. C와 Python의 변수·반복문·함수를 알면 시작할 수 있다.</p>
- <div class="callout info"><strong>수업마다</strong> 이론을 읽고 코드 예제에서 Python을 실행한 뒤 퀴즈를 푼다.<br><strong>단원마다</strong> 여덟 수업을 마치면 개발 PC에서 단원 실습을 진행한다. 18개 단원 실습을 이어 가면 하나의 로봇 제어 시스템이 완성된다.</div>
- <p>코드 예제와 연습문제는 브라우저에서 바로 실행한다. 단원 실습은 03단원부터 NUCLEO-F103RB 한 장과 PC를 함께 쓴다. 수업과 실습의 완료 기록은 따로 저장된다.</p>
- <div class="optionrow"><a class="soft" href="#practice">단원 실습 목차</a><a class="soft" href="#projects">종합설계 6단계</a><a class="soft" href="#materials">준비물</a></div>
- <div class="results">${keys.map(p=>`<div class="guideitem"><div class="over">${groups[p]?esc(groups[p])+' · ':''}CHAPTER ${pad(p)}</div><h3>${esc(BOOK[p].title)}</h3><p>${esc(BOOK[p].intro)}</p><div class="optionrow"><button class="soft" data-go="${slug(p,1)}/theory">첫 수업</button>${DEEP[p]?`<button class="soft" data-go="${slug(p,DEEP[p].at)}/theory" data-deep="1">심화 사례</button>`:''}<button class="soft" data-go="${slug(p,BOOK[p].lessons.length)}/design">연습문제${state.passed[p]?' ✓':''}</button><button class="soft" data-go="${slug(p,1)}/field">단원 실습${state.practiceDone[p]?' ✓':''}</button><button class="soft" data-go="${slug(p,1)}/study">결과 해설</button><button class="soft" data-go="${slug(p,1)}/optional">응용 예제 (선택)</button></div></div>`).join('')}</div>`)
+ if(modal.open)modal.close();
+ location.hash=mode==='field'?'practice':'syllabus';
 }

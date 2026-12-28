@@ -59,7 +59,7 @@ for f in ['pyodide/LICENSE','pyodide/CPython-LICENSE','pyodide/emscripten-LICENS
 licenses='\n\n'.join(lics)
 out('THIRD-PARTY.txt',licenses)
 data+=';\nconst LICENSES='+js(licenses)+';'
-app=read('src/capstone.js')+'\n'+read('src/bench.js')+'\n'+read('src/handbook.js')+'\n'+read('src/portfolio.js')+'\n'+read('src/prep.js')+'\n'+read('src/course.js').replace('__COURSE_IMAGE__','data:image/webp;base64,'+b64('src/course-rover.webp'))+'\n'+read('src/visuals.js')+'\n'+read('src/studio.js')+'\n'+read('src/reader.js')
+app=read('src/experiments.js')+'\n'+read('src/paths.js')+'\n'+read('src/capstone.js')+'\n'+read('src/bench.js')+'\n'+read('src/handbook.js')+'\n'+read('src/portfolio.js')+'\n'+read('src/prep.js')+'\n'+read('src/course.js').replace('__COURSE_IMAGE__','data:image/webp;base64,'+b64('src/course-rover.webp'))+'\n'+read('src/visuals.js')+'\n'+read('src/studio.js')+'\n'+read('src/reader.js')
 check(app)
 worker=read('src/worker.js')
 check(worker)
@@ -74,7 +74,7 @@ for icon in sorted(icons):
     svg+=f'<symbol viewBox="0 0 24 24" id="ic-{icon}">'+contents+'</symbol>'
 svg+='</defs></svg>'
 rt={f:b64('vendor/pyodide/'+f) for f in ['pyodide.js','pyodide.asm.js','pyodide.asm.wasm','python_stdlib.zip','pyodide-lock.json']}
-style=(read('src/style.css')+'\n'+read('src/course.css')+'\n'+read('src/handbook.css')+'\n'+read('src/capstone.css')).replace('__FONT__',b64('vendor/pretendard/dist/web/variable/woff2/PretendardVariable.woff2'))
+style=(read('src/style.css')+'\n'+read('src/course.css')+'\n'+read('src/handbook.css')+'\n'+read('src/capstone.css')+'\n'+read('src/paths.css')+'\n'+read('src/experiments.css')).replace('__FONT__',b64('vendor/pretendard/dist/web/variable/woff2/PretendardVariable.woff2'))
 for k,v in [('<!--ICONS-->',svg),('/*WORKER*/',worker),('/*CONTENT*/',data),('/*APP*/',app),('/*STYLE*/',style),('__PYTHON__',js(rt))]:
     assert k in doc
     assert '</script' not in v.lower()

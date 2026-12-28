@@ -57,20 +57,15 @@ const routeFor=k=>stages[pathways.findIndex(([a,b])=>k>=a&&k<=b)];
 function unitRange(i){
  const [a,b]=pathways[i];return pad(a)+'–'+pad(b)+'단원'
 }
-function syllabusRoute(i){
- const [key,title]=stages[i];
- return `<a class="co-artifact ds-syllabus" href="#${key}">${ico('layers')}<span>종합설계 ${i+1}단계 · ${title}</span>${ico('arrow-right')}</a>`
-}
 function designList(){
  return `<ol class="ds-list">${stages.map(([key,title,intro,out],i)=>`<li><a href="#${key}"><div class="ds-num">${pad(i+1)}</div><div class="ds-copy"><span>${unitRange(i)}</span><h3>${title}</h3><p>${intro}</p></div><div class="ds-product"><b>단계별 결과물</b>${out}</div>${ico('chevron-right')}</a></li>`).join('')}</ol>
  <a href="#integration" class="ds-integrate"><div>${ico('layers')}</div><div><b>최종 결과 비교</b><h3>2축 로봇 팔의 좌표 제어와 모방 학습</h3><p>직접 만든 제어기와 리눅스 이미지로 로봇 팔을 구동한 뒤, 작업 경로를 원하는 모양으로 바꿉니다.</p></div>${ico('arrow-right')}</a>`
 }
 function stagePrelude(i){
  const [a,b]=pathways[i], [,,,out,handoff]=stages[i];
- return `<section class="ds-prereq">${i?`<a href="#${stages[i-1][0]}"><b>이전 단계에서 만든 것</b><span>${stages[i-1][3]}</span>${ico('arrow-right')}</a>`:''}<div class="ds-subtitle">${unitRange(i)} · 연계 수업</div>
- ${keys.filter(k=>k>=a&&k<=b).map(k=>`<a href="#${slug(k,unitDesign[k][0])}/theory"><b>${pad(k)}　${esc(BOOK[k].title)}</b><span>${unitDesign[k][1]}</span>${ico('arrow-right')}</a>`).join('')}
- <div class="hb-links ds-praclinks">${keys.filter(k=>k>=a&&k<=b).map(k=>handLink(slug(k,1)+'/field',pad(k)+'단원 실습'+(state.practiceDone[k]?' ✓':''))).join('')}</div>
- <div class="ds-pass"><h3>${out}</h3><p>${handoff}</p></div></section>`
+ return `<details class="stage-details"><summary>${unitRange(i)} · 관련 실습과 이론</summary>
+ ${keys.filter(k=>k>=a&&k<=b).map(k=>`<div><a href="#${unitLink(k)}">${pad(k)}　${esc(BOOK[k].practical.name)}</a><a href="#${slug(k,unitDesign[k][0])}/theory">${esc(BOOK[k].title)} 이론</a></div>`).join('')}
+ <p><b>${out}</b>　${handoff}</p></details>`
 }
 function stageAfter(i){
  const labs=stages[i][5];
@@ -80,14 +75,13 @@ function stageAfter(i){
 }
 function projectHome(){
  return courseBar()+`<main tabindex="-1" id="co-main" class="hand-main">
- <div class="hand-top"><div class="co-wrap ds-hero"><div><div class="co-kicker">단원 실습 18개 · 6단계</div>
- <h1>임베디드 로봇 시스템 종합설계</h1><p>18개 단원 실습에서 만든 결과를 이어 하나의 로봇 시스템을 완성합니다. 여기서는 같은 실습을 여섯 단계로 묶어 설치부터 실행까지 설명합니다.</p>
- <p>실물 NUCLEO 한 장과 PC에서 구동하는 ARM64 리눅스를 연결합니다. 기판에서 두 관절의 위치를 계산하고, 로봇 팔 모형으로 동작을 살펴봅니다.</p>
- <div class="hb-links">${starterButton()} ${zipButton()} ${handLink('materials','준비물')}</div></div>${armPlayer(true)}</div></div>
- <div class="co-wrap hand-body ds-home"><div class="ds-overline"><h2>종합설계 단계별 안내</h2>${handLink('integration','최종 결과 비교')}</div>
- <p>각 단계에서 한 번씩, 총 여섯 곳의 코드를 직접 채웁니다. 이미 단원 실습에서 작성한 부분은 그대로 사용하세요. 로봇 제어나 AI부터 공부할 때는 4단계부터 제공된 Python 모형으로 시작할 수 있습니다.</p>
- <p class="ds-how">직접 작성할 때는 <b>시작 코드 ZIP</b>의 <code>student/platform</code>에서, 전체 동작을 먼저 볼 때는 <b>완성 코드 ZIP</b>의 <code>platform</code>에서 실행하세요.</p>
- ${platformMap()}${designList()}<div class="hb-links hb-end">${handLink('plan','실습 순서표')}${handLink('syllabus','전체 교과과정')}${handLink('practice','단원 실습 목차')}${handLink('materials','실습 준비물')}</div></div></main>`
+ <div class="co-wrap ds-hero guide-head"><div><a href="#practice">${ico('arrow-left')}설계 프로젝트</a>
+ <h1>2축 로봇 팔 제어 시스템</h1>
+ <p>기판에서 두 관절의 위치를 계산하고, 리눅스에서 제어 명령을 보냅니다. 처음에는 직접 작성한 제어 규칙을 쓰고, 나중에는 기록한 시연으로 학습한 모델이 명령을 결정합니다.</p>
+ <p>재생 버튼을 누르거나 슬라이더를 움직여 관절의 위치와 로봇 팔의 경로를 살펴보세요.</p>
+ <div class="hb-links">${handLink('practice','프로젝트 실습 시작하기')}</div></div>${armPlayer(true)}</div>
+ <div class="co-wrap hand-body ds-home"><h2>단계별 결과물</h2>
+ ${designList()}<div class="hb-links hb-end">${handLink('plan','실습별 준비 사항과 결과물')}${handLink('practice','설계 프로젝트 목차')}</div></div></main>`
 }
 function armWorksheet(){
  return `<details class="ds-custom"><summary>내 작업 경로 설계하기</summary>

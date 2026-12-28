@@ -23,6 +23,14 @@ replace("connect-src 'none'","connect-src 'self'")
 replace('<meta name="theme-color"', '''<meta name="description" content="피지컬 AI 임베디드 0 to 100. 컴퓨터 구조와 펌웨어부터 실시간 제어, 로봇공학, AI 통합까지 18개 단원과 144개 수업으로 배우는 인터랙티브 교과서입니다.">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color"''')
+# Project sources are read only on an explicit download in the project path.
+for key,filename in [('zip','platform-lab.zip'),('starter','design-starter.zip')]:
+    block=re.search('"'+key+'": "(UEsDB[^"]+)"',doc)
+    payload=base64.b64decode(block[1],validate=True)
+    (dest/filename).write_bytes(payload)
+    ref={'path':'./'+filename,'integrity':'sha256-'+digest(payload)}
+    replace(block[0],'"'+key+'": '+json.dumps(ref))
+assert not re.search(r'UEsDB[A-Za-z0-9+/]{100}',doc[:doc.index('<script id="runtime"')])
 runtime=re.search(r'<script id="runtime" type="application/json">(.*?)</script>',doc)
 assets=json.loads(runtime[1])
 lookup={}
@@ -57,12 +65,12 @@ async function sendRuntime(w){
 replace("function bootstrap(){",loader+"function bootstrap(){")
 for target in ['w','worker']:
     replace(target+".postMessage({bundle:$('#runtime').textContent})","sendRuntime("+target+")")
-replace("setTimeout(preparePython,900);","")
-replace("toc();show();foot();revealNav();window.scrollTo(0,0)","toc();show();foot();revealNav();window.scrollTo(0,0);if(mode==='lab')preparePython()")
 replace("처음에는 수 초에서 수십 초가 걸릴 수 있습니다.","처음에는 브라우저에서 Python을 실행하기 위해 약 14MB를 내려받습니다.")
 replace("파일 위치나 브라우저를 바꾸기 전에 기록을 내보내세요.","다른 컴퓨터에서 이어 보려면 먼저 기록을 내보내고 그곳에서 불러오세요.")
+assert not re.search(r'UEsDB[A-Za-z0-9+/]{100}',doc)
+assert 'setTimeout(preparePython' not in doc
 assert str(Path.home()) not in doc and Path.home().as_posix() not in doc
 for script in re.findall(r'<script[^>]*>(.*?)</script>',doc,re.S):
     subprocess.run(['node','--check','-'],input=script.encode(),check=True)
 (dest/'index.html').write_bytes(doc.encode())
-print('Reader bytes',len(doc.encode()),'assets',len(lookup)+2)
+print('Reader bytes',len(doc.encode()),'assets',len(lookup)+4)

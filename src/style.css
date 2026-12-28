@@ -222,9 +222,6 @@ pre,#editor,#design-editor{font-size:12.5px;padding:13px}.console .bar{padding:9
 
 /* Lesson examples and chapter work have different navigation and progress. */
 .tabs button{white-space:nowrap}
-.tabs [data-mode="field"]{margin-left:5px;position:relative}
-.tabs [data-mode="field"]:before{content:"";position:absolute;left:-5px;width:1px;height:54%;background:color-mix(in srgb,var(--mid) 27%,var(--line))}
-.sub.unit-row{margin-top:5px;padding-block:10px;font-size:14px;font-weight:700;color:var(--sub);background:var(--wash)}
 .field-hero .over{font-size:14px;letter-spacing:.03em;flex-wrap:wrap}
 .field-hero .over a{color:var(--sub);font-weight:650;letter-spacing:0}
 .field-hero .lab-env{display:flex;align-items:center;gap:8px;font-weight:590}
@@ -248,9 +245,9 @@ pre,#editor,#design-editor{font-size:12.5px;padding:13px}.console .bar{padding:9
 .unit-plus .fine{font-size:15px;margin-top:5px;line-height:1.6}
 .lab-foot a.soft{text-decoration:none}
 @media(max-width:1100px){.tabs button{padding:8px 10px}.tabs button [data-icon]{display:none}.tabs{gap:1px}}
-@media(max-width:750px){.tabs button{padding:7px 8px}.tabs button[data-mode="field"]:before{left:-3px}}
+@media(max-width:750px){.tabs button{padding:7px 8px}}
 @media(max-width:670px){
- .tabs{display:grid;grid-template-columns:1fr 1.46fr 1fr 1fr 1.65fr}
+ .tabs{display:grid;grid-template-columns:1fr 1.4fr 1fr 1fr}
  .tabs button{font-size:14px;padding:8px 0}
  .unit-nav{justify-content:start}
  .field-hero .over,.field-hero .optionrow a{font-size:14px}
@@ -260,8 +257,5 @@ pre,#editor,#design-editor{font-size:12.5px;padding:13px}.console .bar{padding:9
 }
 @media(max-width:360px){.tabs button{font-size:13px}.field-hero .over{gap:6px}}
 
-.extras-shortcut{align-items:center;gap:8px}
-.extras-shortcut>span{color:var(--mut);font-size:14px;font-weight:650;margin-right:2px}
-#page .extras-shortcut button{font-size:14px}
 #page .lab .over{letter-spacing:.025em;font-size:14px}
 @media(max-width:370px){.lab-foot svg.i{display:none}}
