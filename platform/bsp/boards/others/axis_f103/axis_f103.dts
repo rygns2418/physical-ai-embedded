@@ -1,0 +1,45 @@
+/dts-v1/;
+#include <st/f1/stm32f103Xb.dtsi>
+#include <st/f1/stm32f103r(8-b)tx-pinctrl.dtsi>
+
+/ {
+    model = "NUCLEO-F103RB two-axis lab";
+    compatible = "st,stm32f103rb-nucleo";
+    chosen {
+        zephyr,flash = &flash0;
+        zephyr,sram = &sram0;
+        zephyr,console = &usart2;
+    };
+    aliases {
+        joint-uart = &usart2;
+    };
+};
+
+/* Stay on the internal oscillator. The F1 PLL sees HSI divided by two. */
+&clk_hsi { status = "okay"; };
+
+&pll {
+    clocks = <&clk_hsi>;
+    mul = <16>;
+    status = "okay";
+};
+
+&rcc {
+    clocks = <&pll>;
+    clock-frequency = <DT_FREQ_M(64)>;
+    ahb-prescaler = <1>;
+    apb1-prescaler = <2>;
+    apb2-prescaler = <1>;
+    adc-prescaler = <8>;
+};
+
+&usart2 {
+    status = "okay";
+    pinctrl-0 = <&usart2_tx_pa2 &usart2_rx_pa3>;
+    pinctrl-names = "default";
+    current-speed = <115200>;
+    data-bits = <8>;
+    parity = "none";
+    stop-bits = "1";
+    /delete-property/ hw-flow-control;
+};

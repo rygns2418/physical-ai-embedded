@@ -1,15 +1,15 @@
 // The design sequence uses the same unit boundaries as pathways in course.js.
 const stages=[
- ['firmware','Cortex-M 펌웨어 설계','관절의 목표와 현재 위치를 표현하고, C로 작성한 제어 코드를 운영체제 없이 실행합니다.','축 제어 모듈과 부팅 코드','제어 규칙을 하드웨어와 분리하면 다음 단계에서 UART와 타이머만 교체할 수 있습니다.',[]],
- ['zephyr','Zephyr RTOS 포팅과 주변장치 제어','가상 보드의 구성을 직접 정의합니다. 타이머로 제어 주기를 만들고 UART로 목표 위치를 받습니다.','보드 정의와 Zephyr 펌웨어','같은 실행 파일을 두 번 부팅하면 어깨와 팔꿈치에 각각 쓸 수 있는 제어기가 됩니다.',['mcu-lab']],
- ['linux-system','ARM64 임베디드 리눅스 구축','부트로더, 커널, 디바이스 트리와 드라이버를 구성해 상위 컴퓨터에서 관절 명령을 처리합니다.','리눅스 부팅 이미지와 장치 드라이버','다음 단계에서는 사용자 프로그램이 읽은 동작 범위 안에서 각 축에 명령을 보냅니다.',['linux-lab','bringup']],
+ ['firmware','Cortex-M 펌웨어 설계','PC에서 시험한 C 코드를 NUCLEO-F103RB에 올립니다. 전원을 켜면 첫 명령을 실행하고 위치를 출력하도록 만듭니다.','축 제어 모듈과 부팅 코드','다음 단계에서는 같은 기판에서 명령을 직접 받고 실제 경과 시간으로 위치를 갱신합니다.',[]],
+ ['zephyr','Zephyr RTOS 포팅과 주변장치 제어','NUCLEO의 USART2와 SysTick을 직접 설정한 뒤 같은 회로에 맞는 Zephyr 보드 정의를 작성합니다. 같은 명령을 보내 두 펌웨어의 동작을 비교합니다.','보드 정의와 Zephyr 펌웨어','기판 한 장이 두 관절을 관리합니다. 이 펌웨어를 그대로 두고 다음 단계에서 상위 컴퓨터를 준비합니다.',['mcu-lab']],
+ ['linux-system','ARM64 임베디드 리눅스 구축','가상 AP에서 TF-A와 U-Boot를 거쳐 PREEMPT_RT 커널을 부팅합니다. 장치 트리와 드라이버에서 관절의 동작 범위를 읽습니다.','리눅스 부팅 이미지와 장치 드라이버','다음 단계에서는 사용자 프로그램이 읽은 동작 범위 안에서 각 축에 명령을 보냅니다.',['linux-lab','bringup']],
  ['feedback','실시간 통신과 위치 제어','리눅스와 MCU를 연결하고, 직전에 측정한 위치를 이용해 다음 명령을 계산하는 피드백 제어기를 설계합니다.','단일 관절의 폐루프 제어기','다음 단계에서는 같은 제어기를 두 축에 적용하고 관절 위치를 작업 좌표로 바꿉니다.',['realtime','capstone']],
  ['motion','로봇 기구학과 궤적 제어','작업 좌표를 두 관절의 각도로 변환합니다. 로봇 팔의 경로를 계획하고 ROS 2에서 움직임을 관찰합니다.','2축 로봇 팔 모델과 궤적 생성기','이 제어기가 보낸 명령과 응답이 다음 단계의 모방 학습 데이터가 됩니다.',['robot']],
  ['edge-ai','로봇 모방 학습과 엣지 추론','이전 단계의 제어 동작을 시연 데이터로 수집합니다. 두 관절의 명령을 예측하는 모델을 학습하고 ARM64에 탑재합니다.','학습 모델과 ARM64 추론 프로그램','마지막에는 기존 제어기와 학습 모델로 같은 경로를 실행해 로봇 팔의 움직임을 비교합니다.',['policy-lab','learning','advanced']]
 ];
 const workshopTasks=[
- ['한 주기 동안의 위치 갱신', '입력은 현재 위치 pos, 목표 goal, 경과 시간 dt입니다. 목표의 방향을 유지하며 최대 JOINT_STEP × dt만큼 이동한 위치를 반환하세요. 목표를 지나치지 않아야 합니다.', '현재 100, 목표 −20, 경과 10 ms이면 60입니다. 차이가 한 번의 이동량보다 작으면 목표가 그대로 답입니다.', '호스트 C 시험으로 위치가 바뀌는 방향과 시점을 확인한 뒤 bare/run.sh로 부팅하세요.'],
- ['가상 보드의 직렬 포트 구성', '보드의 루트 노드에 joint-uart 별칭을 추가하고 uart0을 115200 baud, 8N1로 활성화하세요. 하드웨어 흐름 제어는 사용하지 않습니다.', '애플리케이션에서 DT_ALIAS(joint_uart)가 어느 장치를 참조할지 정합니다. Zephyr가 제공하는 SoC 노드를 다시 선언할 필요는 없습니다.', '본문의 west build 명령으로 axis_m3 이미지를 만드세요. 검사기는 최종 설정을 읽고 실제 ELF를 QEMU에서 실행합니다.'],
+ ['한 주기 동안의 위치 갱신', '입력은 현재 위치 pos, 목표 goal, 경과 시간 dt입니다. 목표의 방향을 유지하며 최대 JOINT_STEP × dt만큼 이동한 위치를 반환하세요. 목표를 지나치지 않아야 합니다.', '현재 100, 목표 −20, 경과 10 ms이면 60입니다. 차이가 한 번의 이동량보다 작으면 목표가 그대로 답입니다.', '호스트 C 시험으로 이동 방향과 시각을 확인한 뒤 bash bare/build.sh f103으로 STM32용 펌웨어를 빌드합니다.'],
+ ['NUCLEO의 USART2와 직렬 포트 구성', 'axis_f103 보드의 usart2를 활성화하세요. PA2에 송신, PA3에 수신 기능을 지정하고 115200 baud, 8N1로 구성합니다. 하드웨어 흐름 제어는 사용하지 않습니다.', 'joint-uart가 참조할 &usart2 노드의 pinctrl-0에 usart2_tx_pa2와 usart2_rx_pa3를 연결합니다. 공식 보드의 오버레이와 대조하세요.', '본문의 west build 명령으로 axis_f103을 빌드합니다. 검사기는 ELF의 주소, 최종 핀 설정과 클록을 읽습니다. 보드 기록 후에는 04단원의 직렬 시험을 반복하세요.'],
  ['리눅스 장치 트리와 드라이버 연결', '오버레이에 book-axis 노드를 작성하세요. linux/book_limit.c의 장치 식별자와 속성 이름을 찾고 상한을 800 mrad로 설정합니다. 장치 상태는 okay입니다.', 'of_device_id의 compatible 값과 device_property_read_u32의 key가 필요합니다. 범위는 문자열 대신 32비트 셀 하나로 표현합니다.', '커널 빌드 후 bash linux/build.sh dtb를 실행하세요. 검사기는 DTB 속성 세 개를 읽고 부팅한 커널에 명령을 보냅니다.'],
  ['위치 피드백 함수 구현', '목표 ref와 지난 관측 last의 차이에 gain을 곱하고 지난 위치에 더하세요. 최종 명령은 제공한 limit 함수로 반올림하고 제한합니다.', '입력이 ref=600, last=160이고 gain=0.65라면 명령은 446 mrad입니다. 음수 방향도 같은 식을 적용하세요.', '외부 패키지는 필요 없습니다. 입력과 반환값을 비교한 다음 같은 함수로 관절의 시간 응답을 계산합니다.'],
  ['두 관절의 역기구학 구현', '목표 좌표 xy를 두 관절의 위치로 바꾸세요. 팔꿈치가 양의 각도로 접힌 해를 사용하고, 영점 보정 뒤 mrad 정수 두 개를 반환합니다. 도달할 수 없는 좌표에는 ValueError를 발생시키세요.', '실수 계산에서 1을 아주 조금 넘어서는 오차를 허용한 뒤 acos의 범위를 제한하세요. 두 관절 모두 ±800 mrad 안에 있어야 합니다.', '4단계 함수를 먼저 완성하세요. 검사기는 순기구학으로 좌표를 복원하고 세 지점을 지나는 전체 경로를 확인합니다.'],
@@ -34,7 +34,7 @@ const unitDesign=[
  [3,'리셋 벡터에서 스택 주소와 첫 명령의 위치를 읽습니다.'],
  [4,'메모리를 초기화한 뒤 관절 상태를 갱신하는 코드를 실행합니다.'],
  [3,'한 번에 한 바이트씩 도착하는 UART 명령을 한 줄로 조립합니다.'],
- [5,'보드 지원 파일을 작성하고 주기 작업을 Zephyr 타이머에 연결합니다.'],
+ [5,'04단원에서 쓴 NUCLEO에 보드 정의를 작성하고 주기 작업을 Zephyr 타이머로 옮깁니다.'],
  [5,'부트로더가 커널과 장치 정보를 넘기는 순서를 확인합니다.'],
  [3,'ARM64 커널과 첫 사용자 프로그램이 들어 있는 초기 파일시스템을 만듭니다.'],
  [5,'기본 디바이스 트리에 관절의 동작 범위를 추가합니다.'],
@@ -66,6 +66,7 @@ function stagePrelude(i){
  const [a,b]=pathways[i], [,,,out,handoff]=stages[i];
  return `<section class="ds-prereq">${i?`<a href="#${stages[i-1][0]}"><b>이전 단계에서 만든 것</b><span>${stages[i-1][3]}</span>${ico('arrow-right')}</a>`:''}<div class="ds-subtitle">${unitRange(i)} · 연계 수업</div>
  ${keys.filter(k=>k>=a&&k<=b).map(k=>`<a href="#${slug(k,unitDesign[k][0])}/theory"><b>${pad(k)}　${esc(BOOK[k].title)}</b><span>${unitDesign[k][1]}</span>${ico('arrow-right')}</a>`).join('')}
+ <div class="hb-links ds-praclinks">${keys.filter(k=>k>=a&&k<=b).map(k=>handLink(slug(k,1)+'/field',pad(k)+'단원 본 실습')).join('')}</div>
  <div class="ds-pass"><h3>${out}</h3><p>${handoff}</p></div></section>`
 }
 function stageAfter(i){
@@ -78,12 +79,12 @@ function projectHome(){
  return courseBar()+`<main tabindex="-1" id="co-main" class="hand-main">
  <div class="hand-top"><div class="co-wrap ds-hero"><div><div class="co-kicker">종합 프로젝트　/　01–18단원</div>
  <h1>임베디드 로봇 시스템 종합설계</h1><p>관절 하나를 움직이는 펌웨어부터 두 관절을 함께 제어하는 AI 모델까지, 하나의 로봇 시스템을 여섯 단계에 걸쳐 설계합니다.</p>
- <p>공통 실습 장치는 가상의 2축 로봇 팔입니다. 작업할 지점을 좌표로 지정하면 팔 끝이 그 경로를 따라 움직입니다.</p>
+ <p>실물 NUCLEO 한 장과 PC에서 구동하는 ARM64 리눅스를 연결합니다. 기판에서 두 관절의 위치를 계산하고, 로봇 팔 모형으로 동작을 살펴봅니다.</p>
  <div class="hb-links">${starterButton()} ${zipButton()} ${handLink('materials','준비물')}</div></div>${armPlayer(true)}</div></div>
  <div class="co-wrap hand-body ds-home"><div class="ds-overline"><h2>설계 교과과정</h2>${handLink('integration','시스템 통합 실습')}</div>
  <p>1단계부터 진행하면 앞에서 만든 코드와 부팅 이미지를 다음 단계에 사용합니다. 로봇 제어나 AI부터 공부할 때는 4단계부터 제공된 Python 모형으로 시작할 수 있습니다.</p>
  <p class="ds-how">직접 구현할 때는 <b>실습용 ZIP</b>을, 전체 동작부터 실행할 때는 <b>완성 예제 ZIP</b>을 사용하세요.</p>
- ${designList()}<div class="hb-links hb-end">${handLink('syllabus','전체 교과과정')}${handLink('practice','단원별 실습')}${handLink('materials','실습 준비물')}</div></div></main>`
+ ${platformMap()}${designList()}<div class="hb-links hb-end">${handLink('plan','실습 설계표')}${handLink('syllabus','전체 교과과정')}${handLink('practice','단원별 실습')}${handLink('materials','실습 준비물')}</div></div></main>`
 }
 function armWorksheet(){
  return `<details class="ds-custom"><summary>내 작업 경로 설계하기</summary>
@@ -104,9 +105,35 @@ function armPlayer(compact=false){
  ${compact?'':`<div class="hb-switch"><button data-arm-mode="control" aria-pressed="true">기준 제어기</button><button data-arm-mode="edge" aria-pressed="false">학습 모델 · ARM64</button></div>`}
  <div class="ds-armchart"></div>
  <div class="ds-slider"><button type="button" id="ds-play" aria-label="실행 기록 재생">${ico('play')}</button>
- <input aria-label="실행 기록 순서" type="range" min="1" max="108" value="50" id="ds-sample">
- <output for="ds-sample" id="ds-counter">50 / 108</output></div>
- <div class="ds-info"></div>${compact?'':`<p class="ds-legend">점선은 계획한 경로, 실선은 응답에서 계산한 팔 끝의 이동 경로입니다. A·B·C는 세 작업점입니다. 명령을 보낸 순간과 관절이 목표에 도달한 순간을 비교하세요.</p>${armWorksheet()}`}</section>`
+ <input aria-label="실행 기록 순서" type="range" min="1" max="108" value="48" id="ds-sample">
+ <output for="ds-sample" id="ds-counter">48 / 108</output></div>
+ <div class="ds-info"></div>${compact?'':`<p class="ds-legend">점선은 계획한 경로, 실선은 응답에서 계산한 팔 끝의 이동 경로입니다. A·B·C는 세 작업점입니다. 명령을 보낸 순간과 관절이 목표에 도달한 순간을 비교하세요.</p>${cyclePanel()}${armWorksheet()}`}</section>`
+}
+function cyclePanel(){
+ return `<section class="ds-cycle">
+ <h3>목표 좌표에서 다음 관측까지</h3>
+ <div class="ds-signal"></div>
+ <p>응답에는 새 명령을 받아들인 순간의 위치가 들어갑니다. 슬라이더를 한 칸 옮겨서 이 위치가 다음 계산의 입력으로 이어지는지 살펴보세요.</p>
+ <div class="hb-links">${handLink('04-01/field','UART') + handLink('05-01/field','Zephyr') + handLink('11-01/field','AP 연결') + handLink('12-01/field','피드백') + handLink('17-01/field','모델 이식')}</div>
+ </section>`
+}
+function cycleFrame(mode,i,traces=PLATFORM.arm){
+ const rows=traces[mode],n=i+1,[,x,y,c,d,p,q]=rows[i], [a,b]=i?rows[i-1].slice(5,7):[0,0];
+ const recorded=traces===PLATFORM.arm, learned=mode==='edge';
+ const input=`${x.toFixed(2)}, ${y.toFixed(2)} mm · ${a}, ${b} mrad`;
+ const output=`${p}, ${q} mrad`;
+ const wire=`C ${n*2-1} ${c}    D ${n*2} ${d}`;
+ const line=(label,value)=>`<div><dt>${label}</dt><dd>${value}</dd></div>`;
+ const model=recorded?'ARM64 추론':'8비트 가중치 모형';
+ const action=learned?model:'역기구학과 피드백';
+ return `<dl>
+ ${line(`${n}번째 목표와 직전 위치`,input)}
+ ${line(action,`${c}, ${d} mrad`)}
+ ${recorded?line('MCU에 보낸 두 명령',`<code>${wire}</code>`):''}
+ ${line(n<rows.length?`${n+1}번째 계산에 쓸 응답`:'마지막 응답',output)}
+ </dl>${recorded&&learned?`<p>AP에서 목표 좌표를 µm 단위로 받습니다. 요청과 응답의 번호가 모두 ${n}입니다.</p>
+ <pre>G ${n} ${Math.round(x*1000)} ${Math.round(y*1000)} ${a} ${b}
+A ${n} ${c} ${d}</pre>`:''}`
 }
 function armView(mode,idx,compact,traces=PLATFORM.arm){
  const rows=traces[mode],r=rows[idx];
@@ -148,7 +175,8 @@ function bindArm(){
  let active='control',timer=0,traces=PLATFORM.arm;
  const draw=()=>{
   const [svg,info]=armView(active,+sample.value-1,box.classList.contains('ds-preview'),traces);
-  $('.ds-armchart',box).innerHTML=svg;$('.ds-info',box).innerHTML=info;$('#ds-counter').value=sample.value+' / '+sample.max
+  $('.ds-armchart',box).innerHTML=svg;$('.ds-info',box).innerHTML=info;$('#ds-counter').value=sample.value+' / '+sample.max;
+  const signal=$('.ds-signal',box);if(signal)signal.innerHTML=cycleFrame(active,+sample.value-1,traces)
  };
  function pause(){
   clearInterval(timer);timer=0;play.innerHTML=ico('play');play.setAttribute('aria-label','실행 기록 재생')
@@ -172,7 +200,7 @@ function bindArm(){
   $('.ds-custom',box).ontoggle=e=>{if(e.target.open)preparePython()};
   const modeName=$('[data-arm-mode="edge"]',box);
   const change=(data,custom)=>{
-   pause();traces=data;sample.max=data.control.length;sample.value=custom?+len.value:50;
+   pause();traces=data;sample.max=data.control.length;sample.value=custom?+len.value:48;
    $('.ds-heading span',box).textContent=custom?'Python 모형':'QEMU 실행 기록';
    modeName.textContent=custom?'학습 모델 · 8비트':'학습 모델 · ARM64';
    draw()

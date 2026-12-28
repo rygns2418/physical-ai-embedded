@@ -1,5 +1,6 @@
-"""두 QEMU의 UART를 연결한다. Linux와 Zephyr의 판단을 호스트가 대신하지 않는다."""
+"""Connect the ARM64 console to a NUCLEO or an optional virtual MCU."""
 import argparse
+import os
 import csv
 import queue
 import subprocess
@@ -41,6 +42,9 @@ class Bench:
                             continue
                         break
                     self.events.put((name, raw.decode("ascii", "replace").strip()))
+            except (OSError, TypeError):
+                if not self.stopped:
+                    raise
             finally:
                 self.events.put((name, None))
         threading.Thread(target=read, daemon=True).start()
@@ -50,6 +54,42 @@ class Bench:
         self.children.append(child)
         self.ports[name] = child.stdin
         self.watch(name, child.stdout)
+
+    def start_linux(self, disk=None, chain=False):
+        env = os.environ.copy()
+        if disk is not None:
+            env["BOOK_RAMDISK"] = str(disk)
+        if chain:
+            from linux.chain_test import through_loader
+            child = subprocess.Popen(["bash", "linux/chain.sh", "run"], env=env,
+                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, cwd=ROOT)
+            self.children.append(child)
+            image = Path(env.get("BOOK_RAMDISK", Path(env.get("OUT", ROOT/"linux/out"))/"root.cpio"))
+            boot = bytearray()
+            through_loader(child, image, boot)
+            for line in boot.decode("ascii", "replace").splitlines():
+                if line.startswith(("NOTICE:", "U-Boot 20", "DRAM:")):
+                    self.record("firmware", line.strip())
+            self.ports["AP"] = child.stdin
+            self.watch("AP", child.stdout)
+        else:
+            args = ["bash", "linux/run.sh"]
+            self.spawn("AP", ["env", f"BOOK_RAMDISK={disk}", *args] if disk is not None else args)
+
+    def start_mcu(self, wire, elf):
+        if wire:
+            import serial
+            self.serial = serial.Serial(wire, 115200, timeout=1, write_timeout=2, exclusive=True)
+            self.serial.reset_input_buffer()
+            self.ports["MCU"] = self.serial
+            self.watch("MCU", self.serial, uart=True)
+            print("Reset the NUCLEO once now. Waiting for READY MCU.", file=sys.stderr)
+        else:
+            elf = Path(elf).resolve()
+            check(elf.is_file(), "Build the Zephyr ELF first or pass --elf PATH")
+            self.spawn("MCU", ["qemu-system-arm", "-M", "lm3s6965evb", "-cpu", "cortex-m3",
+                               "-display", "none", "-monitor", "none", "-serial", "stdio",
+                               "-kernel", str(elf)])
 
     def record(self, origin, line):
         self.rows.writerow([f"{(time.monotonic()-self.start)*1000:.3f}", origin, line])
@@ -71,19 +111,8 @@ class Bench:
         return src, line
 
     def boot(self):
-        self.spawn("AP", ["bash", "linux/run.sh"])
-        if self.args.serial:
-            import serial
-            self.serial = serial.Serial(self.args.serial, 115200, timeout=1)
-            self.ports["MCU"] = self.serial
-            self.watch("MCU", self.serial, uart=True)
-            print("Reset the NUCLEO once now. Waiting for READY MCU.", file=sys.stderr)
-        else:
-            elf = Path(self.args.elf).resolve()
-            check(elf.is_file(), "Build the Zephyr ELF first or pass --elf PATH")
-            self.spawn("MCU", ["qemu-system-arm", "-M", "lm3s6965evb", "-cpu", "cortex-m3",
-                               "-display", "none", "-monitor", "none", "-serial", "stdio",
-                               "-kernel", str(elf)])
+        self.start_linux(chain=getattr(self.args, "chain", False))
+        self.start_mcu(self.args.serial, self.args.elf)
         waiting = {"AP", "MCU"}
         deadline = time.monotonic() + 60
         while waiting:
@@ -140,6 +169,7 @@ class Bench:
                 p.kill()
                 p.wait()
         if self.serial:
+            self.serial.cancel_read()
             self.serial.close()
 
 

@@ -6,26 +6,76 @@
 
 개발 PC에서 ARM64용 실행 파일을 만드는 교차 컴파일러와 QEMU 가상 보드 `virt`를 사용한다. 리눅스가 이미 지원하는 가상 SoC를 대상으로, 필요한 커널 구성과 장치 트리, 플랫폼 드라이버를 작성하는 이식 과정이다.
 
-## 부팅에 필요한 파일을 분리해서 설계하기
+## 06단원 · 가상 AP의 펌웨어부터 부팅하기
 
-[리눅스 상세 실습서 1절](../linux/README.md)에 따라 전용 Linux 6.12 소스 트리와 교차 도구를 준비한다. 아래에서는 `platform` 폴더로 돌아와 실행한다. 실습용 ZIP에서는 `linux/limit.dtso`의 TODO 03을 채워야 DTB를 만들 수 있다. `book-axis` 노드에 드라이버와 일치하는 `compatible`, 한 개의 정수 셀 `book,limit-mrad`, `status` 속성을 작성한다. 동작 범위는 800 mrad, 상태는 `okay`로 둔다. 빌드 스크립트가 커널 소스에 교육용 드라이버와 해당 빌드 규칙을 추가하므로 다른 개발에 사용하는 소스 트리는 그대로 둔다.
+앞서 올린 Zephyr는 NUCLEO에 그대로 둔다. 별도의 PC 창에서 펌웨어와 리눅스 빌드를 진행한다. TF-A 2.12.0은 소스에서 빌드한다. BL33으로 넣는 ARM64 virt용 U-Boot는 Ubuntu 패키지에서 가져온다. Linux는 6.12 전용 사본으로 작업한다. 모든 명령의 출발점은 `platform`이다. 아래 다운로드는 전용 디렉터리가 비어 있을 때 한 번만 한다.
 
 ```bash
-export KERNEL_SRC="$HOME/src/linux-6.12"
-export OUT="$PWD/linux/out"
-bash linux/build.sh kernel
-bash linux/build.sh root
-bash linux/build.sh dtb
-python3 linux/smoke.py
+sudo apt update
+sudo apt install git build-essential flex bison libssl-dev libelf-dev bc \
+  gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu libc6-dev-arm64-cross \
+  qemu-system-arm device-tree-compiler u-boot-qemu curl xz-utils python3
+mkdir -p "$HOME/src"
+git clone --depth 1 --branch v2.12.0 https://github.com/ARM-software/arm-trusted-firmware.git "$HOME/src/arm-trusted-firmware"
+curl -fL https://www.kernel.org/pub/linux/kernel/v6.x/linux-6.12.tar.xz -o "$HOME/src/linux-6.12.tar.xz"
+tar -C "$HOME/src" -xf "$HOME/src/linux-6.12.tar.xz"
 ```
 
-| 파일 | 실행할 때의 역할 | 언제 다시 만드는가 |
-| --- | --- | --- |
-| kernel/arch/arm64/boot/Image | CPU와 메모리 초기화, 드라이버 실행 | 내장 드라이버나 커널 설정 변경 |
-| book.dtb | 장치 목록과 제품 속성 전달 | 관절 범위나 장치 연결 변경 |
-| root.cpio | 초기 파일시스템과 첫 프로그램 제공 | 사용자 프로그램 변경 |
+```bash
+export TFA_SRC="$HOME/src/arm-trusted-firmware"
+export UBOOT=/usr/lib/u-boot/qemu_arm64/u-boot.bin
+export KERNEL_SRC="$HOME/src/linux-6.12"
+bash linux/chain.sh build
+bash linux/chain.sh loader
+```
 
-먼저 `Image`를 커널로 직접 지정하면 부트로더의 환경 변수와 파일 배치를 따로 다루지 않고 커널을 관찰할 수 있다. 이 경로로 명령 처리를 확인한 후 `bash linux/uboot.sh`를 실행한다. 실습서 6절을 참고해 이번 빌드에서 출력한 주소와 길이로 `booti`를 실행한다. 커널 진입 이후 두 경로에서 같은 드라이버가 등록되는지 비교한다. 실제 SoC의 초기 펌웨어와 전원 초기화는 06단원의 부트 체인에서 따로 다룬다.
+자동 부팅 카운트가 보이면 Enter로 멈추고 `bdinfo`와 `printenv fdtcontroladdr`를 실행한다. BL1이 BL2의 실행을 시작하고, BL2가 BL31과 BL33을 준비한다. BL31은 EL3에서 서비스를 마련한 뒤 일반 실행 환경으로 넘긴다. 이때 U-Boot 프롬프트까지 왔다면 아직 커널을 시작하기 전이다. Ctrl+A를 누른 뒤 X를 눌러 종료한다.
+
+| 구성 | 주소와 역할 |
+| --- | --- |
+| 가상 플래시 | BL1은 0x0, FIP는 0x40000이다. FIP 안에 BL2, BL31과 BL33이 들어간다. |
+| ARM64 DRAM | 0x40000000부터 1 GiB다. 마지막 바이트는 0x7fffffff다. |
+| U-Boot | TF-A 2.12.0의 이 구성에서 BL33 최초 적재 주소는 0x60000000이다. 256 MiB 기계로는 이 위치에 닿지 않는다. |
+| 리눅스 Image | 0x42000000에 적재한다. 초기 파일시스템까지의 간격은 96 MiB다. |
+| 초기 파일시스템 | 0x48000000에서 시작한다. booti에는 파일의 실제 바이트 수를 넘긴다. |
+
+LK는 같은 단계에 둘 수 있는 다른 부트로더의 사례다. 이 과정의 U-Boot 다음에 LK가 실행되는 구조는 아니다. 별도 실행은 [리눅스 심화 실습서](../linux/README.md)의 마지막 부분을 참고한다.
+
+## 07단원 · PREEMPT_RT 커널과 첫 프로그램
+
+리눅스 소스는 일반 개발 작업과 분리한 전용 사본을 사용한다. 빌드 스크립트는 drivers/misc에 실습용 book_limit.c와 Makefile 항목 한 줄을 추가한다. 다른 내용의 기존 파일은 덮어쓰지 않는다. 아래와 같이 커널과 초기 파일시스템을 각자 만든다.
+
+```bash
+bash linux/build.sh kernel
+bash linux/build.sh root
+grep -E '^CONFIG_(PREEMPT_RT|HZ|OF|SERIAL_AMBA_PL011_CONSOLE)=' linux/out/kernel/.config
+file linux/out/kernel/arch/arm64/boot/Image linux/out/init
+```
+
+Linux 6.12의 이 ARM64 구성에서는 Kconfig에서 PREEMPT_RT를 활성화한다. CONFIG_HZ=1000은 커널의 틱 설정이다. 사용자 프로그램이 매 밀리초마다 정확히 실행된다는 뜻으로 해석하면 안 된다. 다음 실습에서는 실제 요청에 걸린 시간을 따로 측정한다.
+
+## 08단원 · 같은 기계가 설명된 장치 트리
+
+`linux/limit.dtso`에서 book-axis 노드를 작성한다. 두 가지 부팅 경로를 비교한다. 빠른 직접 부팅은 256 MiB virt이고, 펌웨어 실습은 보안 실행 환경과 가상화 확장을 켠 1 GiB virt다. 서로 다른 기계의 기본 DTB를 섞으면 잘못된 메모리 범위나 주변장치가 커널에 전달될 수 있다. 같은 오버레이를 각 경로에서 추출한 기본 트리에 별도로 적용한다.
+
+```bash
+bash linux/build.sh dtb
+bash linux/chain.sh dtb
+fdtget -t u linux/out/chain.dtb /book-axis book,limit-mrad
+```
+
+## 09단원 · 드라이버와 첫 프로세스의 연결
+
+```bash
+python3 check.py 3
+grep -E 'BL2: Loading|U-Boot 20|Starting kernel|PREEMPT_RT|probe limit|READY AP' linux/out/chain.log
+```
+
+검사기는 먼저 직접 커널을 시작해 명령 처리 규칙을 시험하고, 이어서 TF-A → U-Boot → Image → /init의 순서로 같은 시험 입력을 보낸다. 부트로더에서 직접 실행하려면 아래 명령을 쓰고, 시작할 때 출력된 setenv와 booti 두 줄을 복사해 U-Boot 프롬프트에 입력한다. fdtcontroladdr는 U-Boot가 사용하는 장치 트리의 주소다. `READY AP 800`이 보이면 `P 1 900`을 보내고 `C 1 800`을 확인한다. 이 대화형 실행은 60초 후 종료된다.
+
+```bash
+timeout 60s bash linux/chain.sh run
+```
 
 ## 장치 트리 속성이 제어 명령으로 바뀌는 과정
 

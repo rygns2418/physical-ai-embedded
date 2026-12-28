@@ -1,5 +1,29 @@
 # 03 · 펌웨어 개발
 
+**전원을 켜면 실행되는 제어 코드**
+
+앞에서 고른 프로세서가 실행할 수 있도록 코드와 데이터를 배치한다. 처음에는 입력과 시각을 직접 주어 제어 규칙을 시험하고, 다음 단계에서 주변장치에 연결한다.
+
+## 본 실습 · STM32 리셋과 첫 제어 프로그램
+
+NUCLEO-F103RB · 베어메탈
+
+앞에서 준비한 02단원의 Arm 빌드와 메모리 지도
+
+bare/memory.ld에서 플래시와 SRAM의 끝 주소를 계산한다. bare/boot.c에서 리셋 후 .data 복사와 .bss 초기화를 찾는다. 아래 명령은 기판을 변경하지 않는다. 주소를 확인한 다음 1단계 실습서의 기록 절차로 boot.elf를 올린다.
+
+[상세 실습서](../../platform/design/firmware.md) · [준비물](../../platform/MATERIALS.md) · [가상 MCU 대체 경로](../../platform/virtual.md)
+
+다음 명령은 같은 platform 폴더에서 실행한다.
+
+```bash
+bash bare/build.sh f103
+python3 mcu/tests/image.py bare
+arm-none-eabi-objdump -s -j .vectors bare/build-f103/boot.elf
+```
+
+초기 MSP 0x20005000과 Thumb 리셋 주소를 확인한다. USART2에서 ms,target,pos와 여섯 행이 나온다. 이때 시간은 프로그램이 지정한 입력이다. 다음에는 타이머로 교체한다.
+
 기기가 전원을 켠 직후부터 반복해서 수행할 일을 담은 소프트웨어를 펌웨어라고 한다. 소스 코드가 실행 파일로 바뀌는 과정부터 시작 환경의 준비, 반복 작업의 진행과 전원 차단 뒤의 복구까지 데이터의 위치와 수명을 추적한다.
 
 [심화 이론과 응용 실험](./review.md)
@@ -39,6 +63,12 @@ python lesson_03-01.py
 
 바이트 순서를 big으로 읽으면 첫 코드가 10240으로 바뀌어 표 조회에 실패한다. 인코딩 필드 1을 먼저 확인하고 little로 되돌린다.
 
+**연계 수업**　[07-01 크로스 컴파일과 ABI](../07/README.md)
+
+MCU에서 쓰던 C 함수를 리눅스 호스트로 옮길 때 소스는 재사용할 수 있다. 두 환경을 위해 만든 ELF에서 아키텍처와 실행 형식을 구분하는 항목을 대조해 보자.
+
+[연계 실습 · ELF 식별자와 로더 목록 대조](../07/lesson_07-01.py)
+
 ### 2. 링커 스크립트와 메모리 배치
 
 섹션별 적재 주소와 실행 주소를 그려 보고 플래시와 SRAM 사용량을 따로 계산한다.
@@ -61,6 +91,12 @@ python lesson_03-02.py
 data_size를 13으로 바꾸면 플래시 사용량은 117바이트, SRAM 사용량은 96바이트가 된다. .bss 직전에 3바이트가 추가된다.
 
 시작 주소를 나눠 내림하면 .data가 코드의 마지막 바이트를 덮는다. 배치 후 이전 섹션의 끝 경계가 다음 섹션의 시작 이하인지 검사한다.
+
+**연계 수업**　[06-04 U-Boot와 LK](../06/README.md)
+
+플래시에 저장한 초기값을 RAM 어디로 복사할지 정했던 것처럼, 부트로더도 커널과 장치 설명 파일을 RAM에 함께 배치한다. 파일 두 개의 시작 주소가 달라도 끝부분이 겹치는 예를 만들어 보자.
+
+[연계 실습 · 부팅 파일의 RAM 구간 충돌 찾기](../06/lesson_06-04.py)
 
 ### 3. 벡터 테이블과 리셋
 
@@ -86,6 +122,12 @@ True False 0x8000100
 
 유효한 상한을 sp < 0x20005000으로 쓰면 빈 스택의 끝 경계까지 거부한다. 첫 기록 전에 SP가 내려간다는 조건을 확인한다.
 
+**연계 수업**　[06-01 Boot ROM과 첫 실행](../06/README.md)
+
+MCU는 리셋 벡터에서 첫 명령과 스택 위치를 얻었다. SoC에서는 부트 ROM이 초기 로더를 어디에 놓고 어떤 메모리에서 실행을 시작하는지 같은 기준으로 비교해 보자.
+
+[연계 실습 · 초기 로더의 SRAM 예산](../06/lesson_06-01.py)
+
 ### 4. C 런타임 초기화
 
 리셋 핸들러에서 .data 복사와 .bss 초기화가 필요한 이유를 메모리 덤프로 설명한다.
@@ -108,6 +150,12 @@ python lesson_03-04.py
 초기값을 00 01로 바꾸면 두 경우 모두 첫 정수가 256으로 변한다. 뒤쪽 유지 영역에는 영향이 없다.
 
 ram[2:6]에 bytes(5)를 넣으면 파이썬은 배열을 늘려 길이 검사가 실패한다. 실제 메모리에서는 이웃 영역을 덮을 위험이 있으므로 끝 경계와 복사 길이를 맞춘다.
+
+**연계 수업**　[05-01 스레드와 스케줄러](../05/README.md)
+
+리셋 후 전역 변수를 초기화한 다음에야 C 코드가 예상한 상태로 시작한다. 여러 스레드를 쓰면 장치 초기화가 끝나기 전부터 실행 가능한 작업이 있는지도 구분해야 한다.
+
+[연계 실습 · 준비된 작업만 선택하는 스케줄러](../05/lesson_05-01.py)
 
 ### 5. 베어메탈 상태 기계
 
@@ -133,6 +181,12 @@ python lesson_03-05.py
 
 나머지 연산을 삭제하면 카운터가 0을 지난 후 경과 시간이 음수가 된다. 실제 C에서는 카운터 폭과 정수 승격을 확인하고 의도한 부호 없는 폭으로 결과를 변환한다.
 
+**연계 수업**　[05-06 통신 감시와 워치독](../05/README.md)
+
+측정 대기 상태에서 시간이 다 됐는지 판정하던 코드는 수신 명령의 유효 기간을 관리할 때도 쓴다. 새 메시지가 오지 않아도 시간만 흘러 상태가 바뀌어야 하는 지점을 찾아보자.
+
+[연계 실습 · 시간을 움직이는 메시지 감시기](../05/lesson_05-06.py)
+
 ### 6. 메모리 예산과 디버깅
 
 동시에 존재하는 호출 프레임을 계산하고 실행 기록으로 메모리 부족 가설을 검토한다.
@@ -157,6 +211,12 @@ format의 크기를 24로 줄이면 마지막 경로는 504바이트로 8바이�
 
 모든 함수 크기를 합치면 filter가 log 실행 중에도 남는다고 가정한 셈이다. 호출과 복귀 지점에서 스택이 어떻게 바뀌는지 먼저 그린다.
 
+**연계 수업**　[07-07 공유 페이지와 메모리 예산](../07/README.md)
+
+MCU에서는 함수의 최대 호출 깊이로 스택 여유를 계산했다. 리눅스에서 여러 프로세스가 동일한 라이브러리를 쓰면 각자 보고한 메모리를 합친 값과 실제 사용량이 왜 달라질까?
+
+[연계 실습 · 프로세스 종료 전후의 RSS와 PSS](../07/lesson_07-07.py)
+
 ### 7. 링 버퍼와 되감기는 인덱스
 
 고정된 배열을 순환 큐로 사용하고, 여러 번 경계를 넘어도 데이터 순서와 손실 집계가 맞는지 검증한다.
@@ -179,6 +239,12 @@ python lesson_03-07.py
 문자열 앞에 -를 하나 붙인다. 각 결과에서 빈 큐 읽기만 1회 늘고 읽은 문자열과 손실 문자는 그대로다.
 
 크기 5에서도 다음 위치를 (head + 1) & (n - 1)로 계산하면 정상 동작하지 않는다. 비트 마스크로 나머지를 계산하는 최적화는 크기가 2의 거듭제곱인 경우에 적용한다.
+
+**연계 수업**　[09-05 인터럽트와 대기열](../09/README.md)
+
+원형 버퍼에서 읽기와 쓰기 위치가 한 바퀴 돌아도 순서를 보존했다. 이제 작성자가 인터럽트이고 소비자가 느린 사용자 프로그램일 때 필요한 공간과 유실 건수를 계산해 보자.
+
+[연계 실습 · 버스트 입력에서 유실 표본 계수](../09/lesson_09-05.py)
 
 ### 8. 전원 차단 뒤 설정 복구
 
@@ -205,6 +271,12 @@ python lesson_03-08.py
 새 값 25를 250으로 바꾸고 기대 결과도 함께 바꾼다. 검사 합계 258은 1바이트로 2가 된다. 완료 표식 전까지는 이전 값 20을 사용한다.
 
 표식 검사를 제거하면 3바이트만 기록했을 때도 후보가 채택돼 검사가 실패한다. 예제의 덧셈 검사는 단순한 오류 예시이며 실제 저장 장치의 무결성 기능과 내구성 시험을 대신하지 못한다.
+
+**연계 수업**　[07-08 설정 파일의 원자적 교체와 복구](../07/README.md)
+
+전원 차단 후에도 이전 보정값을 복원할 수 있어야 한다. 플래시의 두 슬롯에서 유효한 사본을 고르는 방법과 파일시스템에서 새 설정 파일로 교체하는 방법을 비교해 보자.
+
+[연계 실습 · 교체 단계마다 관찰자가 보는 버전 비교](../07/lesson_07-08.py)
 
 ## 설계 과제 · 업데이트 후에도 유지되는 설정 영역
 
@@ -242,9 +314,9 @@ solve(parts)로 정렬과 설정 영역 침범을 검사한다. 유효한 배치
 
 [(0, 192)]와 [(0, 96), (112, 96)]를 각각 넣고 빈 구간을 그린다. 두 배치 모두 총 32바이트가 남지만 한 번에 넣을 수 있는 크기는 각각 32바이트와 16바이트인지 기록한다.
 
-### 확장 실습에서 확보할 자료
+### 실습에서 확보할 자료
 
-Ubuntu 24.04와 QEMU MPS2 AN385 환경에서 demo.elf의 .data 적재 주소와 실행 주소를 지도에 표시하고, sequence 초깃값 변경 전후의 UART 로그를 첨부한다.
+같은 NUCLEO에 올리는 boot.elf와 uart.elf에서 .data 적재·실행 주소와 벡터 첫 두 워드를 읽어 지도에 표시한다. Reset과 핸들러 주소가 달라지는 이유를 남긴다.
 
 ### 설계 검토 질문
 
@@ -252,139 +324,49 @@ Ubuntu 24.04와 QEMU MPS2 AN385 환경에서 demo.elf의 .data 적재 주소와 
 
 [실험 기록 양식](./portfolio.md)
 
-## 확장 실습 · 리셋 벡터에서 첫 UART 출력까지
+## 선택 실습 · 두 펌웨어의 리셋 주소와 메모리 사용량 비교
 
-Ubuntu 24.04 또는 WSL2의 Ubuntu 24.04 · 빈 실습 폴더 · QEMU 8.2, MPS2 AN385
+01–03단원의 platform 폴더와 GNU Arm 도구
 
-작은 펌웨어의 시작 주소와 데이터 초기화를 직접 구성한다. QEMU의 MPS2 메모리 주소를 쓰는 예제다. NUCLEO에 기록하지 않는다.
+같은 STM32에 올릴 두 ELF를 비교한다. C 코드가 달라질 때 초기 스택과 리셋 함수 주소 중 어느 쪽이 달라질 수 있는지 설명한다.
 
-### 1. 도구 준비
+### 1. 벡터 두 개 읽기
 
-2단원의 도구를 재사용한다.
-
-```
-sudo apt update
-sudo apt install gcc-arm-none-eabi binutils-arm-none-eabi qemu-system-arm
-```
-
-### 2. map.ld
-
-같은 이름으로 빈 실습 폴더에 저장한다.
-
-[map.ld](./map.ld)
+플래시 첫 워드와 그 다음 워드를 리틀 엔디언으로 해석한다.
 
 ```
-MEMORY {
-  CODE (rx) : ORIGIN = 0x00000000, LENGTH = 256K
-  RAM (rwx) : ORIGIN = 0x20000000, LENGTH = 64K
-}
-stack_top = ORIGIN(RAM) + LENGTH(RAM);
-SECTIONS {
-  .vectors : { KEEP(*(.vectors)) } > CODE
-  .text : { *(.text*) *(.rodata*) } > CODE
-  .data : {
-    . = ALIGN(4); data_start = .; *(.data*) . = ALIGN(4); data_end = .;
-  } > RAM AT>CODE
-  data_rom = LOADADDR(.data);
-  .bss (NOLOAD) : {
-    . = ALIGN(4); bss_start = .; *(.bss*) *(COMMON) . = ALIGN(4); bss_end = .;
-  } > RAM
-}
-
+for image in boot uart; do
+  arm-none-eabi-objdump -s -j .vectors bare/build-f103/$image.elf
+done
 ```
 
-### 3. start.c
+### 2. 함수 주소와 비교
 
-같은 이름으로 빈 실습 폴더에 저장한다.
-
-[start.c](./start.c)
+reset 심벌의 주소와 두 번째 워드의 차이를 구한다.
 
 ```
-/* Arm MPS2 AN385 in QEMU only. Freestanding Cortex-M3, no C library. */
-typedef unsigned int u32;
-extern u32 stack_top, data_rom, data_start, data_end, bss_start, bss_end;
-static volatile u32 sequence = 41;
-static volatile u32 ticks;
-static void reset(void);
-static void trap(void) { for (;;) {} }
-__attribute__((section(".vectors"),used))
-const u32 vectors[] = {(u32)&stack_top, (u32)reset, (u32)trap, (u32)trap};
-
-static void put(char c) {
-    volatile u32 *uart = (volatile u32 *)0x40004000u;
-    while (uart[1] & 1u) {}
-    uart[0] = (u32)c;
-}
-static void reset(void) {
-    u32 *src = &data_rom;
-    for (u32 *p = &data_start; p < &data_end; ++p) *p = *src++;
-    for (u32 *p = &bss_start; p < &bss_end; ++p) *p = 0;
-    volatile u32 *uart = (volatile u32 *)0x40004000u;
-    uart[4] = 217;  /* BAUDDIV */
-    uart[2] = 1;    /* TX enable */
-    ticks++;
-    sequence += ticks;
-    for (const char *s="BOOT "; *s; ++s) put(*s);
-    put('0' + sequence / 10);
-    put('0' + sequence % 10);
-    put('\n');
-    while (1) __asm volatile("wfi");
-}
-
+arm-none-eabi-nm -n bare/build-f103/boot.elf | grep -E 'reset|stack_top'
+arm-none-eabi-size bare/build-f103/*.elf
 ```
 
-### 4. 링크와 실행
+### 3. 링커 스크립트 읽기
 
-코드 영역에 보관한 초깃값을 RAM에 복사한다. 표준 라이브러리가 없으므로 출력은 UART에 직접 쓴다. 마지막 대기는 3초 후 호스트가 끝낸다.
-
-[run.sh](./run.sh)
+초기화할 변수와 0으로 지울 변수의 경계가 어떻게 정해지는지 찾는다.
 
 ```
-set -eu
-arm-none-eabi-gcc -mcpu=cortex-m3 -mthumb -Og -g -ffreestanding -fno-builtin -nostdlib -T map.ld start.c -o demo.elf
-arm-none-eabi-objdump -h demo.elf
-arm-none-eabi-objdump -s -j .vectors demo.elf
-timeout 3s qemu-system-arm -M mps2-an385 -display none -monitor none -serial stdio -kernel demo.elf || test "$?" -eq 124
-
-```
-
-### 5. 배치 추적
-
-심볼 주소를 읽고 벡터 첫 두 워드를 리틀 엔디언으로 복원한다. sequence 초깃값을 40으로 바꾸고 다시 빌드한다.
-
-```
-arm-none-eabi-nm -n demo.elf
-```
-
-### 6. 디버깅 A · 리셋 직전에 멈추기
-
-GDB가 없다면 Ubuntu 패키지 gdb-multiarch를 설치한다. demo.elf를 만든 폴더에서 다음 명령을 실행한다. 디버거는 로컬 루프백에서만 연결을 기다린다. -S가 있으므로 연결 전에는 UART가 조용하다.
-
-```
-qemu-system-arm -M mps2-an385 -display none -monitor none -serial stdio -kernel demo.elf -S -gdb tcp:127.0.0.1:24537
-```
-
-### 7. 디버깅 B · C 변수로 진입하기
-
-다른 터미널에서 같은 폴더로 들어간다. 리셋 때의 SP와 PC를 첫 두 벡터와 비교하고 put에 진입했을 때 두 변수 값을 읽는다. 실험을 마치면 첫 터미널에서 Ctrl+C로 QEMU를 종료한다.
-
-```
-gdb-multiarch -nx -q -batch demo.elf \
-  -ex 'target remote 127.0.0.1:24537' \
-  -ex 'x/2wx 0' -ex 'info registers sp pc' \
-  -ex 'break put' -ex 'continue' \
-  -ex 'print sequence' -ex 'print ticks' -ex 'detach'
+cat bare/memory.ld bare/sections.ld
+arm-none-eabi-readelf -l bare/build-f103/boot.elf
 ```
 
 ### 검증 기준
 
-첫 번째 벡터는 0x20010000이다. 두 번째 워드의 최하위 비트는 Thumb 진입을 뜻한다. .data의 VMA는 RAM이며 LMA는 코드 쪽이다. 콘솔에 BOOT 42가 찍히고 초깃값을 바꾸면 BOOT 41이 찍힌다. timeout의 신호 15 메시지는 정상 종료 절차다. 원본을 GCC 13.2.1로 빌드했을 때 두 번째 워드가 0x27이고 첫 PC는 0x26이었다. put에서 sequence=42, ticks=1을 확인한다.
+초기 스택은 0x20005000이다. 리셋 벡터의 최하위 비트는 Thumb 상태를 지정한다. 코드가 달라지면 심벌의 배치도 바뀔 수 있다.
 
 ### 문제 해결
 
-UART가 비어 있으면 .vectors가 0번지에 있는지, -M mps2-an385를 썼는지 확인한다. 이 예제는 리셋과 초기 예외만 둔다. 인터럽트를 추가하기 전에 전체 벡터 표와 해당 핸들러가 필요하다.
+첫 주소가 0이면 다른 가상 기계용 ELF를 열었는지 확인한다. 기판에는 build-f103의 이미지만 사용한다.
 
-[QEMU MPS2 보드](https://www.qemu.org/docs/master/system/arm/mps2.html)
+[ST · STM32F103RB 데이터시트](https://www.st.com/resource/en/datasheet/stm32f103rb.pdf)
 
 ## 단원 마무리
 
@@ -393,6 +375,14 @@ UART가 비어 있으면 .vectors가 0번지에 있는지, -M mps2-an385를 썼�
 <details><summary>모범 답안 보기</summary>
 
 작업 메모리에서만 값을 바꾸었을 수 있다. 변경한 설정이 전원 차단 후에도 남는 곳에 기록됐는지, 시작 코드가 유효한 최신 기록을 찾아 출고값보다 우선해 적용하는지 확인한다.
+
+</details>
+
+베어메탈 코드를 Zephyr로 옮길 때 어느 부분이 그대로 남을까?
+
+<details><summary>풀이와 설계 이유</summary>
+
+목표와 현재 위치, 경과 시간으로 다음 위치를 구하는 함수는 그대로 사용한다. 리셋 처리와 UART 주소 접근은 커널과 드라이버가 맡는다.
 
 </details>
 

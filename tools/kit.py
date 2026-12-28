@@ -7,15 +7,15 @@ def put(path,text):
     path.parent.mkdir(parents=True,exist_ok=True)
     path.write_bytes((text.rstrip()+"\n").encode())
 catalog=["# 피지컬 AI 임베디드 실습실","",
-         "아래 표의 단원명을 선택하면 실습 순서와 전체 코드가 열린다. 기본 실습은 교과서의 실습 탭에서 바로 실행할 수 있다. 확장 실습은 단원마다 새 작업 폴더를 준비하고 대상 환경을 먼저 확인한다.",
+         "아래 표의 단원명을 선택하면 실습 순서와 전체 코드가 열린다. 기본 실습은 교과서의 실습 탭에서 바로 실행할 수 있다. 본 실습은 [18개 단원 설계표](../platform/COURSE.md)의 순서로 같은 platform 폴더에서 이어 간다. 선택 실습은 필요한 외부 도구를 먼저 확인한다.",
          "","단원마다 설계 과제의 빈 함수와 검사 코드가 design_번호.py에 있다. TODO를 채우고 실행한 뒤, 여섯 조건을 모두 만족하면 solution_번호.py와 비교한다. 18단원에는 추가로 두 가지 통합 시험이 있다.",
-         "","| 단원 | 설계 과제 | 확장 실습 |","|---|---|---|"]
+         "","| 단원 | 설계 과제 | 본 실습 |","|---|---|---|"]
 for num,c in data["BOOK"].items():
     f=data["FIELD"][num]
     p=f"{int(num):02}"
     base=Path('exercises',p)
     d=data['DESIGN'][num]
-    catalog.append(f"| [{p} {c['title']}](./{p}/README.md) | [{d['title']}](./{p}/design_{p}.py) | {f['title']} |")
+    catalog.append(f"| [{p} {c['title']}](./{p}/README.md) | [{d['title']}](./{p}/design_{p}.py) | {c['practical']['name']} |")
     a=c["principle"]
     seminar=c["seminar"]
     review=["# "+seminar["title"],"",seminar["setup"],""]
@@ -25,10 +25,23 @@ for num,c in data["BOOK"].items():
     review+=["## 참고 강의와 원문",""]+["- ["+title+"]("+url+") · "+use for title,url,use in seminar["sources"]]
     put(base/"review.md","\n".join(review))
     rows=[f"# {p} · {c['title']}","",c["intro"],"", "[심화 이론과 응용 실험](./review.md)","", "## 핵심 원리","",a["core"],"","### 예시로 이해하기","",a["example"],"", "## 기본 실습", "", "내장 편집기에서 실행하거나 Python 3.12 이상으로 각 파일을 따로 실행한다.",""]
+    labplan=c['practical']
+    stage=next(n for end,n in [(3,'firmware'),(5,'zephyr'),(9,'linux-system'),(12,'feedback'),(15,'motion'),(18,'edge-ai')] if int(num)<=end)
+    rows[2:2]=[
+        "**"+c['connection'][0]+"**","",c['connection'][1],"",
+        "## 본 실습 · "+labplan['name'],"",labplan['environment'],"",
+        "앞에서 준비한 "+labplan['previous'],"",labplan['plan'],"",
+        f"[상세 실습서](../../platform/design/{stage}.md) · [준비물](../../platform/MATERIALS.md) · [가상 MCU 대체 경로](../../platform/virtual.md)","",
+        "다음 명령은 같은 platform 폴더에서 실행한다.","","```bash",labplan['commands'],"```","",labplan['result'],""]
     for i,l in enumerate(c["lessons"],1):
         lab=l['lab']
         filename=f'lesson_{p}-{i:02}.py'
         rows.extend([f"### {i}. {l['title']}","",l['goal'],"",f"[{lab['title']}](./{filename})","",lab['task'],"","```sh","python "+filename,"```","","예상 출력","","```text",lab["output"],"```","",lab["change"],"",lab["debug"],""])
+        dest,body=l['connection']
+        owner,idx=map(int,dest.split('-'))
+        target=data["BOOK"][str(owner)]["lessons"][idx-1]
+        rows.extend(["**연계 수업**　["+dest+" "+target["title"]+f"](../{owner:02}/README.md)","",body,"",
+                     f"[연계 실습 · {target['lab']['title']}](../{owner:02}/lesson_{dest}.py)",""])
     for kind,key in [('design','starter'),('solution','answer')]:
         put(base/f'{kind}_{p}.py', '# '+d['title']+'\n# '+d['task']+'\n'+d[key]+d['checks'])
     rows.extend(["## 설계 과제 · "+d['title'],"","연결 수업  "+", ".join(d['pre']),"",d['why'],"",d['task'],"",
@@ -43,10 +56,10 @@ for num,c in data["BOOK"].items():
           "","2초간 같은 비율 제한과 개별 제한을 비교한다. 원의 중심은 (0, 300) mm다. 통신이 끊긴 시험에서는 정지 명령 160 ms와 최종 자세 1.472 rad를 확인한다. 세 경우의 검사에 성공하면 cart OK가 출력된다.",""])
         rows.extend(["### 통합 시험 · 펌웨어에서 AI와 제어까지","","[telemetry.c](./telemetry.c)는 호스트에서 가상 센서의 순번·측정 시각·횡오차·검사합을 9바이트로 인코딩한다. [pipeline.py](./pipeline.py)는 데이터를 검증하고 시연에서 학습한 선형 모델을 바퀴 제어 함수와 연결한다. 아래 예시는 리눅스에서 이 폴더에 있는 파일을 실행한다. telemetry.bin이 있으면 새로 쓰므로 작업용 복사본에서 실행한다.","","```sh","cc -std=c11 -Wall -Wextra telemetry.c -o telemetry","./telemetry","python3 pipeline.py","```","","source=telemetry.bin frames=6 bytes=54를 확인한다. 파일이 없을 때 쓰는 내장 기준 입력은 source=golden으로 구분된다. 두 경우 모두 합성 입력이며 실제 하드웨어 측정값과 구분한다. 기본 함수는 solution_18.py에서 가져온다. 직접 구현한 함수를 시험하려면 첫 줄을 from design_18 import solve로 바꾼다.","","시연 5개로 학습한 모델을 별도 표본 3개로 평가한다. 회전 속도의 평균절대오차는 기준 모델 0.1133 rad/s, 학습 모델 0.0133 rad/s다. 수신 시험 10건에서 5건 수용, 5건 거부, 최고 속도 400 mm/s와 마지막 pipeline OK를 확인한다. 지연 80 ms와 81 ms의 결과 및 마지막으로 수용한 순번이 달라지는 이유를 기록한다.",""])
     e=c['evidence']
-    rows.extend(["## 포트폴리오 · "+e['artifact'],"","### 구현할 내용","",e['build'],"","### 비교 실험","",e['measure'],"","### 확장 실습에서 확보할 자료","",e['extend'],"","### 설계 검토 질문","",e['question'],""])
+    rows.extend(["## 포트폴리오 · "+e['artifact'],"","### 구현할 내용","",e['build'],"","### 비교 실험","",e['measure'],"","### 실습에서 확보할 자료","",e['extend'],"","### 설계 검토 질문","",e['question'],""])
     put(base/'portfolio.md',"\n".join(["# "+p+" · "+e['artifact'],"","## 실행 환경과 직접 구현한 범위","","## 설계 선택과 대안","","## 실험 재현 명령과 입력","","| 조건 | 예상 | 측정 결과와 단위 | 차이와 원인 |","| --- | --- | --- | --- |","| 기준 | | | |","| 변경 | | | |","","## 실패 원인과 수정 후 재시험","","## 검증하지 못한 범위","","## 설계 검토","",e['question'],""]))
     rows.extend(["[실험 기록 양식](./portfolio.md)",""])
-    rows.extend(["## 확장 실습 · "+f["title"],"",f['env'],"",f["aim"],""])
+    rows.extend(["## 선택 실습 · "+f["title"],"",f['env'],"",f["aim"],""])
     for i,(title,body,code) in enumerate(f['steps'],1):
         rows.extend([f"### {i}. {title}","",body,""])
         if re.fullmatch(r'[\w.-]+\.(?:c|py|dts|ld|sh)',title):
@@ -54,7 +67,7 @@ for num,c in data["BOOK"].items():
             rows.extend([f"[{title}](./{title})",""])
         for m in re.finditer(r"^cat > (sensor\.c|CMakeLists\.txt|prj\.conf|src/main\.c) <<'([A-Z]+)'\n(.*?)^\2$",code,re.M|re.S):
             name,_,text=m.groups()
-            rel={"04":"gpio04/","05":"queue05/"}.get(p,"")+name
+            rel=name
             put(base/rel,text)
             rows.extend([f"완성 파일 [{rel}](./{rel})",""])
         script=Path("labkit",p,"run.sh")
@@ -66,7 +79,7 @@ for num,c in data["BOOK"].items():
             rows.extend(["[Kbuild](./Kbuild)",""])
         if code: rows.extend(["```",code,"```",""])
     rows.extend(["### 검증 기준","",f['verify'],"","### 문제 해결","",f['fix'],"",f"[{f['link'][0]}]({f['link'][1]})"])
-    rows.extend(["","## 단원 마무리","",a["check"][0],"","<details><summary>모범 답안 보기</summary>","",a["check"][1],"","</details>","",a["next"],""])
+    rows.extend(["","## 단원 마무리","",a["check"][0],"","<details><summary>모범 답안 보기</summary>","",a["check"][1],"","</details>","",c["connection"][2],"","<details><summary>풀이와 설계 이유</summary>","",c["connection"][3],"","</details>","",a["next"] if int(num)<18 else "[시스템 통합 실습](../../platform/design/integration.md)",""])
     put(base/'README.md','\n'.join(rows))
 put(Path('exercises','README.md'),'\n'.join(catalog))
 

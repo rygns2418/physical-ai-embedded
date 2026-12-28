@@ -5,6 +5,8 @@
 #include <zephyr/kernel.h>
 #include <zephyr/sys/util.h>
 
+#include <stdio.h>
+
 #include "control.h"
 
 #define JOINT_UART DT_ALIAS(joint_uart)
@@ -15,26 +17,39 @@ BUILD_ASSERT(!IS_ENABLED(CONFIG_SMP), "This lab assumes one core");
 
 static const struct device *const port = DEVICE_DT_GET(JOINT_UART);
 
-/* 두 대상 모두 단일 코어다. 주 스레드가 아래 세 값을 다룰 때만 IRQ를 잠근다. */
-static struct joint axis;
-static struct reply hold_event;
-static volatile bool hold_pending;
+/* C and D select the first and second logical axes on one physical board.
+ * Each axis has a private sequence history and a separate expiry time. */
+enum { AXES = 2 };
+static struct joint axis[AXES];
+static struct reply hold_event[AXES];
+static volatile unsigned hold_mask;
 
-/* UART와 입력 조립기는 주 스레드만 사용한다. */
+/* Only the main thread touches the assembler. */
 static struct input_line rx;
 static struct command incoming;
-static bool complete;
+static unsigned channel;
+static bool complete, timing;
+static uint32_t count, previous, shortest = UINT32_MAX, longest;
 
 static void advance_now(void)
 {
-    if (joint_advance(&axis, (uint64_t)k_uptime_get(), &hold_event)) {
-        hold_pending = true;
-    }
+    uint64_t now = (uint64_t)k_uptime_get();
+    for (unsigned i = 0; i < AXES; ++i)
+        if (joint_advance(&axis[i], now, &hold_event[i]))
+            hold_mask |= 1u << i;
 }
 
 static void on_tick(struct k_timer *timer)
 {
     ARG_UNUSED(timer);
+    uint32_t now = k_cycle_get_32();
+    if (count) {
+        uint32_t gap = now - previous;
+        if (gap < shortest) shortest = gap;
+        if (gap > longest) longest = gap;
+    }
+    previous = now;
+    ++count;
     advance_now();
 }
 
@@ -44,6 +59,11 @@ static void poll_input(void)
 {
     unsigned char byte;
     if (!complete && uart_poll_in(port, &byte) == 0) {
+        if (!rx.used && !rx.bad) {
+            channel = (byte == 'D') ? 1u : 0u;
+            if (channel) byte = 'C';  /* reuse the single-axis parser */
+        }
+        timing = byte == '\n' && !rx.bad && rx.used == 1 && rx.text[0] == 'T';
         complete = input_byte(&rx, byte, &incoming);
     }
 }
@@ -75,30 +95,36 @@ int main(void)
 
     for (;;) {
         poll_input();
-        if (!complete && !hold_pending) {
-            continue;
-        }
+        if (!complete && !hold_mask) continue;
 
-        struct reply hold, response;
-        bool received = complete;
+        struct reply hold[AXES], response;
+        bool received = complete, report = received && timing;
+        uint32_t n = 0, lo = 0, hi = 0;
         unsigned int key = irq_lock();
-        /* 기한과 새 명령이 동시에 보이면 이전 명령의 HOLD를 먼저 보관한다. */
         advance_now();
-        bool notify = hold_pending;
-        if (notify) {
-            hold = hold_event;
-            hold_pending = false;
+        unsigned notify = hold_mask;
+        for (unsigned i = 0; i < AXES; ++i)
+            if (notify & (1u << i)) hold[i] = hold_event[i];
+        hold_mask = 0;
+        if (report) {
+            n = count;
+            lo = count < 2 ? 0 : shortest;
+            hi = longest;
+        } else if (received) {
+            response = joint_command(&axis[channel], incoming);
         }
-        if (received) {
-            response = joint_command(&axis, incoming);
-            complete = false;
-        }
+        complete = false;
         irq_unlock(key);
 
-        if (notify) {
-            send_reply(&hold);
-        }
-        if (received) {
+        for (unsigned i = 0; i < AXES; ++i)
+            if (notify & (1u << i)) send_reply(&hold[i]);
+        if (report) {
+            char text[JOINT_OUTPUT_CAP];
+            int len = snprintf(text, sizeof text, "T %u %u %u %u\n",
+                               (unsigned)n, (unsigned)lo, (unsigned)hi,
+                               (unsigned)sys_clock_hw_cycles_per_sec());
+            if (len > 0 && (size_t)len < sizeof text) send_bytes(text, (size_t)len);
+        } else if (received) {
             send_reply(&response);
         }
     }

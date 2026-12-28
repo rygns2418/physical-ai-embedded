@@ -1,24 +1,16 @@
-# 가상 관절 하나로 익히는 Zephyr 포팅과 시간 검증
+# Zephyr 개발 환경과 NUCLEO 보드 이식
 
-상위 컴퓨터가 "목표 1,200"을 한 번 보내고 멈췄다. MCU는 어디까지 움직였다고 보고해야 할까? 응답의 목표는 1,000 mrad, 첫 위치는 0 mrad, 이후 유지할 위치는 596 mrad다. 세 값이 모두 옳은 이유를 상태 전이와 시간 기록으로 검증한다.
+## 1. 실습의 기준 보드
 
-이 실습에서 움직이는 대상은 **메모리에 있는 정수 변수 하나**다. 실물 보드에서도 모터, PWM, 전력단을 사용하지 않는다. 통신 중단에 따른 HOLD는 모형의 위치 갱신을 멈추는 정책이다. 하드웨어 워치독, 비상 정지 회로, 기계의 정지 거리에는 별도 설계와 검증이 필요하다.
+[베어메탈 단계](../design/firmware.md)의 NUCLEO-F103RB 한 장을 사용한다. 이 문서의 명령은 모두 `platform`에서 시작한다. 04단원의 베어메탈 UART 시험을 마친 다음 도구를 설치하고, [2단계 실습](../design/zephyr.md)의 보드 정의를 작성한다.
 
-## 1. 어디까지 확인할 수 있는가
-
-| 경로 | 필요한 환경 | 확인할 증거 |
-|---|---|---|
-| 호스트 C | C11 컴파일러 | 가상 시각을 주입한 상태 전이, 수신 파서, 출력 문자열 |
-| QEMU | Ubuntu 24.04 또는 WSL2, Python 3.12, Zephyr 4.2.0, Arm 도구와 qemu-system-arm | Cortex-M3용 ELF, Zephyr 타이머, UART 바이트 경로와 상태 응답 |
-| 실물 | 위 빌드 환경, NUCLEO-F103RB, ST-LINK USB 데이터 케이블, OpenOCD | 실제 보드 초기화, USART2와 가상 COM 포트, 왕복 시간 분포와 통신 단절 후 응답 |
-
-같은 C 파일을 유지하면서 QEMU의 UART0과 NUCLEO의 USART2로 앱을 이식한다. 두 보드 모두 Zephyr가 이미 지원한다. `boards/*.overlay`는 앱이 요구하는 배선을 지정한다. 새 PCB의 클럭과 메모리, 전원, 디버그 회로를 처음부터 기동하는 보드 지원 패키지(BSP) 개발은 마지막 절에서 별도 과제로 구분한다.
+칩의 주변장치 주소와 인터럽트 배치는 Zephyr가 제공한다. `bsp/boards/others/axis_f103`은 이 칩을 얹은 보드의 메모리와 클록, 직렬 포트 연결을 정의한다. 새 앱이 쓰는 장치는 joint-uart라는 별칭 하나다. 실물 장비가 없는 경우에만 [대체 실습서](../virtual.md)에서 다른 보드에 같은 앱을 이식한다.
 
 ### 설계 원칙과 파일
 
 - [src/control.c](src/control.c)와 [헤더](src/control.h)는 RTOS에 의존하지 않는다. 입력 한 바이트씩을 조립하는 부분, 시간에 따른 움직임, 명령 수용, 응답 인코딩을 분리했다.
 - [src/main.c](src/main.c)는 Zephyr에 현재 시각과 직렬 통신을 요청한다. 동일한 상태를 만지는 부분에서만 인터럽트를 잠시 막는다. 두 대상이 모두 단일 코어라는 조건을 빌드 때 확인한다.
-- [prj.conf](prj.conf)는 앱이 사용하는 기능을, [두 오버레이](boards)는 대상별 장치 연결을 정한다. [CMakeLists.txt](CMakeLists.txt)는 두 C 파일을 앱에 포함한다.
+- [prj.conf](prj.conf)는 앱이 사용하는 기능을, [axis_f103.dts](../bsp/boards/others/axis_f103/axis_f103.dts)는 기판의 장치 연결을 정한다. 기존 지원 보드와 비교할 때는 boards 폴더의 오버레이를 쓴다. [CMakeLists.txt](CMakeLists.txt)는 두 C 파일을 앱에 포함한다.
 - [tests/host.c](tests/host.c)는 오차 없는 가상 시각으로, [tests/probe.py](tests/probe.py)는 실제 실행 중인 대상의 직렬 포트로 시험한다.
 
 ## 2. 먼저 시간에 대한 약속을 고정한다
@@ -27,7 +19,9 @@
 
 | 방향 | 줄 형식 | 의미 |
 |---|---|---|
-| 상위 컴퓨터 → MCU | `C <seq> <target>` | 순번과 목표 위치(mrad) |
+| 상위 컴퓨터 → MCU | `C <seq> <target>` | 첫째 축 순번과 목표 위치(mrad) |
+| 상위 컴퓨터 → MCU | `D <seq> <target>` | 둘째 축 순번과 목표 위치(mrad), Zephyr에서 추가 |
+| PC → MCU | `T` | 타이머 횟수와 최소·최대 간격(사이클), 사이클 주파수(Hz) 조회 |
 | MCU → 상위 컴퓨터 | `S <seq> <applied> <pos> <tick> OK` | 채택한 목표, 처리 시점의 위치, 부팅부터 지난 ms |
 | MCU → 상위 컴퓨터 | `S <seq> <applied> <pos> <tick> LIMIT` | 목표가 ±1,000 mrad를 넘어 가까운 한계로 제한됐다 |
 | MCU → 상위 컴퓨터 | `E <seq> STALE` | 마지막으로 수용한 순번 이하라서 거부했다 |
@@ -46,10 +40,10 @@
 
 ### 호스트 회귀 시험
 
-모든 명령은 이 README가 있는 `platform/mcu` 폴더에서 시작한다. 호스트 시험은 Zephyr 설치 전에도 실행할 수 있다.
+`platform`에서 실행한다. 호스트 시험은 Zephyr 설치 전에도 실행할 수 있다.
 
 ```sh
-cc -std=c11 -Wall -Wextra -Werror -Isrc src/control.c tests/host.c -o control_test
+cc -std=c11 -Wall -Wextra -Werror -Imcu/src mcu/src/control.c mcu/tests/host.c -o control_test
 ./control_test
 ```
 
@@ -65,25 +59,18 @@ S 3 590 592 1601 OK
 S 4 -1000 590 1602 OK
 ```
 
-Windows에서도 Visual Studio의 x64 개발자 명령 프롬프트에서 실행할 수 있다.
-
-```bat
-cl /nologo /std:c11 /utf-8 /W4 /WX /Isrc src\control.c tests\host.c /Fe:control_test.exe
-control_test.exe
-```
-
 ## 3. Zephyr 4.2.0 작업 공간 준비
 
-4·5단원 확장 실습에서 만든 `pai-z42`와 `pai-west42`가 있으면 재사용한다. 아래 명령은 빈 경로에 처음 설치할 때만 사용한다. Ubuntu 24.04 x86-64 환경과 인터넷 연결이 필요하다. 실물 USB를 사용하려면 장치 접근 권한이 있는 Linux 환경을 준비한다.
+이미 설치한 `pai-z42`와 `pai-west42`가 있으면 재사용한다. 아래 명령은 빈 경로에 처음 설치할 때만 사용한다. Ubuntu 24.04 x86-64 환경과 인터넷 연결이 필요하다. 실물 USB를 사용하려면 장치 접근 권한이 있는 Linux 환경을 준비한다.
 
 ```sh
 sudo apt update
 sudo apt install git cmake ninja-build gperf ccache dfu-util device-tree-compiler wget \
   python3-dev python3-venv python3-tk xz-utils file make gcc gcc-multilib \
-  g++-multilib libsdl2-dev libmagic1 libusb-1.0-0 openocd qemu-system-arm
+  g++-multilib libsdl2-dev libmagic1 libusb-1.0-0 openocd python3-serial
 python3 -m venv "$HOME/pai-west42"
 . "$HOME/pai-west42/bin/activate"
-python -m pip install west
+python -m pip install west pyserial
 west init --mr v4.2.0 "$HOME/pai-z42"
 (
   cd "$HOME/pai-z42" || exit 1
@@ -103,134 +90,60 @@ west init --mr v4.2.0 "$HOME/pai-z42"
 export ZEPHYR_BASE="$HOME/pai-z42/zephyr"
 git -C "$ZEPHYR_BASE" describe --tags --always
 west --version
-qemu-system-arm --version
+python -m serial.tools.list_ports -v
 ```
 
-## 4. 가상 보드로 먼저 이식한다
+## 4. 실물 보드용 빌드와 장치 트리 읽기
 
-```sh
-west build -p always -b qemu_cortex_m3 -d build-qemu .
-grep -nE 'joint-uart|zephyr,console|current-speed' build-qemu/zephyr/zephyr.dts
-grep -E 'CONFIG_(SERIAL|CONSOLE|UART_CONSOLE|BOOT_BANNER|SYS_CLOCK_TICKS_PER_SEC|PRINTK|LOG)(=| is not set)' build-qemu/zephyr/.config
-python3 tests/probe.py --elf build-qemu/zephyr/zephyr.elf
+아래 명령에서 BOARD_ROOT에는 boards 폴더의 부모를 지정한다. 생성된 zephyr.dts는 포함 파일과 보드 설정을 합친 실제 장치 트리다. 헤더에서 찾은 이름만 확인하고 넘어가지 말고 최종 USART2의 주소와 핀도 읽는다.
+
+```bash
+west build -p always -b axis_f103 -d mcu/build-f103 mcu -- -DBOARD_ROOT="$PWD/bsp"
+grep -E 'joint-uart|usart2:|usart2_tx_pa2|usart2_rx_pa3' mcu/build-f103/zephyr/zephyr.dts
+grep -E '^CONFIG_(BOARD|UART_STM32|SYS_CLOCK_TICKS_PER_SEC|SYS_CLOCK_HW_CYCLES_PER_SEC)=' mcu/build-f103/zephyr/.config
+python3 check.py 2
 ```
 
-`-p always`는 해당 빌드 폴더의 이전 빌드 결과를 정리한다. 전용 출력 경로만 지정한다. QEMU가 설치돼 있지 않으면 위 설치 명령의 `qemu-system-arm` 패키지를 확인한다. Python 시험기는 표준 라이브러리로 QEMU를 열고 닫는다. `-O` 옵션은 쓰지 않는다.
+확인 항목은 플래시와 SRAM, 초기 스택 범위, Thumb 리셋 주소, 64 MHz 클록, 초당 1000틱, USART2와 PA2·PA3이다. MCU의 초기 스택은 베어메탈 단계에서 RAM 끝에 두었다. Zephyr는 인터럽트와 스레드별 스택을 관리하므로 첫 워드가 무조건 0x20005000이어야 하는 것은 아니다. 이 차이를 설명하려면 메모리 안에 놓이는 스택의 범위를 먼저 확인해야 한다.
 
-아래는 **예시 기록**이다. TX는 시험기가 보낸 내용이고 RX는 MCU가 보낸 줄이다. 앞의 방향 표시는 통신에 포함되지 않는다. 시작 시각과 각 왕복 시간은 환경에 따라 달라지며 여기서는 왕복 시간 행을 생략했다.
+## 5. 기록과 첫 명령
 
-```text
-RX READY MCU
-TX C 1 1200
-RX S 1 1000 0 100 LIMIT
-TX C 1 -50
-RX E 1 STALE
-TX C 2 7x
-RX E 0 FORMAT
-RX S 1 596 596 250 HOLD
-first_hold_ms=150
-TX C 2 590
-RX S 2 590 596 460 OK
-RX S 2 590 590 610 HOLD
-second_hold_ms=150
-probe OK
-```
+기판에 연결한 외부 회로를 분리하고 ST-LINK 내장 실습 보드 한 대만 연결한다. 다음 기록 명령은 기존 프로그램을 대체한다. 다른 프로그램을 복구해야 한다면 먼저 원본을 확보한다. 포트 예시는 실제 경로에 맞게 바꾼다.
 
-시험기가 의도적으로 명령을 끊는 동안 MCU는 계속 실행한다. 두 번째 명령은 거리가 6 mrad이므로 첫 틱에 4, 다음 틱에 2만큼 이동해 목표에 도착한다. 목표 도달 후에도 명령의 유효기간은 끝난다. 두 번째 HOLD가 그 증거다. 응답이 오기 전에는 다음 요청을 보내지 않는다.
-
-수동 관찰에는 `west build -d build-qemu -t run`도 쓸 수 있다. 터미널이 Enter를 CR로 보낸다면 LF를 입력하는 Ctrl+J를 쓴다. 입력 문자가 화면에 다시 표시되지 않아도 정상이다. Ctrl+A를 누르고 이어서 X를 누르면 종료된다. 자동화에서는 아래와 같이 QEMU 모니터를 분리한다. QEMU가 표준 오류로 출력하는 진단 문구는 프로토콜에 합치지 않는다.
-
-```sh
-qemu-system-arm -machine lm3s6965evb -cpu cortex-m3 -display none \
-  -monitor none -serial stdio -kernel build-qemu/zephyr/zephyr.elf
-```
-
-## 5. 보드별 오버레이와 Kconfig를 분리해 본다
-
-**첫째, 물리 경로를 찾는다.** `qemu_cortex_m3`의 기본 콘솔은 `uart0`이다. NUCLEO-F103RB에서는 `usart2`의 PA2가 TX, PA3가 RX이며 기본 배선에서 ST-LINK의 가상 COM 포트와 연결된다. 앱은 `DT_ALIAS(joint_uart)`만 참조한다. 장치 트리의 `joint-uart`가 C 매크로에서는 밑줄로 바뀐다.
-
-**둘째, 오버레이를 직접 작성한다.** 아래 내용을 `port-test.overlay`로 저장해 QEMU에서 시험한다. 이 파일은 보드 정의 위에 마지막으로 덧붙는 보정 사항이다. 원본 보드 DTS를 수정할 필요가 없다.
-
-```dts
-/ {
-    aliases {
-        joint-uart = &uart0;
-    };
-};
-
-&uart0 {
-    status = "okay";
-    current-speed = <115200>;
-    data-bits = <8>;
-    parity = "none";
-    stop-bits = "1";
-    /delete-property/ hw-flow-control;
-};
-```
-
-```sh
-west build -p always -b qemu_cortex_m3 -d build-port . -- \
-  -DDTC_OVERLAY_FILE=port-test.overlay
-python3 tests/probe.py --elf build-port/zephyr/zephyr.elf
-```
-
-`DTC_OVERLAY_FILE`을 명시하지 않으면 이 프로젝트에서는 `boards/<보드명>.overlay`가 자동 선택된다. 새 파일의 115200만 57600으로 바꾸고 위 빌드를 다시 실행해 `Expected 115200 baud` 검사가 실패하는지 확인한다. 실패한 경우 기존 ELF를 실행하지 않는다. 값을 복구해 재빌드하고 결과를 보존한다. 이 실험은 잘못된 속도 합의를 컴파일 단계에서 잡는 방법을 보여 준다.
-
-**셋째, 장치와 기능을 따로 확인한다.** `zephyr.dts`에서 별칭, 장치의 `status`, 전송 속도와 핀을 확인한다. `.config`에서는 `CONFIG_SERIAL=y`와 `CONFIG_SYS_CLOCK_TICKS_PER_SEC=1000`을 찾는다. 시스템 로그와 부팅 배너, 콘솔 출력을 꺼서 UART를 프로토콜이 독점한다. 콘솔 설정을 꺼도 DTS의 기본 콘솔 장치 자체가 없어지는 것은 아니다. 드라이버가 실제 초기화에 성공했는지는 실행 중 `device_is_ready`가 판단한다.
-
-**넷째, C 코드 변경 없이 실물 대상으로 빌드한다.**
-
-```sh
-west build -p always -b nucleo_f103rb -d build-nucleo .
-grep -nE 'joint-uart|zephyr,console|usart2|current-speed|pinctrl-0' build-nucleo/zephyr/zephyr.dts
-grep -E '^CONFIG_(SERIAL|UART_STM32|SYS_CLOCK_TICKS_PER_SEC)=' build-nucleo/zephyr/.config
-west build -d build-nucleo -t ram_report
-```
-
-빌드 로그에서 선택한 오버레이의 전체 경로도 확인한다. 여기까지는 기판 없이 수행할 수 있다. 실제 사용할 RAM의 여유를 설명하려면 링크 시 정적 사용량에 더해 호출 스택 최댓값과 인터럽트 중첩도 검토한다.
-
-## 6. 선택 실습으로 NUCLEO의 직렬 경로를 확인한다
-
-`west flash`는 대상 보드 프로그램을 대체한다. 기존 이미지가 필요하면 먼저 재설치 가능한 원본을 확보한다. 외부 구동 회로나 실드를 분리한 전용 실습 보드 한 대만 ST-LINK USB에 연결한다. Linux에서 디버거와 직렬 포트의 접근 권한이 필요하다. WSL2를 쓴다면 USB 장치를 게스트가 인식하는지 확인한다.
-
-```sh
-west flash -d build-nucleo -r openocd
+```bash
+west flash -d mcu/build-f103 -r openocd
 ls -l /dev/serial/by-id/
-python3 tests/probe.py --serial /dev/ttyACM0
+export PORT=/dev/ttyACM0
+python3 mcu/tests/probe.py --serial "$PORT"
 ```
 
-장치 이름은 실제 ST-LINK 가상 포트에 맞춘다. 다른 직렬 모니터와 통합 프로그램을 모두 종료한다. 시험기가 리셋을 요청하면 사용자 버튼이 아니라 **RESET**을 한 번 누른다. 부팅마다 순번 기준이 초기화되므로 시험 중에는 리셋하지 않는다. 테스트 뒤에는 실험 일시, 기판 모델과 리비전, 빌드 ID, 실제 장치 이름, 출력 전문을 함께 남긴다.
+시험기가 포트를 열고 RESET을 요청한 뒤에 누른다. 같은 포트를 직렬 모니터가 열고 있으면 닫는다. 응답이 없을 때는 ST-LINK USB 데이터 케이블, 보드의 기본 VCP 배선, 호스트 장치 권한, 앱의 UART 콘솔 충돌을 차례로 확인한다. WSL2는 USB가 해당 Linux 환경에 전달되어야 한다. 네이티브 Ubuntu에서도 같은 명령을 사용할 수 있다.
 
-## 7. 제어 주기와 통신 지연을 분리해 측정한다
+## 6. 두 축이 한 포트를 쓸 때
 
-`k_timer`의 만료 함수는 시스템 시계 인터럽트 문맥에서 실행된다. 1 ms마다 관절 위치와 만료 여부만 확인하고 출력이 필요하면 작은 상태 사본을 남긴다. 주 스레드는 UART에서 한 바이트씩 읽으며, 명령을 완성한 순간에도 현재 시각까지 상태를 전진시킨다. 인터럽트 잠금은 시간 및 명령 처리와 스냅숏 복사에 한정한다. 문자열 변환과 UART 송신은 잠금을 푼 뒤 한다.
+04단원의 제어 프로그램은 C라는 이름의 축 하나를 썼다. Zephyr에서는 첫 바이트가 D이면 둘째 축의 상태를 고른 뒤 공통 파서로 넘긴다. 주기와 최대 이동량을 정하는 코드는 공유하지만 목표, 위치, 마지막 명령 번호와 수신 시각은 축마다 따로 저장한다.
 
-`uart_poll_in`은 수신한 바이트가 없으면 바로 돌아온다. 이 실습은 입력 누락을 줄이기 위해 주 스레드가 계속 폴링하므로 유휴 상태의 소비 전력을 평가하기에는 부적합하다. `uart_poll_out`은 송신을 기다릴 수 있다. 8N1에서는 문자 한 개마다 10비트가 필요하므로 115200 baud로 30바이트를 보내는 데 약 2.60 ms가 든다. 이 링크로 1 ms마다 30바이트 응답을 내보내면 전송 시간만으로도 주기를 넘는다. 그래서 내부 갱신 빈도와 외부 명령·응답 빈도를 구분한다.
+브리지는 한 번에 한 명령을 전송하고 응답의 순번을 확인한 후 다음 축으로 넘어간다. 두 축에 걸쳐 중복되지 않는 순번을 발급한다. 예를 들어 C 95와 D 96의 상태는 각각 S 95와 S 96으로 돌아온다. 명령을 같은 시각에 적용해야 하는 장치는 두 값을 하나의 프레임에 넣거나 적용 시각을 함께 지정하는 별도 설계가 필요하다.
 
-| 기록할 값 | 계산과 판정 | 설명할 한계 |
-|---|---|---|
-| 명령 유효기간 | HOLD tick에서 마지막 OK 또는 LIMIT tick을 뺀다. 150 ms 미만은 실패이며 초과분은 따로 기록한다. | 커널 시간 기준이다. 호스트 관측 시간과 원점이 다르다. |
-| 응답 지연 | `probe.py`의 `host_rtt_us`를 명령 종류별로 모아 반복 횟수, 중앙값, 최댓값을 보고한다. | 호스트 스케줄링, 직렬 전송, 버퍼링과 줄 해석까지 포함한다. |
-| 경계와 복구 | 첫 HOLD에서 위치 596, 두 번째에서 590, 중복·형식 오류 각각 1건을 확인한다. | 시연 로그는 모터의 추종 오차 측정값이 아니다. |
+```bash
+python3 mcu/tests/schedule.py --serial "$PORT" --samples 25
+head -5 arm/out/timing.csv
+```
 
-추가 실험으로 `on_tick`에서 `k_cycle_get_32()`를 읽어 연속 차이를 부호 없는 정수로 계산한다. 첫 표본을 버리고 1,000개 간격의 최소·최대와 개수를 RAM에 누적한 뒤 디버거로 읽는다. 해당 시계가 안정적이고 한 간격이 한 바퀴보다 짧은지 확인하고 `k_cyc_to_us_floor32`로 단위를 변환한다. 인터럽트 안에서 출력하지 않는다. QEMU 시간은 호스트 부하와 실행 옵션에 영향을 받는다. 실물에서 계측 코드를 넣기 전후의 차이와 한정된 관측 횟수를 밝힌다.
+## 7. 타이머 간격과 왕복 시간
 
-### 이상 증상에서 원인 좁히기
+T 응답에서 첫 수는 부팅 후 콜백 횟수, 둘째와 셋째는 누적 최소·최대 간격, 마지막은 초당 사이클 수다. 64 MHz에서는 64,000사이클이 1 ms다. 전체 횟수를 PC에서 측정한 경과 시간으로 나누면 평균 빈도를 근사할 수 있다. 타이머를 호출한 간격과 사용자 프로그램이 바이트를 왕복한 시간은 다른 측정값이다.
 
-| 관측 | 먼저 비교할 근거 |
-|---|---|
-| 빌드 중 alias 또는 장치 심벌 오류 | 선택한 보드, 오버레이 경로, 최종 DTS의 노드 활성화, 드라이버 설정 순으로 확인한다. |
-| READY가 없다 | 올바른 ELF와 가상 UART인지, 보드 리셋 전에 포트를 열었는지, 드라이버 초기화에 성공했는지 확인한다. |
-| 정상 명령도 FORMAT | 송신 바이트를 16진수로 기록한다. 마지막이 0A여야 하며 0D 0A는 이 규약에서 거부된다. |
-| 응답 중간에 다른 문장이 보인다 | 콘솔·로깅과 QEMU 표준 오류 병합 여부, 직렬 포트를 점유하는 다른 프로세스를 확인한다. |
-| STALE 뒤 예상보다 일찍 HOLD | 거부된 패킷이 갱신 기준이 될 수 없다. 마지막 수용 순번과 두 tick의 차이를 재계산한다. |
-| QEMU는 통과하지만 기판에서 전송 누락 | 바이트 간격, 응답 전 연속 송신 여부, VCP 경로와 오버런을 점검한다. 지속 스트림에는 인터럽트 수신과 링 버퍼, 누락 계수와 처리량 시험을 추가한다. |
+매번 출력하면 출력 동작이 바로 다음 측정에 영향을 줄 수 있다. 실습에서는 타이머가 최소·최대와 횟수를 메모리에 남기고, PC가 요청한 시점에 주 스레드가 응답한다. 순간마다 어떤 지연이 발생했는지 알고 싶다면 먼저 고정 길이 링 버퍼에 여러 시각을 모아 놓고 시험 후 전송하는 방법을 설계해 보자.
 
-## 8. 실제 신규 보드 포팅으로 확장하는 순서
+## 8. 같은 보드의 다른 BSP와 대조하기
 
-같은 MCU를 사용한 별도 PCB라면 먼저 회로도에서 발진기, 전원, UART 핀과 디버거 연결을 확인한다. 기존 보드 이름을 그대로 썼을 때 맞지 않는 값부터 표로 만든다. Zephyr 4.2의 하드웨어 모델에 맞춰 별도의 보드 루트 아래 `boards/<vendor>/<board>/`를 만들고 `board.yml`에 보드와 SoC 관계를 적는다. 대상 DTS와 핀 설정, 보드별 Kconfig와 기본 설정을 검토한다. 플래시·디버거 연동은 해당 도구를 지정하는 `board.cmake`와 실제 연결 조건을 대조한다.
+```bash
+west build -p always -b nucleo_f103rb -d mcu/build-stock mcu
+grep -E '^CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC=' mcu/build-{stock,f103}/zephyr/.config
+```
 
-처음에는 빌드가 선택한 SoC와 메모리 크기, 리셋 후 진입점부터 검증한다. 이후 시계와 UART 출력, 수신, 주기 타이머, 프로토콜 순으로 하나씩 붙인다. 실습 제출물에는 새 보드에 필요하지만 아직 확인하지 못한 항목도 적는다. 지원되지 않는 SoC라면 코어, 인터럽트, 시계와 드라이버 지원 범위까지 별도로 판단해야 한다.
+공식 구성의 클록과 제어기용 구성의 클록이 달라도 주기와 UART 규약은 같아야 한다. 두 결과물의 최종 장치 트리에서 어떤 속성이 이 차이를 흡수하는지 찾아보자. 이 실험에서는 공식 구성으로 다시 기록할 필요가 없다. `axis_f103`을 기판에 유지하고 다음 단계로 진행한다.
 
 ## 참고한 교육과정과 공식 자료
 

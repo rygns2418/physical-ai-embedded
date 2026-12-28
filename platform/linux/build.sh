@@ -30,7 +30,19 @@ build_kernel() {
         -e PRINTK -e TTY -e ARM_AMBA -e SERIAL_AMBA_PL011 -e SERIAL_AMBA_PL011_CONSOLE \
         -e BINFMT_ELF -e BLK_DEV_INITRD -e OF -e SYSFS -e FUTEX -e POSIX_TIMERS \
         --set-str INITRAMFS_SOURCE "" --set-str LOCALVERSION "-book"
+    case ${RT:-1} in
+      1) "$KERNEL_SRC/scripts/config" --file "$KBUILD_DIR/.config" \
+          -e EXPERT -d PREEMPT_NONE -d PREEMPT_VOLUNTARY -d PREEMPT \
+          -e PREEMPT_RT -d HZ_250 -e HZ_1000 ;;
+      0) : ;;
+      *) die "Use RT=1 for the course kernel, RT=0 for a comparison build" ;;
+    esac
     "${k[@]}" olddefconfig
+    if [[ ${RT:-1} == 1 ]]; then
+        for opt in PREEMPT_RT HZ_1000; do
+            grep -qx "CONFIG_$opt=y" "$KBUILD_DIR/.config" || die "Kconfig disabled CONFIG_$opt"
+        done
+    fi
     for opt in PRINTK TTY SERIAL_AMBA_PL011 SERIAL_AMBA_PL011_CONSOLE BINFMT_ELF BLK_DEV_INITRD OF SYSFS; do
         grep -qx "CONFIG_${opt}=y" "$KBUILD_DIR/.config" || die "Kconfig disabled CONFIG_$opt"
     done

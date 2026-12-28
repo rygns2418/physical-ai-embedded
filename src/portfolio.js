@@ -13,8 +13,8 @@ function evidencePanel(){
  <h3>구현할 내용</h3><p>${rich(a.build)}</p>
  <h3>비교 실험</h3><p>${rich(a.measure)}</p>
  <p class="fine">설계 과제 편집기에서 함수 아래에 들여쓰기 없이 <code>print(solve(...))</code>를 추가하고 점 세 개를 시험 입력으로 바꿔 실행한다. 출력은 기본 검사 결과 위에 표시된다.</p>
- <h3>확장 실습에서 확보할 자료</h3><p>${rich(a.extend)}</p>
- <div class="optionrow"><button class="soft" data-do="design">${ico('file-code')}설계 과제 열기</button><button class="soft" data-do="field">${ico('cpu')}확장 실습 열기</button></div>
+ <h3>실습에서 확보할 자료</h3><p>${rich(a.extend)}</p>
+ <div class="optionrow"><button class="soft" data-do="design">${ico('file-code')}설계 과제 열기</button><button class="soft" data-do="field">${ico('cpu')}단원 실습 열기</button></div>
  ${call('lightbulb','응용해 보기',a.question,'info')}
  <h3>내 실험 기록</h3><p class="fine">단원별로 이 브라우저에 저장됩니다. 예제와 직접 구현한 부분을 구분하고, 실제로 확인한 결과만 적으세요.</p>
  ${recordFields.map(([key,name,hint])=>`<label class="entry">${name}<textarea data-record="${key}" rows="3" maxlength="3600" placeholder="${esc(hint)}">${esc(notes[key]||'')}</textarea></label>`).join('')}
@@ -42,6 +42,7 @@ function downloadReport(ns){
  saveFile('physical-ai-'+(ns.length===1?pad(ns[0]):'portfolio')+'.md',experimentReport(ns),'text/markdown;charset=utf-8')
 }
 function openExercisePanel(name){
+ if(name==='optional')$('#field').open=true;
  const el=$('#'+name);
  if(el){el.open=true;el.scrollIntoView({block:'start'})}
 }

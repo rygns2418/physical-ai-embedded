@@ -1,0 +1,6 @@
+board:
+  name: axis_f103
+  full_name: Two-axis controller on a NUCLEO-F103RB (MB1136)
+  vendor: others
+  socs:
+    - name: stm32f103xb

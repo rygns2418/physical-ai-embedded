@@ -147,7 +147,7 @@ pre,#editor,#design-editor{font-size:12.5px;padding:13px}.console .bar{padding:9
 @media(prefers-reduced-motion:reduce){*,*::after,*::before{transition:none!important;animation:none!important}}
 @media print{#side,header,footer,button:not(.term),#toast,.slide input{display:none!important}#reader{margin:0}#page{width:100%}.panel,.diagram{break-inside:avoid}body{background:white;color:black}pre,#editor,#design-editor{color:black;white-space:pre-wrap;max-height:none}}
 
-#field,#deep,#design{scroll-margin-top:130px}
+#field,#optional,#deep,#design{scroll-margin-top:130px}
 .how{border-top:1px solid var(--line);font-size:13.5px;justify-content:start;gap:10px;padding:14px 21px;color:var(--mid)}
 .how span:last-child{margin-left:auto}
 .how:hover{background:var(--wash);color:var(--ac)}
@@ -191,3 +191,12 @@ pre,#editor,#design-editor{font-size:12.5px;padding:13px}.console .bar{padding:9
 .thread-note details{margin-top:9px}
 .review .optionrow a{font-size:14px;text-align:left;white-space:normal}
 @media(max-width:540px){.thread-note{padding:13px 15px}}
+
+.cross-topic .optionrow a,.course-practice .optionrow a{white-space:normal;text-align:left}
+.cross-topic h3{margin-top:6px;font-size:20px;line-height:1.38}
+.cross-topic p{margin-top:7px}
+.course-practice{border-color:color-mix(in srgb,var(--ac) 33%,var(--line));scroll-margin-top:96px}
+.course-practice>summary{font-size:17px;line-height:1.55;color:var(--sub)}
+.more-lab{padding-top:18px;border-top:1px solid var(--line)}
+.course-practice .optionrow,.cross-topic .optionrow{gap:7px}
+.course-practice .console strong{font-size:13px}

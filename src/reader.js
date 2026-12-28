@@ -14,7 +14,7 @@ function rich(s,seen=new Set()){
  })).join('').replaceAll('\n','<br>');
 }
 const STORE='physical-ai.reader.v1',modes=['theory','lab','seminar','quiz'];
-const newState=()=>({version:1,visited:false,dark:false,done:{},quiz:{},tasks:{},marks:{},notes:{},answers:{},drafts:{},solutions:{},passed:{},records:{},supplies:{},materialTrack:'vm',withRos:false,last:'01-01/theory'});
+const newState=()=>({version:1,visited:false,dark:false,done:{},quiz:{},tasks:{},marks:{},notes:{},answers:{},drafts:{},solutions:{},passed:{},records:{},supplies:{},materialTrack:'board',withRos:true,last:'01-01/theory'});
 let state=newState(),storageError=false;
 function clean(raw){
  if(!raw||raw.version!==1)throw Error();
@@ -100,10 +100,18 @@ function chapterReview(){
   <div class="optionrow"><a class="soft" href="#${routeFor(part)[0]}">종합설계 · ${esc(routeFor(part)[1])}</a>${following?`<a class="soft" href="#${slug(part+1,1)}/theory">${pad(part+1)}단원 시작하기 ${ico('arrow-right')}</a>`:'<a class="soft" href="#integration">통합 실습 열기</a>'}</div>
  </section>`
 }
+function crossLesson(){
+ const [dest,body]=lesson.connection, target=all.find(item=>item.id===dest);
+ return `<aside class="panel stack cross-topic">
+  <div class="over">${target.p>part?'다른 단원에서의 응용':'다시 쓰는 기초'} · ${dest}</div>
+  <h3>${esc(target.l.title)}</h3><p class="paragraph">${esc(body)}</p>
+  <div class="optionrow"><a class="soft" href="#${dest}/theory">관련 이론 ${ico('arrow-right')}</a><a class="soft" href="#${dest}/lab">${ico('terminal')}${esc(target.l.lab.title)}</a></div>
+ </aside>`
+}
 function theory(){
  const seen=new Set();
  return (idx===1?principlePanel()+picture():'')+`<section class="panel">${lesson.theory.map(([title,body],i)=>`<div class="section"><h2><span class="badge">${pad(i+1)}</span>${esc(title)}</h2><p>${rich(body,seen)}</p></div>`).join('')}</section>`+
- call('lightbulb','계산과 적용',lesson.example)+dive()+
+ call('lightbulb','계산과 적용',lesson.example)+dive()+crossLesson()+
  `<details class="panel refs"><summary>${ico('book-open')}${pad(part)}단원 학습 목표와 참고 자료</summary><p class="paragraph">${rich(chapter.intro)}</p>${chapter.refs.map(anchor).join('')}</details>`+motion()
 }
 let snippets=[];
@@ -112,9 +120,23 @@ function snippet(title,code){
  return `<section class="console"><div class="bar row"><strong>${ico('terminal')}${esc(title)}</strong><button data-copy="${j}">${ico('copy')}복사</button>${/^[\w.-]+\.\w+$/.test(title)?'<button data-dl="'+j+'">'+ico('download')+'저장</button>':''}</div><pre tabindex="0">${esc(code)}</pre></section>`
 }
 function field(){
+ const p=chapter.practical,[key,title]=routeFor(part);
+ return `<details class="panel stack lab course-practice" id="field">
+ <summary>${ico('cpu')}${pad(part)}단원 본 실습 · ${esc(p.name)}</summary>
+ <div class="over">${esc(p.environment)}</div>
+ <div class="thread-note"><h3>준비할 것</h3><p class="paragraph">${esc(p.previous)}</p></div>
+ <p>${esc(p.plan)}</p>
+ <div class="optionrow"><a class="soft" href="#${key}">${ico('book-open')}상세 실습서 · ${esc(title)}</a><a class="soft" href="#materials">준비물</a><a class="soft" href="#virtual">보드가 없을 때</a></div>
+ <p class="fine">실습용 ZIP을 처음 한 번 풀고 student/platform 폴더에서 실행합니다. 개발 도구 설치와 기판에 기록하는 순서는 상세 실습서를 따르세요.</p>
+ ${snippet('platform 폴더에서 실행',p.commands)}
+ ${call('layers','이번 결과와 다음 단계',p.result,'info')}
+ <div class="optionrow">${part>1?`<a class="soft" href="#${slug(part-1,1)}/field">이전 실습</a>`:''}<a class="soft" href="#practice">실습편 목차</a>${part<18?`<a class="soft" href="#${slug(part+1,1)}/field">다음 실습 · ${esc(BOOK[part+1].practical.name)} ${ico('arrow-right')}</a>`:'<a class="soft" href="#integration">두 제어 방식 비교</a>'}</div>
+ ${additionalField()}</details>`
+}
+function additionalField(){
  const f=FIELD[part];
  if(!f)return '';
- return `<details class="panel stack lab" id="field"><summary>${ico('cpu')}${pad(part)}단원 확장 실습 · ${esc(f.title)}</summary>
+ return `<details class="stack more-lab" id="optional"><summary>${ico('cpu')}선택 실습 · ${esc(f.title)}</summary>
  <div class="over">장비 및 외부 도구</div><p>${rich(f.env)}</p><p>${rich(f.aim)}</p>${f.steps.map(([title,body,c],i)=>`<h3>${i+1}. ${esc(title)}</h3><p>${rich(body)}</p>${c?snippet(title,c):''}`).join('')}
  ${part===18?`<h3>교과서에서 통합 시험 실행</h3><p>위 tracker.py 원본을 내장 Python으로 실행한다. 장애 주입 결과가 회귀 기준과 일치하는지 마지막 줄을 확인한다.</p><div class="console"><div class="bar row"><strong>tracker.py</strong><button class="primary" id="run-project" data-do="project">${ico('play')}실행</button></div><pre class="response" id="project-output" aria-live="polite">실행 대기 중</pre></div>`:''}
  ${call('circle-check','검증 기준',f.verify,'info')}${call('wrench','문제 해결',f.fix)}
@@ -145,7 +167,7 @@ function designPanel(){
 }
 function lab(){
  const l=lesson.lab,code=state.drafts[id]??l.code;
- return `<section class="panel stack lab"><div class="row"><div class="over">PYTHON · 브라우저 실험</div><div class="optionrow"><button class="soft" data-do="design">${ico('file-code')}설계 과제${state.passed[part]?' ✓':''}</button><button class="soft" data-do="field">${ico('cpu')}단원 확장 실습</button><button class="soft" data-do="portfolio">${ico('notebook-pen')}포트폴리오</button>${part===18?'<button class="soft" data-do="pipelinePanel">통합 시험</button>':''}</div></div>
+ return `<section class="panel stack lab"><div class="row"><div class="over">PYTHON · 브라우저 실험</div><div class="optionrow"><button class="soft" data-do="design">${ico('file-code')}설계 과제${state.passed[part]?' ✓':''}</button><button class="soft" data-do="field">${ico('cpu')}본 실습</button><button class="soft" data-do="portfolio">${ico('notebook-pen')}포트폴리오</button>${part===18?'<button class="soft" data-do="pipelinePanel">통합 시험</button>':''}</div></div>
  <h2>${esc(l.title)}</h2><p>${rich(l.task)}</p>
  <div class="console"><div class="bar row"><strong>${ico('file-code')}lesson_${id}.py</strong>
  <button data-do="restore" title="예제 복원">${ico('rotate-ccw')}복원</button><button data-do="copy">${ico('copy')}복사</button><button data-do="dl" title="코드 저장">${ico('download')}</button>
@@ -153,12 +175,11 @@ function lab(){
  <textarea id="editor" aria-label="Python 코드 편집기" maxlength="40000" rows="${Math.min(20,code.split('\n').length+1)}" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off">${esc(code)}</textarea>
  <pre class="response" id="output" aria-live="polite">실행 버튼이나 Ctrl + Enter로 결과를 확인하세요.</pre></div>
  <details><summary>원본 예제의 예상 출력</summary><div class="console"><pre>${esc(l.output)}</pre></div></details>
- <div class="fine">브라우저에서 Python을 실행합니다. 수정한 코드는 이 기기에 저장됩니다. 장치 연결과 외부 패키지 설치는 확장 실습에서 다룹니다.</div></section>
+ <div class="fine">브라우저에서 Python을 실행합니다. 수정한 코드는 이 기기에 저장됩니다. 기판과 개발 도구를 사용하는 본 실습은 아래에서 이어집니다.</div></section>
  ${call('sliders-horizontal','조건 바꿔 보기',l.change,'info')}
  ${call('wrench','오류 재현과 진단',l.debug)}
  <section class="panel stack"><h3>실습 체크리스트</h3><div class="list">${['원본을 실행하고 예상 출력과 대조했다.','조건을 바꾸고 결과가 달라진 이유를 설명할 수 있다.','오류의 원인을 찾고 원래 동작을 복구했다.'].map((t,j)=>`<label class="check"><input type="checkbox" data-task="${id+j}" ${state.tasks[id+j]?'checked':''}>${t}</label>`).join('')}</div></section>
- <section class="panel stack lab"><div class="over">종합설계와 연결하기</div><h3>${routeFor(part)[1]}</h3><p>${unitDesign[part][1]}</p><div class="optionrow"><a class="soft" href="#${routeFor(part)[0]}">설계 과정 열기</a><a class="soft" href="#materials">준비물</a><a class="soft" href="#projects">종합 프로젝트</a></div></section>
- ${picture()}${designPanel()}${pipelinePanel()}${evidencePanel()}${field()}${motion()}`
+ ${field()}${crossLesson()}${picture()}${designPanel()}${pipelinePanel()}${evidencePanel()}${motion()}`
 }
 function quiz(){
  const [q,opts,key,why]=lesson.quiz,pick=state.quiz[id],ok=pick===key,answered=pick!==undefined;
@@ -177,7 +198,7 @@ function show(){
 function navigate(path,fromHash=false){
  toggleCourse(false);state.visited=true;
  const [requested,tab]=path.split('/'),item=all.find(s=>s.id===requested)||all[0];
- part=item.p;idx=item.i;lesson=item.l;chapter=BOOK[part];id=item.id;const panel=(['portfolio','design','field'].includes(tab)||(part===18&&tab==='pipeline'))?tab:null;mode=panel?'lab':modes.includes(tab)?tab:'theory';expanded=part;
+ part=item.p;idx=item.i;lesson=item.l;chapter=BOOK[part];id=item.id;const panel=(['portfolio','design','field','optional'].includes(tab)||(part===18&&tab==='pipeline'))?tab:null;mode=panel?'lab':modes.includes(tab)?tab:'theory';expanded=part;
  if(modal.open)modal.close();menu(false);
  state.last=id+'/'+mode;persist();
  if(!fromHash&&location.hash!=='#'+state.last){try{history.pushState(null,'','#'+state.last)}catch{location.hash=state.last}}
@@ -199,7 +220,7 @@ function listing(type){
   const matches=x=>key.every(k=>x.toLowerCase().includes(k));
   $('#results').innerHTML=(dict?Object.entries(terms).filter(([k,v])=>matches(k+' '+v)).sort().map(([k,v])=>`<div class="result"><strong>${k}</strong><p>${esc(v)}</p></div>`).join(''):all.filter(o=>matches(o.id+o.title+JSON.stringify(o.l))).map(result).join('')+
   keys.map(p=>{const deep=DEEP[p],f=FIELD[p],u=DESIGN[p];const a=BOOK[p].principle;return (matches(JSON.stringify(BOOK[p].seminar))?`<button class="result" data-go="${slug(p,1)}/seminar"><small>${pad(p)}단원 · 심화</small>${esc(BOOK[p].seminar.title)}</button>`:'')+(matches(JSON.stringify(BOOK[p].evidence))?`<button class="result" data-go="${slug(p,8)}/portfolio"><small>${pad(p)}단원 · 포트폴리오</small>${esc(BOOK[p].evidence.artifact)}</button>`:'')+(matches([a.intro,a.core,a.example].join(' '))?`<button class="result" data-go="${slug(p,1)}/theory"><small>${pad(p)}단원 · 핵심 원리</small>${esc(BOOK[p].title)}</button>`:'')+(matches([...a.check,a.next].join(' '))?`<button class="result" data-go="${slug(p,BOOK[p].lessons.length)}/quiz"><small>${pad(p)}단원 · 마무리</small>${esc(a.check[0])}</button>`:'')+(matches(JSON.stringify(u))?`<button class="result" data-go="${slug(p,BOOK[p].lessons.length)}/lab" data-design="1"><small>${pad(p)}단원 · 설계 과제</small>${esc(u.title)}</button>`:'')+(deep&&matches(JSON.stringify(deep))?`<button class="result" data-go="${slug(p,deep.at)}/theory" data-deep="1"><small>${pad(p)}단원 · 심화</small>${esc(deep.title)}</button>`:'')+
-  (f&&matches(JSON.stringify(f))?`<button class="result" data-go="${slug(p,1)}/lab" data-field="1"><small>${pad(p)}단원 · 확장 실습</small>${esc(f.title)}</button>`:'')}).join(''))||'<p>일치하는 항목이 없습니다.</p>'
+  (matches(JSON.stringify(BOOK[p].practical))?`<button class="result" data-go="${slug(p,1)}/field"><small>${pad(p)}단원 · 본 실습</small>${esc(BOOK[p].practical.name)}</button>`:'')+(f&&matches(JSON.stringify(f))?`<button class="result" data-go="${slug(p,1)}/optional"><small>${pad(p)}단원 · 선택 실습</small>${esc(f.title)}</button>`:'')}).join(''))||'<p>일치하는 항목이 없습니다.</p>'
  };$('#query').oninput=update;$('#query').focus();update()
 }
 const result=o=>`<button class="result" data-go="${o.id}/theory"><small>${o.id} · ${esc(o.title)}</small>${esc(o.l.title)}${state.marks[o.id]?'　'+ico('bookmark-check'):''}</button>`;
@@ -212,7 +233,7 @@ function settings(){
  <div class="optionrow">${recordedChapters().length?'<button class="primary" data-do="reports">작성한 기록 저장 (.md)</button>':''}<button class="soft" data-go="${slug(part,8)}/portfolio">${pad(part)}단원 기록 열기</button></div>
  <p class="fine">단원별 실습 탭의 포트폴리오에 작성한 내용만 모아 저장합니다. 전체 학습 기록 파일에는 코드와 메모도 포함됩니다.</p>
  <h3>책갈피와 메모</h3><div class="results">${saved.map(result).join('')||'각 수업 제목 위의 메모와 책갈피 아이콘을 사용하세요.'}</div>
- <details><summary>교과서 안내</summary><p class="paragraph">${keys.length}개 단원과 ${total}개 수업으로 구성된다. C와 Python 기초를 아는 독자를 대상으로 한다. 이론의 점선 용어를 선택해 뜻을 확인하고 실습 탭에서 코드를 실행한다. 단원별 확장 실습은 각 실습 탭 아래에서 열 수 있다. 진도는 수업 완료 버튼으로 직접 표시한다. 장애 실험은 가상 환경에서 진행한다. 모의 계산은 실물 장치의 성능이나 안전성을 보증하지 않는다.</p></details>
+ <details><summary>교과서 안내</summary><p class="paragraph">${keys.length}개 단원과 ${total}개 수업으로 구성된다. C와 Python 기초를 아는 독자를 대상으로 한다. 이론의 점선 용어를 선택해 뜻을 확인하고 실습 탭에서 코드를 실행한다. 단원별 본 실습은 실습편에서 순서대로 진행한다. 진도는 수업 완료 버튼으로 직접 표시한다. 장애 실험은 가상 환경에서 진행한다. 모의 계산은 실물 장치의 성능이나 안전성을 보증하지 않는다.</p></details>
  <button class="soft" data-do="credits">오픈소스 및 글꼴 고지</button>`)
 }
 function saveFile(name,data,mime='text/plain;charset=utf-8'){
@@ -351,7 +372,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if('track' in d||'handCopy' in d||'block' in d||'jumpWorkshop' in d||'openTrajectory' in d)handControl(b);
  else if(d.do)actions[d.do]();
- else if(d.go){navigate(d.go);if(d.deep)$('#deep')?.scrollIntoView();if(d.field)actions.field();if(d.design)actions.design()}
+ else if(d.go){navigate(d.go);if(d.deep)$('#deep')?.scrollIntoView();if(d.design)actions.design()}
  else if('config' in d){
    const k=Number(d.config);
    if(part===9||part===11)$('#ctrl').value=k+1;else configs[part]=k;

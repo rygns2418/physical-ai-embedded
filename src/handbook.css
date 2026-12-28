@@ -117,3 +117,15 @@
 #course .hb-finish:hover{background:#efefff}
 .hb-finish span{font-weight:450;font-size:16px;color:var(--co-body)}
 .hb-finish .i{grid-column:2;grid-row:1/3;align-self:center}
+
+.hb-rig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;margin:24px 0 40px}
+.hb-rig>div{padding-top:14px;border-top:2px solid #aeaaf2}
+.hb-rig>div:last-child{border-color:#70c6b3}
+.hb-rig small{font-size:14px;font-weight:700;color:var(--co-ac)}
+.hb-rig>div:last-child small{color:#057661}
+.hb-rig h3{font-size:20px;margin:7px 0 0}
+.hb-rig p{font-size:16px;line-height:1.62;margin:7px 0 0}
+.hb-chapters article>span{color:var(--co-body);font-size:15px}
+#course .hb-chapters h4 a{color:var(--co-ink);font-weight:740;font-size:20px}
+.hb-chapters h4 .i{width:17px;height:17px;vertical-align:-2px;color:var(--co-ac)}
+@media(max-width:760px){.hb-rig{grid-template-columns:1fr;gap:18px}.hb-rig h3{margin-top:2px}.hb-rig p{margin-top:3px;font-size:15px}}

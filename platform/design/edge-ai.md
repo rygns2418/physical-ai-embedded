@@ -6,17 +6,18 @@
 
 코드에서 `arm/motion.py`의 `teacher(xy, last)`와 `arm/learn.py`의 `predictor`가 반환하는 함수를 나란히 놓는다. 두 함수 모두 좌표와 관절 상태를 받아 두 명령을 반환한다. 계획한 경로가 구동 가능한지는 실행 전에 기구학으로 확인한다. 모델을 적용할 때 바뀌는 부분은 매 주기의 명령 계산이다. 속도 제한, 주기 갱신, 기기별 동작 범위는 원래 제어기에 남는다.
 
-## 한 행의 의미부터 정하기
+## 16단원 · 제어기에서 시연 얻기
 
-`platform`에서 아래 명령을 실행한다. 처음 세 줄에서 열 이름과 처음 두 시점의 값을 확인한다. 실습용 ZIP은 먼저 아래 **가중치 표현과 동작의 변화**를 읽고 `arm/learn.py`의 `compress`를 구현한다.
+앞서 사용한 `platform` 폴더에서 실행한다. 05단원의 Zephyr 프로그램, 09단원의 커널과 12·13단원의 제어기 및 기구학이 필요하다. 첫 명령은 MCU에서 받은 위치를 다음 결정에 실제로 사용하면서 81개 시연을 기록한다. 각 시연 사이에 영점으로 돌아오는 구간은 학습에서 뺀다. 약 3분을 잡고 실행한다.
 
 ```bash
-python3 -m arm.learn
+python3 -m arm.dataset --chain --serial "$PORT"
+python3 -m arm.learn --episodes arm/out/nucleo-episodes.csv --float-only
 head -3 arm/out/episodes.csv
-python3 -m arm.demo --mode control
 python3 -m arm.demo --mode learned
-python3 -m arm.demo --mode int8
 ```
+
+아직 양자화 함수를 완성하지 않은 상태에서도 `--float-only`로 실수 모델을 학습할 수 있다. 시연의 목적지, 직전 관측과 현재 명령의 대응이 맞지 않으면 어떤 행을 고쳐야 하는지 표시한다. `--episodes` 없이 학습하면 PC에서 시연을 새로 계산하므로 기판의 기록을 쓰려면 위와 같이 파일을 지정한다.
 
 | 열 | 학습에서의 역할 |
 | --- | --- |
@@ -50,7 +51,15 @@ X: 2916 × 8     U: 2916 × 2     W: 8 × 2
 
 저장 파일은 계산할 때 편하도록 출력별로 전치한 2×8 배열이다. `arm/out/weights.json`에서 첫 줄에 해당하는 어깨 계수들을 읽는다. 목표 방향각 앞의 계수가 양수인 이유와, 지난 팔꿈치각의 영향이 작은 이유를 이전 단계의 피드백 식으로 설명해 보자.
 
-## 가중치 표현과 동작의 변화
+## 17단원 · 가중치 표현과 동작의 변화
+
+여기서 `arm/learn.py`의 compress를 완성한다. 출력 채널이 둘이면 각자 스케일을 하나씩 둔다. 같은 시연 자료를 다시 지정해 입력이 바뀌지 않도록 한다.
+
+```bash
+python3 check.py 6
+python3 -m arm.learn --episodes arm/out/nucleo-episodes.csv
+python3 -m arm.demo --mode int8
+```
 
 `compress`는 각 출력의 최대 절댓값을 127로 나눈 값을 스케일로 정한다. 각 가중치를 스케일로 나누고 정수로 반올림해 −127부터 127 사이에 저장한다. 추론 시에는 정수 코드에 스케일을 곱한 뒤 입력과 곱한다. 64비트 실수 16개는 128바이트다. 8비트 가중치 16개와 64비트 스케일 두 개는 총 32바이트다. 이는 모델 수치만 센 값이다. 특징 추출과 누산은 부동소수점으로 계산한다.
 
@@ -81,10 +90,10 @@ PY
 
 ```bash
 bash arm/build.sh
-python3 -m arm.demo --qemu --mode edge
+python3 -m arm.demo --chain --serial "$PORT" --mode edge
 ```
 
-첫 명령의 좌표는 전송을 위해 µm 정수로 표현한다. `G 1 230878 130129 0 0`을 받은 ARM64 프로그램은 좌표를 mm로 되돌리고 특징과 명령을 계산해 `A 1 -1 2`를 응답한다. 두 MCU는 이 명령을 각자의 UART로 받는다. PC에서도 동일한 입력을 계산해 ARM64 응답과 대조한다.
+첫 명령의 좌표는 전송을 위해 µm 정수로 표현한다. `G 1 230878 130129 0 0`을 받은 ARM64 프로그램은 좌표를 mm로 되돌리고 특징과 명령을 계산해 `A 1 -1 2`를 응답한다. 브리지는 하나의 MCU에 C와 D 명령을 순서대로 보낸다. PC에서도 동일한 입력을 계산해 ARM64 응답과 대조한다.
 
 [Hugging Face Robotics Course의 데이터 구성](https://huggingface.co/learn/robotics-course/en/unit1/3)은 영상과 상태를 포함하는 시연을 에피소드로 다루는 방법을 소개한다. [ACT와 VLA 심화 자료](../policy/ADVANCED.md)에서 입력이 영상과 언어로 늘어날 때 무엇이 바뀌는지 이어서 살펴본다.
 

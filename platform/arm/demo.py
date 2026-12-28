@@ -1,4 +1,4 @@
-"""Run the same motion on the PC or on one Linux and two Zephyr QEMU machines."""
+"""Run the same motion on the PC or on one Linux AP and one Zephyr MCU."""
 import argparse
 import csv
 import json
@@ -23,24 +23,30 @@ def goal(text):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=("control", "learned", "int8", "edge"), default="control")
-    parser.add_argument("--qemu", action="store_true")
-    parser.add_argument("--ros", action="store_true", help="publish live QEMU states to a ROS 2 listener")
+    hw = parser.add_mutually_exclusive_group()
+    hw.add_argument("--serial", help="real NUCLEO connected by ST-LINK VCP, e.g. /dev/ttyACM0")
+    hw.add_argument("--qemu", action="store_true", help="substitute the LM3S for the physical MCU")
+    parser.add_argument("--chain", action="store_true", help="boot via TF-A and U-Boot")
+    parser.add_argument("--ros", action="store_true", help="publish live controller states to a ROS 2 listener")
     parser.add_argument("--elf", default="mcu/build-axis/zephyr/zephyr.elf")
     parser.add_argument("--point", action="append", type=goal, help="x,y in mm, repeat for a path")
     parser.add_argument("--steps", type=int, default=24)
     parser.add_argument("--name", help="output prefix under arm/out")
     args = parser.parse_args()
-    if args.ros and not args.qemu:
+    connected = args.qemu or bool(args.serial)
+    if args.chain and not connected:
+        parser.error("Select --serial PORT or --qemu for a full boot")
+    if args.ros and not connected:
         parser.error("For offline CSV playback use python3 -m arm.ros --replay FILE")
-    if args.mode == "edge" and not args.qemu:
-        parser.error("edge requires --qemu")
+    if args.mode == "edge" and not connected:
+        parser.error("edge requires --serial PORT or --qemu")
     if not 2 <= args.steps <= 500:
         parser.error("--steps must be 2..500")
     if args.name and not args.name.replace("-", "").replace("_", "").isalnum():
         parser.error("Use a short name with letters, numbers, hyphen or underscore")
     out = Path("arm/out")
     out.mkdir(exist_ok=True)
-    stem = args.name or (("qemu-" if args.qemu else "pc-") + args.mode)
+    stem = args.name or (("nucleo-" if args.serial else "qemu-" if args.qemu else "pc-") + args.mode)
     try:
         schedule = plan(args.point or TASK, args.steps)
     except ValueError as exc:
@@ -53,10 +59,10 @@ def main():
         except FileNotFoundError:
             parser.error("Run python3 -m arm.learn first")
         act = predictor(model if args.mode == "learned" else expand(model))
-    if args.qemu:
+    if connected:
         from .board import Boards
         with (out/f"{stem}-uart.csv").open("w", newline="", encoding="utf8") as log:
-            dev = Boards(log, args.elf, args.mode == "edge", model)
+            dev = Boards(log, args.elf, args.mode == "edge", model, args.serial, args.chain)
             node = None
             try:
                 if args.ros:

@@ -7,12 +7,6 @@ window.FIELD[2]={
  verify:'GCC 13.2.1에서는 ELF32, ARM, REL이 나오고 add → mul.w → cmp → it → movcs → bx 순으로 이어졌다. a=3, b=4, scale=2, limit=10이면 r0에는 10이 남는다. 컴파일러가 달라지면 같은 결과를 분기 명령으로 구현할 수도 있다.',
  fix:'출력에 x86-64가 보이면 호스트 gcc로 빌드한 것이다. 컴파일러 접두사와 objdump의 대상을 모두 확인한다. 인자와 곱은 unsigned 32비트 범위 내에서 고른다.',
  link:['Arm AAPCS32 호출 규약','https://github.com/ARM-software/abi-aa/blob/main/aapcs32/aapcs32.rst']};
-window.FIELD[3]={
- title:'리셋 벡터에서 첫 UART 출력까지',env:linux+' · QEMU 8.2, MPS2 AN385',aim:'작은 펌웨어의 시작 주소와 데이터 초기화를 직접 구성한다. QEMU의 MPS2 메모리 주소를 쓰는 예제다. NUCLEO에 기록하지 않는다.',
- steps:[['도구 준비','2단원의 도구를 재사용한다.',toolsArm],kit('03','map.ld'),kit('03','start.c'),['링크와 실행','코드 영역에 보관한 초깃값을 RAM에 복사한다. 표준 라이브러리가 없으므로 출력은 UART에 직접 쓴다. 마지막 대기는 3초 후 호스트가 끝낸다.',KIT['03/run.sh']],['배치 추적','심볼 주소를 읽고 벡터 첫 두 워드를 리틀 엔디언으로 복원한다. sequence 초깃값을 40으로 바꾸고 다시 빌드한다.','arm-none-eabi-nm -n demo.elf']],
- verify:'첫 번째 벡터는 0x20010000이다. 두 번째 워드의 최하위 비트는 Thumb 진입을 뜻한다. .data의 VMA는 RAM이며 LMA는 코드 쪽이다. 콘솔에 BOOT 42가 찍히고 초깃값을 바꾸면 BOOT 41이 찍힌다. timeout의 신호 15 메시지는 정상 종료 절차다.',
- fix:'UART가 비어 있으면 .vectors가 0번지에 있는지, -M mps2-an385를 썼는지 확인한다. 이 예제는 리셋과 초기 예외만 둔다. 인터럽트를 추가하기 전에 전체 벡터 표와 해당 핸들러가 필요하다.',
- link:['QEMU MPS2 보드','https://www.qemu.org/docs/master/system/arm/mps2.html']};
 window.FIELD[6]={
  title:'두 경로로 U-Boot 진입하기',env:linux+' · AArch64 virt',aim:'먼저 QEMU에 U-Boot를 직접 전달해 콘솔을 확보한다. 다음에는 같은 바이너리를 BL33으로 넣어 TF-A 부트 단계를 추가한다. 두 경로 모두 U-Boot 프롬프트까지가 목표다.',
  steps:[
@@ -34,14 +28,6 @@ qemu-system-aarch64 -machine virt,secure=on,virtualization=on -cpu cortex-a57 -m
  verify:'경로 A에서 128MiB RAM은 0x40000000부터 0x47ffffff까지다. 경로 B에서는 BL1·BL2·BL31의 실행 흔적을 찾아 앞의 콘솔과 대조한다. 표시되는 로그의 양은 펌웨어 빌드 설정에 따라 다르다. QEMU는 물리 DDR 훈련 절차를 재현하지 않는다.',
  fix:'경로 B에서 U-Boot까지 못 가면 BL33 원본 경로, FIP 존재 여부, 파일 오프셋 0x40000을 확인한다. 경로 A에서 부팅 매체를 찾지 못할 때는 재시작 후 카운트다운 중 Enter를 누른다.',
  link:['U-Boot의 QEMU용 TF-A 구성','https://docs.u-boot.org/en/latest/board/emulation/qemu-arm.html']};
-window.FIELD[3].steps.push(
- ['디버깅 A · 리셋 직전에 멈추기','GDB가 없다면 Ubuntu 패키지 gdb-multiarch를 설치한다. demo.elf를 만든 폴더에서 다음 명령을 실행한다. 디버거는 로컬 루프백에서만 연결을 기다린다. -S가 있으므로 연결 전에는 UART가 조용하다.', 'qemu-system-arm -M mps2-an385 -display none -monitor none -serial stdio -kernel demo.elf -S -gdb tcp:127.0.0.1:24537'],
- ['디버깅 B · C 변수로 진입하기','다른 터미널에서 같은 폴더로 들어간다. 리셋 때의 SP와 PC를 첫 두 벡터와 비교하고 put에 진입했을 때 두 변수 값을 읽는다. 실험을 마치면 첫 터미널에서 Ctrl+C로 QEMU를 종료한다.',`gdb-multiarch -nx -q -batch demo.elf \\
-  -ex 'target remote 127.0.0.1:24537' \\
-  -ex 'x/2wx 0' -ex 'info registers sp pc' \\
-  -ex 'break put' -ex 'continue' \\
-  -ex 'print sequence' -ex 'print ticks' -ex 'detach'`]);
-window.FIELD[3].verify+=' 원본을 GCC 13.2.1로 빌드했을 때 두 번째 워드가 0x27이고 첫 PC는 0x26이었다. put에서 sequence=42, ticks=1을 확인한다.';
 window.FIELD[7]={
  title:'ARM64에서 직접 만든 /init 실행하기',env:linux+' · Python 3, QEMU, 인터넷 연결',aim:'기성 커널과 정적 BusyBox로 최소 initramfs를 만든다. 호스트의 파일 시스템을 게스트에 연결할 필요가 없다. 이 장은 사용자 공간 진입을 분리해 확인하는 직접 커널 부팅 실습이다.',
  steps:[['도구 준비','07 전용 폴더에서 실행한다.','sudo apt update\nsudo apt install qemu-system-arm python3 ca-certificates'],kit('07','fetch.py'),['두 파일 가져오기','Alpine 3.21의 AArch64 패키지에서 커널과 정적 실행 파일만 추출한다.','python3 fetch.py\nfile vmlinuz-virt busybox.static'],kit('07','init.py'),['첫 프로세스 확인','init.py가 만드는 /init은 게스트 전용이다. 게스트에서 로그를 남기고 종료하도록 구성했다.',KIT['07/run.sh']]],

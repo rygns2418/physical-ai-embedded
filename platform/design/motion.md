@@ -1,6 +1,6 @@
 # 로봇 기구학과 궤적 제어
 
-## 두 관절로 평면 위의 점에 도달하기
+## 13단원 · 두 관절로 평면 위의 점에 도달하기
 
 이 단계의 입력은 작업점의 평면 좌표 (x, y)다. 4단계의 제어기가 받을 수 있는 값은 관절 위치 두 개다. 팔 끝이 원하는 지점에 도달하도록 **역기구학**으로 목표 각도를 구하고, 제어기에서 받은 위치는 **순기구학**으로 다시 좌표로 바꾼다.
 
@@ -56,9 +56,16 @@ python3 -m arm.demo --point 240,100 --point 260,60 --name two-points
 
 이동에 쓸 표본을 두 배로 늘리면 기본 경로에서 최대 추종 오차가 약 16.43 mm에서 8.47 mm로 줄어든다. 반면 정지 구간 끝의 오차는 거의 같다. 각 지점에서 멈춰 검사하는 장치와 이동 중에 선을 그리는 장치가 서로 다른 성능 지표를 쓰는 이유다.
 
-## 두 제어기와 ROS 2를 연결하기
+## 14단원 · 한 포트에서 두 관절을 읽어 ROS 2로 보내기
 
-앞의 세 단계를 마쳤다면 `python3 -m arm.demo --qemu`로 같은 경로를 실행한다. ARM64 리눅스 한 대에 같은 Zephyr 실행 파일을 사용하는 MCU 두 대를 연결한다. `arm/board.py`는 각 요청의 순번을 담당 UART와 짝지어 두 응답이 모두 도착하면 함께 반환한다.
+한 기판에서 두 관절을 독립된 두 구조체로 관리한다. 브리지 `arm/board.py`는 첫째 관절에 C, 둘째 관절에 D를 사용한다. 먼저 C의 응답이 돌아오고 나서 D를 보낸다. 응답을 모은 뒤 하나의 관절 상태로 조합하므로 두 관측 사이에는 짧은 시간 차가 있다.
+
+```bash
+python3 check.py 5
+python3 -m arm.demo --chain --serial "$PORT" --mode control
+head -4 arm/out/nucleo-control.csv
+grep -E ',TX,|,MCU,S ' arm/out/nucleo-control-uart.csv | head -8
+```
 
 `arm/arm.urdf`에서 위팔과 아래팔 길이는 m 단위로, 회전각은 rad 단위로 표현한다. 팔꿈치의 기준 방향은 관절의 `origin`에 1.2 rad로 한 번만 반영한다. `JointState.position`에는 인코더 각도 자체를 넣는다. 이 모형은 링크 연결과 좌표를 표현한다. 힘이나 물체와의 접촉을 해석할 때는 질량과 관성, 구동기 특성도 추가해야 한다.
 
@@ -79,7 +86,22 @@ python3 -m arm.ros --count 108
 python3 -m arm.ros --replay samples/arm-qemu-control.csv
 ```
 
-`/arm/joint_states`에 관절 이름과 위치가 도착한다. 관측기는 이름으로 순서를 맞추고 팔 끝 좌표를 출력한다. 마지막 줄은 `108,190.002,69.933`에 가깝다. 실시간 경로에서는 관측기를 다시 실행하고 B에서 `python3 -m arm.demo --qemu --ros`를 사용한다. 발행 시각은 PC가 두 응답을 받은 뒤의 시각이다.
+`/arm/joint_states`에 관절 이름과 위치가 도착한다. 관측기는 이름으로 순서를 맞추고 팔 끝 좌표를 출력한다. 마지막 줄은 `108,190.002,69.933`에 가깝다. 실시간 경로에서는 관측기를 다시 실행하고 B에서 `python3 -m arm.demo --chain --serial "$PORT" --mode control --ros`를 사용한다. 발행 시각은 PC가 두 응답을 받은 뒤의 시각이다.
+
+### 관절 상태를 직접 기록하기
+
+세 번째 터미널에 같은 ROS 2 환경과 도메인 번호를 지정하고 `ros2 bag record -s mcap -o arm/out/joints-run1 /arm/joint_states`를 실행한다. 기록이 시작된 다음 B에서 실시간 경로를 실행한다. 완료 후 기록 터미널에서 Ctrl+C를 눌러 닫고 `ros2 bag info arm/out/joints-run1`로 토픽과 수를 확인한다. 같은 폴더명을 덮어쓰지 않도록 새 실행에는 새 이름을 사용한다. A의 관찰기를 다시 열고 `ros2 bag play arm/out/joints-run1`로 재생할 수 있다.
+
+JointState에는 관절의 상태만 들어 있다. 학습에 필요한 목표 좌표와 명령은 같은 실행의 CSV에도 남긴다. 모든 시연에 메시지 순서와 명령 번호를 함께 저장하면 데이터 속의 관측이 어디서 비롯됐는지 확인할 수 있다.
+
+## 15단원 · 모형과 실행 기록 비교
+
+```bash
+python3 -m arm.demo --mode control
+python3 -m arm.inspect arm/out/nucleo-control.csv --compare arm/out/pc-control.csv --sample 48
+```
+
+PC 모형은 매번 40 ms가 지난다고 계산한다. 펌웨어는 경과한 시간을 직접 읽는다. 목표로 충분히 빨리 이동한 경우에는 두 기록이 같을 수 있다. 차이가 있다면 첫 번째로 다른 관측과 그 직전의 두 명령을 찾아 시간 간격을 확인한다. 이 비교를 마치면 같은 모형으로 여러 목적지의 동작을 반복해 시연을 만들 수 있다.
 
 ## 설계 응용
 

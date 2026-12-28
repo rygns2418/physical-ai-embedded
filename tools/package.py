@@ -39,3 +39,4 @@ for name,paths in [('physical-ai-embedded.zip',books),('practice-kit.zip',[p for
         assert z.testzip() is None
         print(name,len(paths),Path(name).stat().st_size)
 
+run(sys.executable,'-B','tools/test-plan.py')

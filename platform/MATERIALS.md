@@ -1,44 +1,12 @@
-# 실습 준비물과 환경 선택
+# 실습 준비물과 부품 목록
 
-가장 먼저 정할 것은 확인하려는 동작이다. 센서 값을 해석하고 제어 알고리즘을 검증하는 데에는 웹 브라우저가 있으면 된다. 컴파일한 펌웨어와 리눅스 커널을 함께 부팅하려면 PC에 개발 환경을 만든다. 실물 보드는 물리적인 USB 연결과 기판에서의 동작을 확인할 단계에 선택한다.
+## 무엇을 준비해야 하나
 
-## 종합설계 준비 순서
+**기본 구성은 개발 PC 한 대, NUCLEO-F103RB 한 장과 USB 데이터 케이블 한 개**다. 01·02단원은 PC만으로 시작한다. 03단원에 기판을 연결해 05단원까지 같은 MCU로 진행한다. 06단원부터는 PC에 가상 ARM64 AP를 추가한다. 10단원부터 두 대상을 연결해 18단원까지 쓴다. [전체 실습 설계표](COURSE.md)에서 코드와 결과물의 순서를 확인할 수 있다.
 
-[설계 1단계](design/firmware.md)는 PC의 C 컴파일러와 Arm 베어메탈 도구, QEMU만 있으면 된다. [2단계](design/zephyr.md)에서는 Zephyr의 보드 지원 파일을 직접 만들고, [3단계](design/linux-system.md)에서는 별도의 ARM64 리눅스 도구를 준비한다. 2축 로봇 팔 전체를 실행할 때는 한 PC에 리눅스 가상 보드 하나와 같은 Zephyr 이미지를 사용하는 MCU 가상 보드 두 개를 띄운다. 실물 보드를 여러 장 구입할 필요가 없다.
+관절이 움직이는 방식은 MCU 메모리에서 계산하고 로봇 팔 모형으로 관찰한다. 제어기 내부에서 타이머와 UART를 직접 다루지만 외부 모터, 별도 전원, 엔코더, GPU와 리눅스 기판은 본 실습 준비물에 포함되지 않는다.
 
-[4단계](design/feedback.md)부터 [5단계](design/motion.md)와 [6단계](design/edge-ai.md)의 PC 모형과 정책 학습은 Python 3.10 이상에서 표준 라이브러리만으로 실행할 수 있다. [시스템 통합](design/integration.md)의 QEMU 경로는 앞의 빌드 결과가 필요하다. ROS 2 Jazzy는 관절 토픽을 주고받을 때 선택한다.
-
-## 보드 구매 없이 시작하기
-
-| 목표 | 준비할 환경 | 완료를 확인할 증거 |
-| --- | --- | --- |
-| 본문·기본 실습·설계 과제 | JavaScript와 WebAssembly를 허용한 최신 브라우저 | 예제 출력과 직접 작성한 함수의 시험 결과 |
-| 시연 수집과 정책 학습 | PC와 Python 3.10 이상 | 학습 계수, 검증 오차, 통신 중단 시 위치 기록 |
-| 펌웨어와 리눅스 통합 | Ubuntu 24.04 x86-64 또는 WSL2의 같은 배포판 | 두 가상 보드의 부팅 메시지, 명령·응답과 만료 기록 |
-| ROS 2 토픽과 기록 재생 | 선택 사항인 Ubuntu 24.04 호스트의 ROS 2 Jazzy | 관절 상태와 명령 토픽, MCAP 기록 |
-
-웹 편집기는 교재에 포함된 입력을 사용한다. 브라우저에서 결과가 맞으면 입력과 계산 규칙을 확인한 것이다. 실제 커널 빌드와 장치 입출력은 내려받은 실습 자료에서 진행한다. 기존 PC가 있다면 가상 실습에 별도 MCU 보드, 리눅스 보드, GPU나 카메라가 필요하지 않다.
-
-## 가상 보드의 개발 환경
-
-호스트는 실습 프로그램을 실행하는 PC다. Cortex-M3에서 Zephyr를, Cortex-A57에서 ARM64 리눅스를 실행한다. 단일 관절 실습에서는 MCU 하나와 리눅스 하나를 연결한다. 호스트 Python이 두 가상 직렬 포트 사이에서 메시지를 전달한다. 실물 PC 두 대나 두 종류의 ARM 프로세서를 구매할 필요가 없다.
-
-도구와 소스의 첫 설치에는 인터넷과 쓰기 가능한 작업 공간이 필요하다. WSL2에서는 Ubuntu 홈 디렉터리 아래에 공백 없는 경로를 만든다. 커널은 실습 전용 소스 사본을 준비한다. 빌드 과정에서 드라이버 파일과 Makefile이 바뀐다. 아래 명령으로 도구와 여유 공간을 확인한다.
-
-```sh
-python3 --version
-df -h "$HOME"
-qemu-system-arm --version
-qemu-system-aarch64 --version
-aarch64-linux-gnu-gcc -dumpmachine
-dtc --version
-```
-
-- [MCU 준비](mcu/README.md)에서 west, Zephyr 4.2.0과 SDK 0.17.2의 Arm 도구를 준비한다. 전용 가상 환경을 활성화한 뒤 `west --version`을 확인한다.
-- [리눅스 준비](linux/README.md)에서 Linux 6.12 소스, AArch64 교차 컴파일러, 정적 C 라이브러리와 장치 트리 도구를 준비한다. MCU용 컴파일러와 리눅스용 컴파일러의 실행 대상이 다르다.
-- 한 축으로 동작을 비교하는 보충 과정은 [단일 관절 실습](axis.md)을 따른다. [정책 실습](policy/README.md)에서 먼저 `python3 -m policy.train`을 실행한다. 두 가상 보드의 개별 시험을 마치면 같은 `platform` 폴더에서 `python3 run.py`로 연결한다. 반복할 때는 기존 결과 파일을 보존할 경로를 정한다.
-
-## 실물 MCU를 사용할 때의 부품 목록
+## 기판과 케이블 규격
 
 | 준비물 | 수량 | 구입 전에 확인할 점 |
 | --- | --- | --- |
@@ -64,13 +32,29 @@ ls -l /dev/ttyACM0
 - 연결 전후 목록을 비교해 ST-LINK와 포트를 식별한다. `/dev/ttyACM0`은 예시다. 장치 소유 그룹이 `dialout`이면 해당 그룹과 현재 계정의 소속을 대조한다. 권한이 필요하면 관리자에게 요청하고 그룹 변경 후 다시 로그인한다.
 - 펌웨어를 기록하는 OpenOCD의 USB 접근 권한과 직렬 포트 권한은 따로 확인한다. 플래시는 기존 펌웨어를 대체하므로 필요한 원본을 먼저 확보한다.
 - MCU 안내서대로 기록한 뒤 직렬 모니터를 닫고 `platform`에서 `python3 mcu/tests/probe.py --serial /dev/ttyACM0`을 실행한다. 안내가 나오면 RESET을 한 번 눌러 `READY MCU`와 `probe OK`를 확인한다.
-- 통합 시험에서 실물 MCU를 선택하면 ARM64 가상 보드는 계속 사용한다. 호스트 Python에서 `import serial`이 가능한지 확인하고 필요하면 가상 환경에 pySerial을 설치한 뒤 `python3 run.py --serial /dev/ttyACM0`을 실행한다.
+- AP와 연결할 때는 05단원에서 설치한 가상 환경을 활성화한다. `python3 -c 'import serial'`이 성공하면 11단원의 `python3 -m arm.single --chain --serial "$PORT" --open-loop`를 실행할 준비가 된 것이다.
 
-## 단원별 추가 도구와 실습 범위
+## 단원별 개발 환경
 
-- 01~08단원은 실습별로 C 컴파일러, Arm 분석 도구, QEMU, U-Boot와 장치 트리 도구를 사용한다. 04단원 버튼·LED 동작 확인은 실물 기판이 필요하며 빌드와 최종 설정 확인은 PC로 가능하다.
-- 09~11단원에서 커널 모듈을 적재하거나 부하를 주고 가상 CAN을 구성할 때는 해당 단원의 전용 Ubuntu 가상 머신을 사용한다. 통합 실습의 최소 ARM64 게스트와 필요한 커널 기능이 다르다.
-- 12~18단원은 과제에 따라 OpenCV, MuJoCo, PyTorch CPU판, ONNX Runtime 등을 별도 가상 환경에 준비한다. 단원별 README의 버전을 확인하고 필요한 것부터 설치한다.
-- [ROS 2 Jazzy](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html)는 호스트에 설치한다. `source /opt/ros/jazzy/setup.bash` 후 `ros2 topic list`로 환경을 점검한다. 14단원의 기록 실습과 통합 정책의 ROS 경로에는 rosbag2와 해당 저장 플러그인이 필요하다.
+| 단원 | 필요한 프로그램 | 준비 방법 |
+| --- | --- | --- |
+| 01–03 | Ubuntu 24.04, Python 3, GCC, Arm GNU 도구, OpenOCD | [펌웨어 실습서](design/firmware.md)에서 호스트와 STM32 프로그램을 구분해 빌드한다. |
+| 04–05 | pySerial, west, Zephyr 4.2.0과 Arm 도구 | [MCU 실습서](mcu/README.md)에 프로젝트 환경을 처음 만드는 절차가 있다. |
+| 06–09 | QEMU ARM64 virt, TF-A 2.12.0, U-Boot, Linux 6.12, AArch64 GNU 도구, dtc | [AP 실습서](design/linux-system.md)에 패키지, 소스와 빌드 명령이 있다. |
+| 10–13 | 같은 직렬 포트와 두 빌드 결과, Python 3.10 이상 | [통신·제어](design/feedback.md)에서 1축으로 시작해 [기구학](design/motion.md)에서 2축으로 확장한다. |
+| 14 | 호스트의 ROS 2 Jazzy, sensor_msgs, rosbag2와 MCAP | [Ubuntu용 ROS 2 설치](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html)를 따른다. ROS 2가 없는 환경에서는 기존 CSV로 좌표 변환을 살펴본다. |
+| 15–18 | Python 표준 라이브러리, pySerial, 기존 커널 빌드와 크로스 컴파일러 | [모방 학습과 엣지 추론](design/edge-ai.md)에서 관절 제어 기록을 다시 사용한다. |
 
-실물 기판에서도 관절은 메모리의 위치 변수로 표현한다. 모터 전원, 구동 회로와 배선은 이 실습의 범위 밖이다. 보드에서 통신 중단에 따른 위치 유지가 확인돼도 기계의 제동 성능을 입증한 것은 아니다.
+WSL2에서도 크로스 빌드와 QEMU 실습을 할 수 있다. 커널과 Zephyr 소스는 Linux 홈의 공백이 없는 전용 경로를 권장한다. 배포 파일은 실습 과제를 직접 채우는 `student/platform`과 완성 예제 `platform`으로 나뉜다. 처음부터 끝까지 같은 폴더를 쓰고 다른 버전을 위에 덮어쓰지 않는다.
+
+## 기판이 없을 때
+
+[가상 MCU 대체 경로](virtual.md)는 QEMU LM3S6965EVB를 쓴다. 이 경우에도 ARM64 AP, 관절 제어기, 기구학, 데이터 수집과 학습 모델은 그대로 이어진다. 실물 기판용 바이너리를 가상 MCU에 넣거나 가상용을 기판에 올리지 않는다.
+
+개발 도구를 설치하기 전이라면 웹 브라우저의 144개 Python 실험, 18개 설계 문제와 [통합 실습](design/integration.md)의 경로 편집기를 이용할 수 있다. 최초 실행에는 Pyodide와 Python 런타임을 받을 인터넷 연결이 필요하다. 단원별 선택 실습에서만 사용하는 OpenCV, MuJoCo, PyTorch, ONNX Runtime 등은 해당 실습에 적힌 환경에서 별도로 준비한다.
+
+## 확장 장비를 선택할 때
+
+- 실측 주기와 신호 파형이 필요한 경우 로직 분석기를 추가할 수 있다. VCP 왕복 시간과 선로에서 본 시간을 분리한다.
+- CAN 통신은 제어기와 트랜시버, 두 번째 참여 장치와 종단 구성을 함께 결정한 뒤 선택한다. 기본 실습에서는 VCP를 사용한다. STM32F103의 내장 CAN 기능은 클래식 CAN이다.
+- 로봇 팔의 관절을 물리 장치로 바꿀 때는 모터와 드라이버, 위치 센서, 전원과 기구를 구동 조건에 맞춰 별도 설계해야 한다. 교재의 mrad 위치 모형은 모터 전력단을 구동하는 프로그램이 아니다.

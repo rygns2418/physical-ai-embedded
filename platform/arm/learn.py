@@ -99,14 +99,29 @@ def main():
     import json
     out = Path("arm/out")
     out.mkdir(exist_ok=True)
-    data = collect(TRAIN)
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--float-only", action="store_true", help="Stop before the chapter 17 quantization exercise")
+    parser.add_argument("--episodes", type=Path, help="CSV recorded with python3 -m arm.dataset")
+    args = parser.parse_args()
+    if args.episodes:
+        from .dataset import read_episodes
+        data = read_episodes(args.episodes)
+        print("source", args.episodes)
+    else:
+        data = collect(TRAIN)
+        print("source PC simulation")
     with (out/"episodes.csv").open("w", newline="", encoding="utf8") as f:
         writer = csv.writer(f)
         writer.writerow(("episode", *HEADER))
         writer.writerows(data)
     weights = fit(data)
-    model = compress(weights)
     (out/"weights.json").write_text(json.dumps(weights), encoding="utf8")
+    if args.float_only:
+        print("episodes", len(TRAIN), "rows", len(data), "validation episodes", len(VALID))
+        print("float: command MAE (mrad), mean/max endpoint distance (mm)", assess(weights))
+        return
+    model = compress(weights)
     (out/"int8.json").write_text(json.dumps(model), encoding="utf8")
     (out/"weights.h").write_text(export_header(model), encoding="ascii")
     print("episodes", len(TRAIN), "rows", len(data), "validation episodes", len(VALID))

@@ -8,11 +8,11 @@
 
 ```bash
 sudo apt update
-sudo apt install build-essential gcc-arm-none-eabi libnewlib-arm-none-eabi qemu-system-arm
+sudo apt install build-essential gcc-arm-none-eabi libnewlib-arm-none-eabi binutils-arm-none-eabi openocd python3-serial
 ls bare/boot.c mcu/src/control.c mcu/src/control.h
 ```
 
-## 관절의 상태를 C 자료구조로 표현하기
+## 01단원 · 관절의 상태를 C 자료구조로 표현하기
 
 회전각은 1 rad의 1,000분의 1인 mrad, 시간은 ms로 나타낸다. `mcu/src/control.h`의 `struct joint`를 열어 다음 값을 찾는다. 목표와 현재 위치를 별도로 저장해야 아직 이동 중인 상태를 표현할 수 있다.
 
@@ -46,23 +46,50 @@ j->pos = step_position(j->pos, j->target, (int)(until - before));
 mkdir -p bare/build-arm
 cc -std=c11 -Wall -Wextra -Werror -Imcu/src mcu/src/control.c mcu/tests/host.c -o bare/build-arm/host
 bare/build-arm/host
-bash bare/run.sh
 ```
 
-## 리셋 벡터에서 첫 UART 출력까지
+## 02단원 · 같은 함수를 Cortex-M3 명령으로 바꾸기
 
-`bare/memory.ld`는 코드와 상수를 주소 0에서 시작하는 영역에, 변경 가능한 상태를 0x20000000부터 시작하는 RAM에 배치한다. `bare/boot.c`의 벡터 테이블 첫 두 항목은 초기 스택 주소와 리셋 함수 주소다. 리셋 함수가 초기값이 있는 `sample_ms`를 RAM에 복사하고 `axis`가 든 .bss를 0으로 채운다.
+먼저 연결 전의 파일을 만든다. 실습용 ZIP의 01 과제를 끝낸 상태여야 한다. -fno-inline은 작은 함수가 호출부 안으로 들어가는 최적화를 막아 인수 전달을 관찰하기 쉽게 만든다.
 
 ```bash
-arm-none-eabi-objdump -s -j .vectors bare/build-arm/axis.elf
-arm-none-eabi-nm -n bare/build-arm/axis.elf | grep -E 'reset|sample_ms|axis|stack_top'
+arm-none-eabi-gcc -mcpu=cortex-m3 -mthumb -O1 -fno-inline -ffreestanding -g \
+  -c mcu/src/control.c -o bare/build-arm/control.o
+arm-none-eabi-readelf -h bare/build-arm/control.o
+arm-none-eabi-objdump -d --disassemble=step_position bare/build-arm/control.o
 ```
 
-링커가 정한 스택 상단은 0x20010000이다. 덤프에서 첫 네 바이트가 `00 00 01 20`으로 나타나는 이유를 리틀 엔디언 순서로 설명해 보자. 두 번째 워드의 최하위 비트에는 Thumb 상태가 표시된다. [Arm의 Cortex-M3 자료](https://developer.arm.com/Processors/Cortex-M3)에서 코어의 예외 처리 구조를 더 살펴볼 수 있다.
+일반적인 AAPCS32 호출에서 pos, goal, dt는 r0, r1, r2에 놓인다. dt를 4배 하는 연산이 왼쪽 두 비트 이동으로 바뀔 수 있다. r0에 반환할 위치를 만들 때까지의 비교와 더하기를 따라간다. 같은 C 함수를 다른 컴파일러로 빌드하면 명령 순서가 달라질 수 있다.
 
-기본 실행에서는 시간, 목표, 위치 순서로 다음 여섯 줄을 출력한다.
+## 03단원 · STM32에서 전원이 켜진 직후
+
+NUCLEO-F103RB의 플래시와 SRAM은 각각 128 KiB와 20 KiB다. `bare/memory.ld`는 플래시 원점을 0x08000000, RAM 원점을 0x20000000으로 지정한다. `bare/sections.ld`는 리셋 벡터를 플래시의 맨 앞에 두고, 초기값이 있는 변수를 RAM에서 읽을 수 있도록 저장 주소와 실행 주소를 따로 둔다.
+
+```bash
+bash bare/build.sh f103
+python3 mcu/tests/image.py bare
+arm-none-eabi-objdump -s -j .vectors bare/build-f103/boot.elf
+arm-none-eabi-readelf -l bare/build-f103/boot.elf
+```
+
+첫 워드는 초기 스택 상단 0x20005000이다. 둘째 워드는 리셋 진입 주소다. 리틀 엔디언으로 적힌 바이트를 뒤집어 읽고 최하위 비트의 Thumb 표시를 확인한다. `bare/boot.c`에서 reset은 .data의 sample_ms를 플래시에서 RAM으로 복사하고 .bss의 axis를 0으로 지운다. 그 다음 USART2를 설정하고 위치 표를 보낸다. image.py은 플래시, SRAM에 들어가는 범위와 초기 스택을 ELF에서 직접 읽는다.
+
+## 기판에 첫 프로그램 기록하기
+
+외부 회로 없이 실습용 NUCLEO 한 장을 ST-LINK USB에 연결한다. 아래 기록 명령은 이 보드의 기존 프로그램을 바꾼다. 기존 프로그램이 필요하면 다시 설치할 이미지를 먼저 확보한다. 포트 경로는 PC마다 다르므로 아래 예시를 실제 ST-LINK의 가상 직렬 포트에 맞춘다. 보드가 없으면 [가상 MCU 대체 절차](../virtual.md)를 사용한다.
+
+```bash
+ls -l /dev/serial/by-id/
+export PORT=/dev/ttyACM0
+openocd -f board/st_nucleo_f103rb.cfg \
+  -c "program bare/build-f103/boot.elf verify reset exit"
+python3 -m serial.tools.miniterm "$PORT" 115200
+```
+
+터미널을 연 뒤 RESET을 한 번 누른다. UART는 시작하자마자 표를 한 번 보낸다. 관절 모형의 시각을 20 ms씩 증가시킨 예다. 표가 끝나면 Ctrl+]로 모니터를 닫는다.
 
 ```text
+ms,target,pos
 0,240,0
 20,240,80
 40,240,160
@@ -71,10 +98,8 @@ arm-none-eabi-nm -n bare/build-arm/axis.elf | grep -E 'reset|sample_ms|axis|stac
 100,240,240
 ```
 
-마지막 출력 후 CPU는 대기한다. 실행 스크립트가 2초 후 QEMU를 종료한다. 여기서 20 ms는 코드로 넣어 준 모형의 시간이다. 다음 단계에서 실제 커널 타이머로 교체한다.
+## 다음 단계에서 바꿀 두 가지
 
-## 새 보드로 넘길 코드
+명령을 `C 1 -190`으로 바꾸고 다시 빌드해 위치의 부호와 마지막 이동량을 확인한다. 다음 단계에서는 프로그램에 쓰여 있던 명령을 수신한 바이트로, 미리 정한 시각을 SysTick으로 바꾼다. `control.c`에 보드 주소를 넣지 않았으므로 명령과 위치를 다루는 부분은 유지할 수 있다.
 
-`bare/boot.c`의 명령을 `C 1 -190`으로 바꿔 다시 빌드한다. 세 번째 갱신에서 −190에 도착하면 방향과 마지막 이동량 계산이 모두 동작한다. `mcu/src/control.c`와 `control.h`를 그대로 두고 다음 단계로 넘어간다. MPS2의 주소를 직접 다루는 UART 코드와 리셋 함수는 이 단계에만 남긴다. 이 경계 덕분에 다음 보드에서 제어 규칙을 다시 작성할 필요가 없다.
-
-[다음 단계 · Zephyr RTOS 포팅](zephyr.md)
+[STM32F103RB 데이터시트](https://www.st.com/resource/en/datasheet/stm32f103rb.pdf)에서 메모리 크기를, [ST UM1724](https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf)에서 ST-LINK와 USART2 연결을 찾는다. 함수 인수 전달 기준은 [AAPCS32](https://github.com/ARM-software/abi-aa/blob/main/aapcs32/aapcs32.rst)를 참조한다.

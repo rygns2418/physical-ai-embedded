@@ -3,7 +3,7 @@ import base64, csv, html, io, re, zipfile
 from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 base = root/'platform'
-guides = {'materials':'MATERIALS.md','mcu-lab':'mcu/README.md','linux-lab':'linux/README.md',
+guides = {'plan':'COURSE.md','virtual':'virtual.md','materials':'MATERIALS.md','mcu-lab':'mcu/README.md','linux-lab':'linux/README.md',
           'policy-lab':'policy/README.md','advanced':'policy/ADVANCED.md','capstone':'axis.md'}
 guides.update({k:'projects/'+k+'.md' for k in ['bringup','robot','realtime','learning']})
 stages = ["firmware", "zephyr", "linux-system", "feedback", "motion", "edge-ai", "integration"]
@@ -109,11 +109,14 @@ def bundle():
     pages={k:guide(v) for k,v in guides.items()}
     files=sorted(p for p in base.rglob('*') if p.is_file()
         and not any(part.startswith(('.','build-','__pycache__')) or part=='out' for part in p.relative_to(base).parts)
-        and (p.suffix in ('.md','.py','.sh','.overlay','.conf','.h','.c','.dtso','.list','.csv') or p.suffix in ('.ld','.urdf','.dts','.yml') or p.name=='CMakeLists.txt' or p.name.startswith('Kconfig') or p.name.endswith('_defconfig')))
+        and (p.suffix in ('.md','.py','.sh','.overlay','.conf','.h','.c','.dtso','.list','.csv') or p.suffix in ('.ld','.urdf','.dts','.yml','.cmake','.cfg') or p.name=='CMakeLists.txt' or p.name.startswith('Kconfig') or p.name.endswith('_defconfig')))
     assert {'run.py','inspect_trace.py','mcu/CMakeLists.txt','linux/build.sh','policy/ros.py'}<=set(x.relative_to(base).as_posix() for x in files)
     required = {'bare/memory.ld','bare/boot.c','bsp/boards/others/axis_m3/axis_m3_defconfig',
                 'bsp/boards/others/axis_m3/board.yml','bsp/boards/others/axis_m3/Kconfig.axis_m3',
                 'arm/arm.urdf','arm/predict.h','arm/demo.py','arm/build.sh','arm/learn.py',
+                'bare/f103.c','bare/sections.ld','bare/build.sh','mcu/tests/image.py','mcu/tests/schedule.py',
+                'bsp/boards/others/axis_f103/axis_f103.dts','bsp/boards/others/axis_f103/board.cmake',
+                'bsp/boards/others/axis_f103/support/openocd.cfg','linux/chain.sh','linux/chain_test.py','arm/dataset.py',
                 'README.md', *guides.values()}
     assert required <= {x.relative_to(base).as_posix() for x in files}
     import runpy

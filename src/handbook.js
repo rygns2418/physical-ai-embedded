@@ -1,11 +1,13 @@
 // Shared navigation for the overview, independent workbooks and the source archive.
 const sections={
- practice:['실습편','단원별 실습과 설계 과제','개념을 실험해 보고, 각 단원에서 배운 내용을 설계에 적용합니다. 운영체제를 빌드하고 로봇 시스템을 완성하는 과정은 종합 프로젝트에서 이어집니다.'],
- materials:['실습 준비','준비물과 장비 목록','학습 환경을 선택하면 필요한 도구와 수량이 표시됩니다. 보드를 구매하기 전에 PC만으로 가능한 실습부터 확인하세요.'],
+ practice:['실습편','임베디드 기초부터 피지컬 AI까지','NUCLEO 한 장에 작성한 제어 코드를 Zephyr로 옮기고, PC에서 부팅한 ARM64 리눅스와 연결합니다. 두 장치가 주고받은 기록으로 모델을 학습해 같은 시스템에 탑재합니다.'],
+ plan:['실습 설계표','18개 단원의 실습 흐름','각 단원에서 무엇을 가져와 어떤 기능을 만들고, 그 결과를 어디서 다시 사용하는지 정리했습니다.'],
+ virtual:['장비가 없을 때','실물 MCU를 대신하는 가상 환경','PC에서 LM3S6965를 실행해 공통 제어 코드와 통신을 실습합니다. 상위 컴퓨터는 본 과정과 같은 QEMU ARM64를 사용합니다.'],
+ materials:['실습 준비','준비물과 장비 목록','기본 구성은 NUCLEO-F103RB 한 장과 개발 PC입니다. 상위 컴퓨터는 PC에서 QEMU로 구동합니다. 별도의 리눅스 보드와 모터는 필요하지 않습니다.'],
  projects:['종합 프로젝트','임베디드 로봇 시스템 종합설계','펌웨어에서 로봇 모방 학습까지 이어지는 6단계 설계 과정입니다.'],
- integration:['시스템 통합 실습','2축 로봇 팔의 좌표 제어와 모방 학습','Cortex-M3 두 대와 ARM64 리눅스 한 대를 연결합니다. 직접 작성한 제어 규칙과 시연으로 학습한 모델로 같은 작업을 수행합니다.'],
+ integration:['시스템 통합 실습','2축 로봇 팔의 좌표 제어와 모방 학습','실물 MCU 한 장과 QEMU ARM64 리눅스를 연결합니다. 직접 작성한 제어 규칙과 시연으로 학습한 모델로 같은 작업을 수행합니다.'],
  ...Object.fromEntries(stages.map(([key,title,lead],i)=>[key,['종합설계　/　0'+(i+1)+'단계',title,lead]])),
- 'mcu-lab':['02단계 · 실습서','Zephyr 개발 환경과 보드 이식','Zephyr를 설치하고 가상 보드와 NUCLEO-F103RB에서 같은 관절 제어 코드를 빌드합니다.'],
+ 'mcu-lab':['02단계 · 실습서','Zephyr 개발 환경과 보드 이식','NUCLEO-F103RB의 핀과 클록을 정의하고, 베어메탈로 실행했던 관절 제어 코드를 같은 보드에서 Zephyr로 옮깁니다.'],
  'linux-lab':['03단계 · 실습서','ARM64 리눅스 커널과 장치 드라이버','커널에 드라이버를 포함하고, 장치 트리와 초기 파일시스템을 구성해 U-Boot에서 부팅합니다.'],
  'policy-lab':['06단계 · 보충 실습','단일 관절의 모방 학습과 ROS 2','한 축에서 시연 데이터와 목표 위치 사이의 관계를 익힙니다. ROS 2 토픽으로 상태와 명령을 기록합니다.'],
  capstone:['04단계 · 보충 실습','단일 관절의 제어 시스템 통합','리눅스와 MCU 사이에서 관절 명령이 전달되는 과정을 한 축으로 관찰합니다. 비교용으로 제공한 단일 관절 모델을 사용합니다.'],
@@ -23,35 +25,46 @@ function courseBar(){
 }
 const zipButton=()=>`<button class="hb-zip" data-do="platform">${ico('download')}완성 예제 ZIP</button>`;
 const handLink=(dest,name)=>`<a class="hand-link" href="#${dest}">${esc(name)} ${ico('arrow-right')}</a>`;
+function platformMap(){
+ return `<section class="hb-rig" aria-label="실습 환경과 역할">
+ <div><small>03–05단원 · 실물 MCU</small><h3>NUCLEO-F103RB</h3><p>제어 코드를 C로 작성하고 같은 기판에 Zephyr를 올립니다. 1 ms마다 두 관절의 위치를 갱신합니다.</p></div>
+ <div><small>06–09단원 · 가상 AP</small><h3>QEMU ARM64</h3><p>개발 PC에서 TF-A와 U-Boot로 리눅스를 부팅합니다. 드라이버에서 동작 범위를 읽습니다.</p></div>
+ <div><small>10–18단원 · 연결과 응용</small><h3>제어와 로봇 학습</h3><p>두 장치를 USB 직렬 통신으로 연결합니다. 시연을 기록하고 학습한 모델을 AP에 탑재합니다.</p></div>
+ </section>`
+}
 function practiceIndex(){
- return `<div class="hb-banner ds-practice"><div><h2>임베디드 로봇 시스템 종합설계</h2><p>18개 단원의 설계 내용을 이어서 2축 로봇 팔을 구현합니다. 각 단계의 소스와 상세 실습서를 함께 제공합니다.</p></div>${handLink('projects','6단계 설계 과정')}</div>
- <h2>단원별 실습</h2><p>각 단계의 기본 실습과 설계 과제를 브라우저에서 먼저 실행합니다. 이어서 종합설계에서 앞 단계의 코드에 새 기능을 추가합니다. 장비를 이용한 확장 실습은 단원별로 선택할 수 있습니다.</p>
+ return `<div class="hb-banner ds-practice"><div><h2>실습을 시작하기 전에</h2><p>실습용 ZIP을 한 번 풀고 <code>student/platform</code> 폴더에서 18개 단원을 이어 갑니다. 단원별 본 실습은 6단계 종합설계의 일부입니다.</p>
+ <div class="hb-links">${handLink('plan','전체 실습 설계표')}${handLink('projects','6단계 종합설계')}${handLink('virtual','보드가 없을 때')}</div></div></div>
+ ${platformMap()}
+ <h2>단원별 실습</h2><p>제목을 선택하면 이전 단원에서 준비할 것과 이번에 실행할 코드가 열립니다. 브라우저 실험과 설계 문제는 본 실습에 필요한 원리를 따로 연습할 때 활용하세요.</p>
  ${pathways.map(([a,b,name],i)=>`<section class="hb-unit">
  <div class="hb-stage"><h3>${i+1}단계 · ${name}</h3>${handLink(stages[i][0],'종합설계 '+pad(i+1))}</div>
  <p>${stages[i][2]}</p>
- <div class="hb-chapters">${keys.filter(k=>k>=a&&k<=b).map(k=>`<article><small>${pad(k)}단원 · ${esc(BOOK[k].title)}</small><h4>${esc(FIELD[k].title)}</h4><div>${[['01/lab','기본 실습'],['08/design','설계 과제'],['01/field','확장 실습'],['01/seminar','심화 이론']].map(([slug,title])=>`<a href="#${pad(k)}-${slug}">${title}</a>`).join('')}</div></article>`).join('')}</div>
+ <div class="hb-chapters">${keys.filter(k=>k>=a&&k<=b).map(k=>`<article><small>${pad(k)}단원 · ${esc(BOOK[k].title)}</small><h4><a href="#${pad(k)}-01/field">${esc(BOOK[k].practical.name)} ${ico('arrow-right')}</a></h4><span>${esc(BOOK[k].practical.environment)}</span><div>${[['01/lab','브라우저 실험'],['08/design','설계 문제'],['01/seminar','심화 이론']].map(([slug,title])=>`<a href="#${pad(k)}-${slug}">${title}</a>`).join('')}</div></article>`).join('')}</div>
  <a class="hb-finish" href="#${stages[i][0]}"><b>${stages[i][3]}</b><span>${stages[i][4]}</span>${ico('arrow-right')}</a>
  </section>`).join('')}
  <div class="hb-banner ds-practice"><div><h2>시스템 통합 실습</h2><p>앞에서 만든 펌웨어와 리눅스, 제어기와 AI를 함께 실행한 기록을 살펴보고 로봇 팔의 경로를 설계합니다.</p></div>${handLink('integration','통합 실습 열기')}</div>
  <h2>개발 환경별 실습서</h2><div class="hb-links">${['mcu-lab','linux-lab','capstone','policy-lab','advanced'].map(k=>handLink(k,sections[k][1])).join('')}</div>
- <h2 class="ds-applied">응용 실습</h2><p>동작을 비교하는 두 가지 모형입니다. 아래 실습은 각각 독립적으로 실행할 수 있습니다.</p><div class="hb-links">${handLink('18-01/field','회전대 추종 실험')}${handLink('18-08/design','두 바퀴 카트 설계')}${handLink('18-08/pipeline','C 프레임과 카트 제어')}</div>`
+ <h2 class="ds-applied">응용 실습</h2><p>동작을 비교하는 두 가지 모형입니다. 아래 실습은 각각 독립적으로 실행할 수 있습니다.</p><div class="hb-links">${handLink('18-01/optional','회전대 추종 실험')}${handLink('18-08/design','두 바퀴 카트 설계')}${handLink('18-08/pipeline','C 프레임과 카트 제어')}</div>`
 }
 const supplyRows=[
  ['PC와 웹 브라우저','1대','이론·퀴즈와 Python 실험. 첫 실행은 인터넷 연결 필요','web'],
  ['Ubuntu 24.04 또는 WSL2','1환경','커널 소스와 빌드 산출물은 리눅스 홈에 보관','vm'],
- ['QEMU와 Arm 도구 모음','1세트','Cortex-M3와 ARM64 게스트, C 컴파일러, DT 도구','vm'],
- ['Zephyr 4.2.0과 Linux 6.12 소스','각 1벌','보드 설정과 커널을 빌드할 별도 작업 폴더','vm'],
+ ['QEMU ARM64와 크로스 컴파일러','1세트','상위 컴퓨터의 부팅과 커널 빌드, 장치 트리 도구','vm'],
+ ['Zephyr 4.2.0과 Linux 6.12 소스','각 1벌','보드 설정과 PREEMPT_RT 커널을 빌드할 전용 폴더','vm'],
  ['NUCLEO-F103RB (MB1136)','1개','ST-LINK/V2-1이 붙은 개발 보드','board'],
  ['USB Mini-B 데이터 케이블','1개','PC 쪽 포트와 맞는 데이터 전송 케이블','board'],
- ['OpenOCD와 pySerial','각 1개','펌웨어 기록과 가상 직렬 포트 시험','board'],
+ ['OpenOCD와 pySerial','각 1개','보드 기록과 ST-LINK 가상 직렬 포트 연결','board'],
  ['ROS 2 Jazzy와 rosbag2','1환경','호스트에서 토픽 연동과 MCAP 기록·재생','ros'],
  ['Python 3.10 이상','1환경','4~6단계 가상 로봇과 학습 예제는 표준 라이브러리 사용','python'],
- ['C 컴파일러 · Arm GNU Toolchain','각 1개','Cortex-M3 베어메탈 펌웨어와 제어 코드 실습','vm']
+ ['C 컴파일러 · Arm GNU Toolchain','각 1개','Cortex-M3 베어메탈 펌웨어와 제어 코드 실습','vm'],
+ ['TF-A 2.12.0과 U-Boot','각 1벌','BL1, FIP와 ARM64 virt용 BL33 준비','vm'],
+ ['QEMU LM3S6965EVB','1대','보드가 없을 때만 사용하는 가상 MCU','alt']
 ];
 function supplyList(){
- const track=state.materialTrack||'vm',needs=['web',...(track==='web'?[]:['python']),...(track==='board'?['vm']:[]),track,...(state.withRos?['ros']:[])];
+ const track=state.materialTrack||'board',needs=['web',...(track==='web'?[]:['python']),...(track==='board'?['vm']:track==='vm'?['alt']:[]),track,...(state.withRos?['ros']:[])];
  const rows=supplyRows.map((r,i)=>[...r,i]).filter(r=>needs.includes(r[3]));
- return `<div class="hb-bom"><div class="hb-switch">${[['web','브라우저'],['python','PC · Python'],['vm','PC · QEMU'],['board','실물 MCU']].map(([k,n])=>`<button data-track="${k}" aria-pressed="${track===k}">${n}</button>`).join('')}</div>
+ return `<div class="hb-bom"><div class="hb-switch">${[['board','본 과정 · 실물 MCU + 가상 AP'],['vm','보드 없이 · 가상 MCU + AP'],['python','PC 모형'],['web','브라우저']].map(([k,n])=>`<button data-track="${k}" aria-pressed="${track===k}">${n}</button>`).join('')}</div>
  <div class="hb-options">${track!=='web'?`<label><input type="checkbox" id="with-ros" ${state.withRos?'checked':''}> ROS 2 연동 포함</label>`:'<b>추가 장비 없이 시작</b>'}<span id="supply-count" aria-live="polite">${rows.filter(r=>state.supplies[r[4]]).length} / ${rows.length} 준비</span></div>
  ${rows.map(([name,qty,note,_,i])=>`<label class="hb-supply"><input type="checkbox" data-supply="${i}" ${state.supplies[i]?'checked':''}><span><b>${name}</b><small>${note}</small></span><strong>${qty}</strong></label>`).join('')}
  <div class="hb-options"><span>체크한 항목은 이 브라우저에 저장됩니다.</span><button data-do="supplyFile">${ico('download')}목록 저장 (CSV)</button></div></div>`
@@ -83,6 +96,8 @@ function workbook(name){
  <div class="hb-links">${stage>=0||name==='practice'||name==='materials'?starterButton():''} ${zipButton()} ${stage>=0?`<button class="ds-jump" data-jump-workshop>구현 과제 ${ico('arrow-right')}</button>`:name==='integration'?`<button class="ds-jump" data-open-trajectory>내 경로 설계 ${ico('arrow-right')}</button>`:''} ${name==='materials'?handLink('practice','실습편 열기'):handLink('materials','실습 준비물')}</div></div></div>
  <div class="co-wrap hand-body ${page?'hand-narrow':''}">
  ${name==='practice'?practiceIndex():''}
+ ${['materials','plan'].includes(name)?platformMap():''}
+ ${['plan','virtual','materials'].includes(name)?`<div class="hb-links hb-rel">${handLink('practice','본 실습 목차')}${handLink(name==='plan'?'firmware':'plan',name==='plan'?'1단계부터 시작':'전체 실습 설계표')}${name==='virtual'?'':handLink('virtual','보드가 없을 때')}</div>`:''}
  ${stage>=0?stagePrelude(stage):''}
  ${parent?`<div class="hb-links hb-rel">${handLink(parent[0],'설계 과정 · '+parent[1])}</div>`:''}
  ${Object.hasOwn(benches,name)?renderBench(name):''}

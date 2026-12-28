@@ -1,4 +1,4 @@
-"""QEMU adapter. One ARM64 server, two independent Cortex-M3 axis controllers."""
+"""One ARM64 AP and one dual-axis Zephyr MCU share a request/response path."""
 from pathlib import Path
 import time
 from .control import PERIOD, TRAVEL
@@ -7,11 +7,11 @@ from run import Bench, ROOT, check
 
 
 class Boards(Bench):
-    axes = ("MCU1", "MCU2")
-
-    def __init__(self, log, elf, edge, model):
+    def __init__(self, log, elf, edge, model, wire=None, chain=False):
         super().__init__(None, log)
         self.elf = Path(elf).resolve()
+        self.wire = wire
+        self.chain = chain
         self.edge = edge
         self.local = predictor(expand(model)) if edge else None
         self.frame = 0
@@ -20,25 +20,19 @@ class Boards(Bench):
         self.late = 0
 
     def boot(self):
-        check(self.elf.is_file(), "Build the axis_m3 ELF or pass --elf first")
-        args = ["bash", "linux/run.sh"]
+        disk = ROOT/"arm/out/robot.cpio" if self.edge else None
         if self.edge:
-            disk = ROOT/"arm/out/robot.cpio"
             check(disk.is_file(), "Run bash arm/build.sh first")
-            args = ["env", f"BOOK_RAMDISK={disk}", *args]
-        self.spawn("AP", args)
-        for name in self.axes:
-            self.spawn(name, ["qemu-system-arm", "-M", "lm3s6965evb", "-cpu", "cortex-m3",
-                              "-display", "none", "-monitor", "none", "-serial", "stdio",
-                              "-kernel", str(self.elf)])
-        waiting = {"AP", *self.axes}
+        self.start_linux(disk, self.chain)
+        self.start_mcu(self.wire, self.elf)
+        waiting = {"AP", "MCU"}
         deadline = time.monotonic() + 60
         while waiting:
             who, line = self.receive(deadline-time.monotonic())
             if who == "AP" and line.startswith("READY AP"):
                 check(line == f"READY AP {TRAVEL}", "Use the original ±800 mrad DTB")
                 waiting.discard(who)
-            elif who in self.axes and line == "READY MCU":
+            elif who == "MCU" and line == "READY MCU":
                 waiting.discard(who)
             check(time.monotonic() < deadline, "Check boot and console paths")
 
@@ -60,8 +54,8 @@ class Boards(Bench):
         return cmd
 
     def exchange(self, cmd):
-        # The multiplexing table belongs to the host. Each servo sees increasing,
-        # but not necessarily consecutive, sequence numbers on its own UART.
+        # Serialize the two commands. There is only one outstanding request,
+        # and globally increasing sequence numbers identify the two replies.
         self.frame += 1
         if self.deadline is not None:
             slack = self.deadline-time.monotonic()
@@ -69,26 +63,20 @@ class Boards(Bench):
                 self.late += 1
             time.sleep(max(0, slack))
         self.deadline = time.monotonic() + PERIOD / 1000.
-        pending = {}
-        for name, value in zip(self.axes, cmd):
-            self.issue(value)
-            pending[self.seq] = (name, value)
-        positions = {}
-        while pending:
+        pos = []
+        for axis, target in zip(("C", "D"), cmd, strict=True):
+            self.issue(target)
             src, line = self.receive()
-            f = line.split()
-            check(len(f) >= 2 and f[-1] != "HOLD", f"Unexpected event: {line}")
-            if src == "AP" and f[0] == "C":
-                name, target = pending[int(f[1])]
-                check(int(f[2]) == target, "Linux changed the command")
-                self.send(name, line)
-            elif src in self.axes and f[0] == "S":
-                check(pending[int(f[1])][0] == src, "Wrong UART")
-                self.send("AP", line)
-            elif src == "AP" and f[:2] == ["R", "S"]:
-                name, target = pending.pop(int(f[2]))
-                check(f[-1] == "OK" and int(f[3]) == target, f"Invalid state: {line}")
-                positions[name] = int(f[4])
-            else:
-                raise RuntimeError(f"Unexpected UART frame from {src}: {line}")
-        return tuple(positions[k] for k in self.axes)
+            check(src == "AP" and line == f"C {self.seq} {target}", f"Expected limited target, got {line}")
+            wire = axis + line[1:]
+            self.record("TX", wire)
+            self.send("MCU", wire)
+            src, answer = self.receive()
+            f = answer.split()
+            check(src == "MCU" and len(f) == 6 and f[:3] == ["S", str(self.seq), str(target)]
+                  and f[-1] == "OK", f"Expected axis {axis}, got {answer}")
+            self.send("AP", answer)
+            src, returned = self.receive()
+            check(src == "AP" and returned == "R "+answer, f"Unexpected AP reply {returned}")
+            pos.append(int(f[3]))
+        return tuple(pos)

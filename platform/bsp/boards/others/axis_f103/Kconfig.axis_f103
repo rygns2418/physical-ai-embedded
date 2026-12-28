@@ -1,0 +1,2 @@
+config BOARD_AXIS_F103
+    select SOC_STM32F103XB

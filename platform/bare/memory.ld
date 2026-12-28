@@ -1,16 +1,7 @@
+/* The main hardware target is a NUCLEO-F103RB (STM32F103RB, boot from flash).
+ * A separate virtual build supplies the LM3S memory definitions instead. */
 MEMORY {
-  CODE (rx) : ORIGIN = 0x00000000, LENGTH = 256K
-  RAM (rwx) : ORIGIN = 0x20000000, LENGTH = 64K
+  CODE (rx) : ORIGIN = 0x08000000, LENGTH = 128K
+  RAM (rwx) : ORIGIN = 0x20000000, LENGTH = 20K
 }
-stack_top = ORIGIN(RAM) + LENGTH(RAM);
-SECTIONS {
-  .vectors : { KEEP(*(.vectors)) } > CODE
-  .text : { *(.text*) *(.rodata*) } > CODE
-  .data : {
-    . = ALIGN(4); data_start = .; *(.data*) . = ALIGN(4); data_end = .;
-  } > RAM AT>CODE
-  data_rom = LOADADDR(.data);
-  .bss (NOLOAD) : {
-    . = ALIGN(4); bss_start = .; *(.bss*) *(COMMON) . = ALIGN(4); bss_end = .;
-  } > RAM
-}
+INCLUDE sections.ld

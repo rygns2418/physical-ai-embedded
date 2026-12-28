@@ -1,6 +1,6 @@
 #include "control.h"
 
-#include <stdio.h>
+
 
 static bool digit(char c)
 {
@@ -134,18 +134,48 @@ struct reply joint_command(struct joint *j, struct command c)
     return snapshot(j, applied == c.target ? REPLY_OK : REPLY_LIMIT);
 }
 
+/* Also runs before there is a C library or RTOS on the target. */
+static char *decimal(char *p, uint64_t n)
+{
+    char tmp[20];
+    unsigned len = 0;
+    do {
+        tmp[len++] = (char)('0' + n % 10);
+        n /= 10;
+    } while (n);
+    while (len) *p++ = tmp[--len];
+    return p;
+}
+
+static char *integer(char *p, int value)
+{
+    if (value < 0) *p++ = '-';
+    return decimal(p, value < 0 ? 0u - (unsigned)value : (unsigned)value);
+}
+
 size_t reply_text(const struct reply *r, char *out)
 {
-    int n;
-    if (r->kind == REPLY_FORMAT || r->kind == REPLY_STALE) {
-        n = snprintf(out, JOINT_OUTPUT_CAP, "E %u %s\n", (unsigned)r->seq,
-                     r->kind == REPLY_FORMAT ? "FORMAT" : "STALE");
-    } else {
-        const char *mode = r->kind == REPLY_HOLD ? "HOLD" :
-                           r->kind == REPLY_LIMIT ? "LIMIT" : "OK";
-        n = snprintf(out, JOINT_OUTPUT_CAP, "S %u %d %d %llu %s\n",
-                     (unsigned)r->seq, r->applied, r->pos,
-                     (unsigned long long)r->tick, mode);
+    _Static_assert(JOINT_OUTPUT_CAP >= 66, "room for sequence, signed fields and uint64 tick");
+    bool error = r->kind == REPLY_FORMAT || r->kind == REPLY_STALE;
+    const char *mode = r->kind == REPLY_FORMAT ? "FORMAT" :
+                       r->kind == REPLY_STALE ? "STALE" :
+                       r->kind == REPLY_HOLD ? "HOLD" :
+                       r->kind == REPLY_LIMIT ? "LIMIT" : "OK";
+    char *p = out;
+    *p++ = error ? 'E' : 'S';
+    *p++ = ' ';
+    p = decimal(p, r->seq);
+    if (!error) {
+        *p++ = ' ';
+        p = integer(p, r->applied);
+        *p++ = ' ';
+        p = integer(p, r->pos);
+        *p++ = ' ';
+        p = decimal(p, r->tick);
     }
-    return n > 0 && n < JOINT_OUTPUT_CAP ? (size_t)n : 0u;
+    *p++ = ' ';
+    while (*mode) *p++ = *mode++;
+    *p++ = '\n';
+    *p = 0;
+    return (size_t)(p - out);
 }

@@ -30,6 +30,10 @@ def firmware():
 
 
 def zephyr():
+    run(sys.executable, "mcu/tests/image.py","zephyr")
+
+
+def virtual():
     path = "mcu/build-axis/zephyr/"
     need(path+"zephyr.elf")
     cfg = (ROOT/path/".config").read_text(encoding="utf8")
@@ -40,7 +44,8 @@ def zephyr():
 
 
 def linux():
-    dtb = "linux/out/book.dtb"
+    import os
+    dtb = str(Path(os.environ.get('OUT', 'linux/out'))/'book.dtb')
     need(dtb)
     for prop, kind, expected in [("compatible", "s", "book,axis-limit-v1"),
                                  ("status", "s", "okay"), ("book,limit-mrad", "u", "800")]:
@@ -48,6 +53,7 @@ def linux():
                                 cwd=ROOT, text=True).strip()
         equal(value, expected, prop)
     run(sys.executable, "linux/smoke.py")
+    run(sys.executable, "linux/chain_test.py")
 
 
 def feedback():
@@ -105,6 +111,10 @@ def edge_ai():
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["2", "--virtual"]:
+        virtual()
+        print("2단계 · 가상 MCU 동작 확인")
+        raise SystemExit(0)
     actions = [firmware, zephyr, linux, feedback, motion, edge_ai]
     if len(sys.argv) != 2 or sys.argv[1] not in "1 2 3 4 5 6 pc".split():
         raise SystemExit("python3 check.py 1~6 중 하나를 지정하세요. pc는 4~6단계를 순서대로 실행합니다.")

@@ -1,5 +1,29 @@
 # 04 · 주변장치 제어
 
+**주변장치에서 얻는 실제 입력**
+
+메모리에 넣어 둔 예시 값을 센서와 통신 포트에서 받은 값으로 바꾼다. 타이머가 측정한 시각도 함께 넘겨야 나중에 각도 변화로 속도를 구할 수 있다.
+
+## 본 실습 · USART2와 SysTick을 이용한 위치 제어
+
+같은 NUCLEO · 베어메탈
+
+앞에서 준비한 03단원의 리셋 코드와 PA2·PA3
+
+같은 빌드의 uart.elf를 기록한다. SysTick은 1 ms마다 계수기를 갱신하고 주 반복문이 경과 시간을 위치 계산에 적용한다. PC가 보낸 문자열은 input_byte가 조립한다. 직렬 모니터를 닫고 아래 포트를 실제 ST-LINK 가상 포트에 맞춘 뒤 안내에 따라 리셋한다.
+
+[상세 실습서](../../platform/design/zephyr.md) · [준비물](../../platform/MATERIALS.md) · [가상 MCU 대체 경로](../../platform/virtual.md)
+
+다음 명령은 같은 platform 폴더에서 실행한다.
+
+```bash
+ls -l /dev/serial/by-id/
+export PORT=/dev/ttyACM0
+python3 mcu/tests/probe.py --serial "$PORT"
+```
+
+상한을 넘는 목표에는 LIMIT, 오래된 순번에는 STALE이 돌아온다. 같은 입력과 예상 응답을 다음 단원에서 그대로 사용한다.
+
 컴퓨터 안의 숫자와 기기 밖의 전압이나 펄스를 이어 주는 하드웨어를 주변장치라고 한다. 입력을 읽고 보정하는 법, 통신선에서 데이터를 주고받는 법과 타이머로 출력 파형을 만드는 법을 신호의 시간축에서 익힌다.
 
 [심화 이론과 응용 실험](./review.md)
@@ -39,6 +63,12 @@ python lesson_04-01.py
 
 stable과 candidate의 비교를 지우면 누르고 있는 동안 같은 사건이 반복된다. 확정 상태와 새 상태가 다른 순간에만 알린다.
 
+**연계 수업**　[05-08 알림 횟수와 데이터 보존](../05/README.md)
+
+버튼 한 번을 눌러 여러 번 생긴 에지는 걸러 내야 한다. 반면 엔코더가 만든 여러 펄스는 회전량을 뜻한다. 알림을 하나로 합쳐도 되는 입력과 그때 사라지는 정보를 구분해 보자.
+
+[연계 실습 · 개수를 보존하고 데이터는 잃는 사례](../05/lesson_05-08.py)
+
 ### 2. 타이머와 PWM
 
 입력 클럭에서 카운터 주기와 PWM 듀티를 계산하고 주파수와 해상도의 관계를 설명한다.
@@ -63,6 +93,12 @@ psc를 35로 줄이면 세 출력의 주파수는 두 배가 된다. 비교값�
 
 카운터의 마지막 값을 주기 틱 수로 쓰면 ARR 9에서 9틱으로 계산한다. 0도 한 틱을 차지하므로 1을 더한다.
 
+**연계 수업**　[12-03 모터의 동적 모델](../12/README.md)
+
+PWM 듀티를 30%에서 60%로 올려도 모터 속도가 즉시 두 배가 되지는 않는다. 타이머가 출력을 바꾼 시점부터 속도가 새로운 평형값에 가까워지는 과정을 그려 보자.
+
+[연계 실습 · 속도 증가와 평형값 비교](../12/lesson_12-03.py)
+
 ### 3. UART 프레이밍
 
 비동기 직렬 통신의 한 프레임을 비트 단위로 복원하고 전송 시간과 유효 처리량을 계산한다.
@@ -86,6 +122,12 @@ python lesson_04-03.py
 속도를 921600으로 바꾸면 16바이트 전송 시간은 약 0.174ms다. 드라이버 대기 시간은 포함하지 않는다.
 
 데이터 비트를 문자열 그대로 이진수로 읽으면 0x69가 된다. 시간 순서의 첫 데이터 비트에 가중치 1을 적용한다.
+
+**연계 수업**　[11-01 UART와 프레이밍](../11/README.md)
+
+UART에서 시작 비트와 정지 비트는 바이트의 경계를 알려 준다. 한 명령에 여러 바이트가 필요하다면 어느 지점에서 수신 코드가 명령 하나를 완성했다고 판단해야 할까?
+
+[연계 실습 · 분할 수신과 연속 수신 한 번에 처리하기](../11/lesson_11-01.py)
 
 ### 4. SPI 전송 시점
 
@@ -113,6 +155,12 @@ python lesson_04-04.py
 
 유휴 수준만으로 표본 에지를 판단하면 모드 1과 3을 잘못 읽는다. 유휴 상태에서 첫 전환을 찾고 위상을 적용한다.
 
+**연계 수업**　[11-02 SPI 트랜잭션](../11/README.md)
+
+클록의 어느 에지에서 데이터를 읽는지 정해도 첫 바이트가 센서 값이라는 보장은 없다. 명령을 보내는 구간과 응답을 읽는 구간을 나눠 실제 측정값이 시작되는 바이트를 찾자.
+
+[연계 실습 · 응답의 첫 바이트를 버리고 부호 복원](../11/lesson_11-02.py)
+
 ### 5. I²C 주소와 응답
 
 7비트 주소를 선로 바이트와 구별하고 레지스터 읽기의 ACK와 NACK를 해석한다.
@@ -138,6 +186,12 @@ payload에 0x56을 추가하면 0x34 뒤의 응답은 ACK로 바뀌고 마지막
 
 주소에 0xD0을 입력하면 7비트 범위 검사가 실패한다. 방향 비트를 이미 포함한 값인지 확인하고 주소 0x68을 입력한다.
 
+**연계 수업**　[08-01 노드 경로와 속성](../08/README.md)
+
+I²C 장치 두 개의 주소가 같아도 서로 다른 버스에 달 수 있다. 커널이 원하는 센서를 구분하도록 각 버스 노드 아래의 장치 경로와 주소를 함께 적어 보자.
+
+[연계 실습 · 후보 노드와 드라이버 호환성 구분](../08/lesson_08-01.py)
+
 ### 6. ADC와 DMA 이중 버퍼
 
 표본을 묶어 처리할 때 인터럽트 빈도와 데이터 지연, 덮어쓰기 기한을 함께 계산한다.
@@ -161,6 +215,12 @@ python lesson_04-06.py
 가장 오래된 표본의 허용 나이를 8ms로 추가하면 32개 구간만 두 조건을 만족한다.
 
 두 구간 전체의 길이를 쓰면 처리 기한을 두 배로 잡게 된다. 구간당 32개라면 실제 여유는 4,000−3,500 = 500µs인데 잘못 계산한 여유는 8,000−3,500 = 4,500µs다. CPU가 첫 구간을 넘겨받은 시점부터 다음 한 구간을 채우는 시간만 센다.
+
+**연계 수업**　[09-07 DMA 버퍼의 소유권과 동기화](../09/README.md)
+
+ADC가 한쪽 버퍼를 채우는 동안 CPU는 다른 쪽을 읽는다. 영상 한 장을 처리하는 도중 카메라가 같은 버퍼를 다시 받는다면 어떤 문제가 생길지 소유권 기록에서 찾아보자.
+
+[연계 실습 · 프레임 버퍼의 잘못된 재사용 검출](../09/lesson_09-07.py)
 
 ### 7. 두 기준점으로 센서 보정하기
 
@@ -188,6 +248,12 @@ same code
 
 곱하기 전에 기울기를 정수 나눗셈으로 계산하면 5÷6이 0으로 잘려 모든 출력이 500이 된다. 먼저 충분히 넓은 형식으로 곱하고 마지막에 나눈다.
 
+**연계 수업**　[18-02 센서 모델과 관측값 보정](../18/README.md)
+
+센서의 영점 오차를 보정하지 않으면 가만히 있는 장치도 한쪽으로 치우쳐 보인다. 카메라의 기준점이 몇 픽셀 어긋나는 경우와 관측 자체가 누락되는 경우를 비교해 보자.
+
+[연계 실습 · 관측 누락과 주점 편향 분리하기](../18/lesson_18-02.py)
+
 ### 8. I²C 풀업과 신호 상승 시간
 
 가상 I²C 버스에서 풀업 저항과 선로 용량이 상승 시간과 낮은 수준의 전류에 미치는 영향을 함께 계산한다.
@@ -211,6 +277,12 @@ python lesson_04-08.py
 후보에 1,100Ω을 추가한다. 300pF에서는 새 후보도 통과하지만 400pF에서는 어떤 저항도 두 경계를 동시에 만족하지 못한다.
 
 저항과 pF 단위 용량을 곱하면 시간 단위가 ps다. 1,000으로 나눠 ns로 변환한다. 반올림은 표시할 때만 적용하고 판정에는 계산한 원래 값을 쓴다.
+
+**연계 수업**　[11-02 SPI 트랜잭션](../11/README.md)
+
+센서가 요구하는 전송 주기를 맞출 수 없을 때 버스 선택부터 다시 볼 수 있다. I²C의 신호 상승 시간과 SPI에서 명령·응답을 주고받는 클록 수가 전송 시간을 각각 어떻게 제한할까?
+
+[연계 실습 · 응답의 첫 바이트를 버리고 부호 복원](../11/lesson_11-02.py)
 
 ## 설계 과제 · 유량계의 타이머 캡처 복원
 
@@ -248,9 +320,9 @@ solve에 8비트 타이머의 순환 계산을 구현한다. 반환 형식은 �
 
 캡처 값을 250과 14, 회전당 펄스를 30으로 고정하고 상한을 19, 20, 255, 256 µs로 바꾼다. 복원 간격은 20 µs이며 가운데 두 경우에만 100,000 rpm이 나오는지 확인하고 나머지 두 건의 거부 사유를 기록한다.
 
-### 확장 실습에서 확보할 자료
+### 실습에서 확보할 자료
 
-Zephyr 4.2.0과 NUCLEO-F103RB 보드에서 버튼을 10회 눌렀다 떼며 초기 상태를 제외한 직렬 로그의 누름·해제 횟수와 LED 변화를 입력 안정화 증거로 남긴다.
+NUCLEO의 USART2에서 C 명령 한 쌍을 보낼 때 바이트 수와 예상 선로 시간을 계산하고 PC에서 관찰한 왕복 시간과 비교한다. 직렬 수신과 디지털 입력에서 각각 무엇을 한 사건으로 볼지 정한다.
 
 ### 설계 검토 질문
 
@@ -258,143 +330,55 @@ Zephyr 4.2.0과 NUCLEO-F103RB 보드에서 버튼을 10회 눌렀다 떼며 초�
 
 [실험 기록 양식](./portfolio.md)
 
-## 확장 실습 · NUCLEO에서 버튼으로 LED 제어하기
+## 선택 실습 · USART2 속도와 두 축의 전송 예산
 
-Ubuntu 24.04 LTS x86-64 · Python 3.12 · Zephyr v4.2.0 · SDK 0.17.2 · NUCLEO-F103RB와 ST-LINK USB 데이터 케이블
+04단원의 프로토콜 · Python 3 · 추가 부품 없음
 
-보드의 파란 사용자 버튼 B1과 사용자 LED LD2를 이용해 입력 반전, 접점 안정화와 출력 동작을 관찰한다. 보드가 없을 때에도 빌드와 최종 장치 트리 확인을 할 수 있다.
+보드의 분주값과 직렬 프레임의 길이가 상위 제어기와 주고받을 수 있는 양을 어떻게 정하는지 계산한다.
 
-### 1. Zephyr 4.2 작업 공간 준비
+### 1. 분주값 결정
 
-4단원과 5단원이 공유하는 최초 1회 절차다. 새 Ubuntu 터미널에서 실행한다. 이미 같은 버전의 전용 작업 공간과 SDK를 만들었다면 다음 단계로 간다. 저장소와 모듈, Arm 도구를 내려받으므로 인터넷 연결과 충분한 디스크 공간이 필요하다.
-
-```
-sudo apt update
-sudo apt install git cmake ninja-build gperf ccache dfu-util device-tree-compiler wget python3-dev python3-venv python3-tk xz-utils file make gcc gcc-multilib g++-multilib libsdl2-dev libmagic1 libusb-1.0-0 openocd
-cd "$HOME"
-python3 -m venv "$HOME/pai-west42"
-. "$HOME/pai-west42/bin/activate"
-python -m pip install west
-west init --mr v4.2.0 "$HOME/pai-z42"
-cd "$HOME/pai-z42"
-west update
-west zephyr-export
-west packages pip --install
-cd zephyr
-cat SDK_VERSION
-west sdk install --toolchains arm-zephyr-eabi
-```
-
-### 2. 애플리케이션 설정
-
-전용 작업 공간 안에 gpio04 폴더를 만들고 CMakeLists.txt와 prj.conf를 준비한다. 이후 단계는 같은 셸과 폴더에서 실행한다.
-
-완성 파일 [gpio04/CMakeLists.txt](./gpio04/CMakeLists.txt)
-
-완성 파일 [gpio04/prj.conf](./gpio04/prj.conf)
+초기 HSI 8 MHz에서 115200에 가장 가까운 분주 정수를 찾는다.
 
 ```
-. "$HOME/pai-west42/bin/activate"
-cd "$HOME/pai-z42"
-mkdir -p gpio04/src
-cd gpio04
-cat > CMakeLists.txt <<'CMAKE'
-cmake_minimum_required(VERSION 3.20.0)
-find_package(Zephyr REQUIRED)
-project(gpio04)
-target_sources(app PRIVATE src/main.c)
-CMAKE
-cat > prj.conf <<'CONF'
-CONFIG_PRINTK=y
-CONFIG_GPIO=y
-CONFIG_SERIAL=y
-CONFIG_CONSOLE=y
-CONFIG_UART_CONSOLE=y
-CONF
+python3 - <<'PY'
+for clock in (8000000, 32000000):
+    d = round(clock / 115200)
+    baud = clock / d
+    print(clock, d, round(baud,2), round((baud/115200-1)*100,3))
+PY
 ```
 
-### 3. 버튼 샘플링 코드 작성
+### 2. 명령 길이와 소요 시간
 
-보드의 led0과 sw0 별칭을 사용한다. gpio_pin_get_dt가 활성 극성을 반영한다. 5ms 간격으로 네 번 같은 상태가 나오면 확정한다.
-
-완성 파일 [gpio04/src/main.c](./gpio04/src/main.c)
+8N1에서 바이트당 열 비트다. 최대 길이의 정상 명령과 응답을 축당 한 번씩 순서대로 보낸다.
 
 ```
-cat > src/main.c <<'C'
-#include <zephyr/kernel.h>
-#include <zephyr/drivers/gpio.h>
-#include <zephyr/sys/printk.h>
-
-static const struct gpio_dt_spec led = GPIO_DT_SPEC_GET(DT_ALIAS(led0), gpios);
-static const struct gpio_dt_spec key = GPIO_DT_SPEC_GET(DT_ALIAS(sw0), gpios);
-
-int main(void)
-{
-    if (!gpio_is_ready_dt(&led) || !gpio_is_ready_dt(&key)) {
-        printk("GPIO unavailable\n");
-        return 1;
-    }
-    if (gpio_pin_configure_dt(&led, GPIO_OUTPUT_INACTIVE) ||
-        gpio_pin_configure_dt(&key, GPIO_INPUT)) {
-        printk("GPIO configuration failed\n");
-        return 1;
-    }
-    int previous = -1, stable = -1, count = 0;
-    for (;;) {
-        int value = gpio_pin_get_dt(&key);
-        if (value < 0) { printk("read error %d\n", value); return 1; }
-        if (value != previous) { previous = value; count = 1; }
-        else if (count < 4) { ++count; }
-        if (count == 4 && stable != value) {
-            stable = value;
-            if (gpio_pin_set_dt(&led, stable)) {
-                printk("write error\n");
-                return 1;
-            }
-            printk("button=%d led=%d\n", stable, stable);
-        }
-        k_msleep(5);
-    }
-}
-C
+python3 - <<'PY'
+size = len("C 2147483647 -800\n") + len("S 2147483647 -800 -800 18446744073709551615 OK\n")
+for count in (1,2,4,8):
+    ms = size*count*10/115200*1000
+    print(count, size, round(ms,2), round(40-ms,2))
+PY
 ```
 
-### 4. 빌드와 핀 확인
+### 3. 실제 바이트와 대조
 
-NUCLEO-F103RB 정의에서 LD2는 PA5, B1은 PC13이다. 최종 트리의 별칭과 장치 이름을 확인한다. 이 단계에서는 보드에 기록하지 않는다.
-
-```
-west build -b nucleo_f103rb -d build .
-grep -nE 'led0|sw0|User LD2|user_button' build/zephyr/zephyr.dts
-grep '^CONFIG_GPIO=' build/zephyr/.config
-```
-
-### 5. 선택 · 보드에 기록
-
-이 명령은 연결한 실습 보드의 기존 펌웨어를 대체한다. 기존 프로그램이 필요하면 재설치할 원본을 먼저 확보한다. 외부 장치를 분리한 실습 보드 한 대만 ST-LINK USB에 연결하고 OpenOCD가 접근 가능한 환경에서 실행한다.
+C 함수가 응답을 만드는 곳을 찾아 어느 필드의 자릿수가 달라지는지 확인한다.
 
 ```
-west flash -d build -r openocd
-```
-
-### 6. 선택 · 직렬 로그 관찰
-
-아래 첫 명령으로 ST-LINK 가상 포트를 식별하고 두 번째 줄의 장치명을 실제 경로로 맞춘다. 버튼을 눌렀다 떼고 Ctrl+]로 종료한다.
-
-```
-python -m serial.tools.list_ports -v
-python -m serial.tools.miniterm /dev/ttyACM0 115200
+grep -A32 'size_t reply_text' mcu/src/control.c
 ```
 
 ### 검증 기준
 
-B1을 누르는 동안 LD2가 켜지고 button=1 led=1이 한 번 출력된다. 놓으면 button=0 led=0이 출력된다. 네 표본 사이에는 최소 세 번의 대기 구간이 있다. k_msleep의 실제 간격은 시스템 틱과 스케줄링에 따라 달라진다.
+분주 정수는 69와 278이다. 두 축을 전송하는 이론 시간은 약 11.28 ms다. 여덟 축에서는 약 45.14 ms로 40 ms를 넘는다.
 
 ### 문제 해결
 
-보드 이름과 생성된 별칭을 먼저 확인한다. LED가 동작하지만 글자가 없으면 USB 데이터 케이블, 가상 포트 선택과 115200 8N1을 점검한다. WSL2는 별도 USB 연결 설정이 필요하므로 USB 접근이 어려우면 네이티브 Ubuntu에서 기록한다.
+직렬 포트의 설정 속도와 PC가 한 줄을 통째로 읽는 간격은 구분한다. 줄바꿈 LF를 포함했는지 확인한다.
 
-[Zephyr의 NUCLEO-F103RB 보드 설명](https://docs.zephyrproject.org/latest/boards/st/nucleo_f103rb/doc/index.html)
+[ST · STM32F1 레퍼런스 매뉴얼](https://www.st.com/resource/en/reference_manual/rm0008-stm32f101xx-stm32f102xx-stm32f103xx-stm32f105xx-and-stm32f107xx-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)
 
 ## 단원 마무리
 
@@ -403,6 +387,14 @@ B1을 누르는 동안 LD2가 켜지고 button=1 led=1이 한 번 출력된다. 
 <details><summary>모범 답안 보기</summary>
 
 같은 입력 범위를 구분하는 단계가 256개에서 4,096개로 늘어난다. 읽는 시각이 그대로라면 펄스를 놓칠 수 있다. 가장 짧은 펄스의 폭을 기준으로 읽는 간격을 줄이거나 신호가 바뀐 순간을 하드웨어에 기록한다.
+
+</details>
+
+같은 20 mrad 차이가 두 기록에서 서로 다른 속도를 뜻하는 경우는 언제일까?
+
+<details><summary>풀이와 설계 이유</summary>
+
+10 ms 동안 변하면 2 rad/s, 40 ms 동안 변하면 0.5 rad/s다. 위치만 남긴 데이터에서는 이 차이를 복원할 수 없다.
 
 </details>
 

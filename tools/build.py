@@ -24,6 +24,17 @@ data+='\nwindow.SEMINAR={};\n'
 data+='\n'.join(read(p) for p in sorted((ROOT/'content').glob('seminar-*.js')))
 data+='\nfor(const [k,chapter] of Object.entries(BOOK))chapter.seminar=SEMINAR[k];\n'
 data+='\n'+read('content/continuity.js')+'\n'
+data+='\n'+read('content/practicum.js')+'\n'
+links={}
+expected={f"{p:02}-{j:02}" for p in range(1,19) for j in range(1,9)}
+for line in read('content/links.txt').splitlines():
+    current,dest,why=line.split(' ',2)
+    assert current in expected and current not in links and dest in expected and current[:2]!=dest[:2]
+    assert len(why)>35
+    links[current]=[dest,why]
+assert set(links)==expected
+data+='\nconst connections='+js(links)+';\n'
+data+='for(const [id,link] of Object.entries(connections)){const [n,i]=id.split("-").map(Number);BOOK[n].lessons[i-1].connection=link;}\n'
 pack=runpy.run_path(str(ROOT/'tools/platform_book.py'))['bundle']()
 data+='\nconst PLATFORM='+js(pack)+';\n'
 design=runpy.run_path(str(ROOT/'content/design.py'))['DESIGN']
