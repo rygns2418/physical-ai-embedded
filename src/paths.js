@@ -30,7 +30,7 @@ function catalogPage(name){
  };
  const chapterList=n=>{
   const lessons=BOOK[n].lessons,count=lessons.filter((_,j)=>state.done[slug(n,j+1)]).length;
-  return `<details class="path-unit" ${n===t.number?'open':''}><summary><span>${pad(n)}</span><b>${esc(BOOK[n].title)}</b><small>${count}/${lessons.length}</small>${ico('chevron-down')}</summary>
+  return `<details class="path-unit" ${n===t.number?'open':''}><summary><span>${pad(n)}</span> <b>${esc(BOOK[n].title)} <span class="path-focus">${esc(BOOK[n].connection[0])}</span></b><small>${count}/${lessons.length}</small>${ico('chevron-down')}</summary>
     <div>${lessons.map((_,j)=>row(n,j+1)).join('')}</div></details>`
  };
  const outline=pathways.map(([a,b,label],i)=>`<section class="path-group">

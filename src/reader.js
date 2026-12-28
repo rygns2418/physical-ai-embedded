@@ -8,9 +8,11 @@ const all=keys.flatMap(p=>BOOK[p].lessons.map((l,i)=>({p,i:i+1,l,id:slug(p,i+1),
 const total=all.length;
 const expand=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const tregex=new RegExp('(?<![A-Za-z0-9_])('+Object.keys(terms).sort((a,b)=>b.length-a.length).map(expand).join('|')+')(?![A-Za-z0-9_]|[.][A-Za-z0-9_])','g');
+// Keep quantities together in flowing text without modifying commands or identifiers.
+const keepMeasureTogether=text=>text.replace(/(?<![A-Za-z0-9_.])(\d+(?:[.,]\d+)*) *(mrad|rad|(?:[kMGT]i?)?B|[kMGT]?Hz|[mnµμu]?s|[cmnµμu]?m|[mkµμu]?[VAW]|kg|N|px|°C|[kM]?bit)(?![a-zA-Z0-9_]|[.][A-Za-z0-9_])/g,'$1\u00a0$2');
 function rich(s,seen=new Set()){
- return s.split('`').map((x,i)=>i%2?'<code>'+esc(x)+'</code>':esc(x).replace(tregex,t=>{
-  if(seen.has(t))return t; seen.add(t);return `<button class="term" data-term="${t}">${t}</button>`
+ return s.split('`').map((x,i)=>i%2?'<code>'+esc(x)+'</code>':esc(keepMeasureTogether(x)).replace(tregex,(t,match,offset,source)=>{
+  if(seen.has(t)||(/^[가-힣]/.test(t)&&/[가-힣]/.test(source[offset-1]||'')))return t; seen.add(t);return `<button class="term" data-term="${t}">${t}</button>`
  })).join('').replaceAll('\n','<br>');
 }
 const STORE='physical-ai.reader.v1',modes=['theory','lab','quiz','seminar'];
@@ -173,7 +175,6 @@ function implementation(i){
  ${task.checked!==part?`<p class="fine">이번에는 오버레이를 작성하고 두 DTB를 만듭니다. 이 단계의 <code>check.py ${i+1}</code> 검사는 ${pad(task.checked)}단원에서 진행합니다.</p>`:''}
  </section>`
 }
-const keepMeasureTogether=text=>text.replace(/(\d) (mrad|ms|mm|rad)/g,'$1\u00a0$2');
 function field(){
  const p=chapter.practical,[key,title]=routeFor(part),i=stageIndex(key),explained=new Set();
  return `<section class="heading field-hero" id="field">
@@ -181,7 +182,7 @@ function field(){
  <h1>${esc(p.name)}</h1><p class="project-goal">${esc(p.summary)}</p><p class="lab-env">${ico('cpu')} ${esc(p.environment)}</p>
  </section>
  <section class="panel stack lab course-practice">
- <h2>이번에 할 일</h2><p>${rich(keepMeasureTogether(p.plan),explained)}</p>
+ <h2>이번에 할 일</h2><p>${rich(p.plan,explained)}</p>
  <div class="thread-note"><h3>시작하기 전에</h3><p class="paragraph">${rich(p.previous,explained)}</p>
  <a class="lab-guide" href="#${key}">${ico('book-open')}${i+1}단계 작업 안내 · ${esc(title)}</a></div>
  <details class="archive-info" ${part===1?'open':''}><summary>${part===1?'시작 코드 받기':'프로젝트 파일과 작업 폴더'}</summary>
@@ -191,7 +192,7 @@ function field(){
  ${implementationUnits[i]===part?implementation(i):''}
  <h2>개발 PC에서 실행</h2><p class="fine">단계 안내에 따라 환경을 준비한 뒤 <code>platform</code> 폴더에서 실행하세요.</p>
  ${snippet('터미널',p.commands)}
- ${call('layers','결과 확인과 다음 단계',keepMeasureTogether(p.result),'info')}
+ ${call('layers','결과 확인과 다음 단계',p.result,'info')}
  </section>
  ${studyPanel()}
  ${evidencePanel()}
@@ -330,12 +331,12 @@ function searchBook(query){
   item('portfolio','포트폴리오',c.evidence.artifact,c.evidence,8);
   item('optional','응용 예제 (선택)',FIELD[p].title,FIELD[p]);
   item('seminar','심화',c.seminar.title,[c.seminar.setup,c.seminar.sections,c.seminar.dialog]);
-  item('theory','핵심 원리',c.title,[a.intro,a.core,a.example]);
+  item('theory','핵심 원리',c.title,[...c.connection,a.intro,a.core,a.example]);
   item('quiz','마무리',a.check[0],[...a.check,a.next],8);
   if(deep)item('theory','심화',deep.title,deep,deep.at,' data-deep="1"');
   if(byType&&byType!=='lab')continue;
   c.lessons.forEach((l,j)=>{
-   const lid=slug(p,j+1),text=context+' '+lid+' '+l.title;
+   const lid=slug(p,j+1),text=context+' '+lid+' '+l.title+' '+l.topic;
    const {lab,...theory}=l;
    if(!byType&&matches(text+' '+JSON.stringify(theory))){
     (matches(text)?hits:more).push(result({id:lid,l,title:c.title}));
@@ -355,7 +356,7 @@ function listing(type){
   $('#results').innerHTML=(dict?Object.entries(terms).filter(([k,v])=>matches(k+' '+v)).sort().map(([k,v])=>`<div class="result"><strong>${k}</strong><p>${esc(v)}</p></div>`).join(''):searchBook(query))||'<p>일치하는 항목이 없습니다.</p>'
  };$('#query').oninput=update;$('#query').focus();update()
 }
-const result=o=>`<button class="result" data-go="${o.id}/theory"><small>${o.id} · ${esc(o.title)}</small>${esc(o.l.title)}${state.marks[o.id]?'　'+ico('bookmark-check'):''}</button>`;
+const result=o=>`<button class="result" data-go="${o.id}/theory"><small>${o.id} · ${esc(o.title)} · ${esc(o.l.topic)}</small>${esc(o.l.title)}${state.marks[o.id]?'　'+ico('bookmark-check'):''}</button>`;
 function settings(){
  const saved=all.filter(o=>state.notes[o.id]||state.marks[o.id]);
  pop('학습 기록 및 설정',`<div class="callout info">수업 ${all.filter(o=>state.done[o.id]).length}/${total} 완료 · 퀴즈 ${all.filter(o=>state.quiz[o.id]===o.l.quiz[2]).length}/${total} 정답 · 코드 연습 ${Object.values(state.tasks).filter(Boolean).length}/${total*3} · 설계 프로젝트 ${completedLabs()}/${keys.length} 완료 · 코딩 연습 ${keys.filter(k=>state.passed[k]).length}/${keys.length} 통과</div>

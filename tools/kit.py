@@ -24,11 +24,10 @@ for num,c in data["BOOK"].items():
     for q,ans in seminar["dialog"]:review.extend(["### "+q,"",ans,""])
     review+=["## 참고 강의와 원문",""]+["- ["+title+"]("+url+") · "+use for title,url,use in seminar["sources"]]
     put(base/"review.md","\n".join(review))
-    rows=[f"# {p} · {c['title']}","",c["intro"],"", "[심화 이론과 응용 실험](./review.md)","", "## 핵심 원리","",a["core"],"","### 예시로 이해하기","",a["example"],"", "## 코드 예제", "", "내장 편집기에서 실행하거나 Python 3.12 이상으로 각 파일을 따로 실행한다.",""]
+    rows=[f"# {p} · {c['title']}","",c["connection"][0],"",c["connection"][1],"",c["intro"],"", "[심화 이론과 응용 실험](./review.md)","", "## 핵심 원리","",a["core"],"","### 예시로 이해하기","",a["example"],"", "## 이론 수업과 코드 예제", "", "먼저 본문과 풀이를 읽고 웹 교과서의 개념 실험에서 입력을 바꿔 본다. 코드 예제는 교과서의 내장 편집기에서 실행할 수 있다. 파일로 내려받은 경우에는 Python 3.12 이상으로 실행한다.",""]
     labplan=c['practical']
     stage=next(n for end,n in [(3,'firmware'),(5,'zephyr'),(9,'linux-system'),(12,'feedback'),(15,'motion'),(18,'edge-ai')] if int(num)<=end)
     unit_rows=[
-        "**"+c['connection'][0]+"**","",c['connection'][1],"",
         f"## 프로젝트 실습 {p} · "+labplan['name'],"",labplan['summary'],"",labplan['environment'],"",
         "### 시작하기 전에","",labplan['previous'],"","### 이번에 할 일","",labplan['plan'],"",
         f"[결과 해설 · {data['PLATFORM']['study'][num]['title']}](../../platform/study/{p}.md)","",
@@ -37,7 +36,10 @@ for num,c in data["BOOK"].items():
     for i,l in enumerate(c["lessons"],1):
         lab=l['lab']
         filename=f'lesson_{p}-{i:02}.py'
-        rows.extend([f"### {i}. {l['title']}","",l['goal'],"",f"[{lab['title']}](./{filename})","",lab['task'],"","```sh","python "+filename,"```","","예상 출력","","```text",lab["output"],"```","",lab["change"],"",lab["debug"],""])
+        rows.extend([f"### {i}. {l['title']}","",l['goal'],""])
+        for title,paragraph in l['theory']:
+            rows.extend(["**"+title+"**","",paragraph,""])
+        rows.extend(["**계산과 적용**","",l["example"],"",f"**코드 예제**　[{lab['title']}](./{filename})","",lab['task'],"","```sh","python "+filename,"```","","예상 출력","","```text",lab["output"],"```","",lab["change"],"",lab["debug"],""])
         dest,body=l['connection']
         owner,idx=map(int,dest.split('-'))
         target=data["BOOK"][str(owner)]["lessons"][idx-1]

@@ -126,6 +126,18 @@ for(let p=1;p<=18;p++)for(const page of [practiceHome,workbook(routeFor(p)[0])])
  check(page.includes('href="#'+slug(p,1)+'/field"'),'missing main lab '+p)
 }
 const syllabus=workbook('syllabus');
+check((syllabus.match(/class="path-focus"/g)||[]).length===keys.length,'all chapter summaries visible');
+for(const k of keys)check(syllabus.includes('<span class="path-focus">'+esc(BOOK[k].connection[0])+'</span>'),'missing chapter context '+k);
+check(new Set(all.map(({l})=>l.title)).size===144&&new Set(all.map(({l})=>l.goal)).size===144,'individual titles and goals');
+for(const {l,id} of all){
+ check(l.topic&&l.title!==l.topic&&syllabus.includes(esc(l.title)),'lesson context '+id);
+}
+for(const [query,route] of [['링커 스크립트와 메모리 배치','03-02'],['TF-A와 단계별 초기화','06-02'],['비례 제어','12-04'],['폐루프 극점과 한 샘플 지연','12-07'],['경사하강법','16-07']]){
+ check(searchBook(query).includes('data-go="'+route+'/theory"'),'technical search '+query);
+}
+check(keepMeasureTogether('1ms 25 MHz 0.10 rad/s 5mm 50mrad')==='1\u00a0ms 25\u00a0MHz 0.10\u00a0rad/s 5\u00a0mm 50\u00a0mrad','measure spacing');
+check(keepMeasureTogether('pin1s uart_2M 1s.txt 0x0B I2C')==='pin1s uart_2M 1s.txt 0x0B I2C'&&rich(String.fromCharCode(96)+'20ms'+String.fromCharCode(96))==='<code>20ms</code>','identifiers and code are unchanged');
+check(rich('피드포워드와 워드').includes('data-term="피드포워드"')&&!rich('피드포워드').includes('data-term="워드"')&&rich('비정렬 접근').includes('data-term="비정렬"')&&!rich('탈정렬').includes('data-term='),'glossary only marks complete words');
 check(!rich('probe.py').includes('data-term')&&rich('포팅').includes('data-term="포팅"'),'glossary shortcut outside file names');
 for(const [i,stage] of stages.entries()){
  check(practiceHome.includes(esc(stage[2]))&&syllabus.includes(esc(pathways[i][3])),'stage context '+i);

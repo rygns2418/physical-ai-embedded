@@ -65,7 +65,7 @@ header{position:sticky;top:0;z-index:9;min-height:82px;background:var(--paper);b
 .dots{display:inline-flex;gap:4px}
 .dots span{width:16px;height:4px;border-radius:30px;background:var(--line)}.dots .here{background:var(--ac)}.dots .done{background:var(--good)}
 .heading>p,.section>p,.lab p,.paragraph{line-height:1.83;font-size:16px;color:var(--mid)}
-.heading h1{margin:4px 0 7px}.heading .icon svg.i{width:19px;height:19px}
+.heading h1{margin:4px 0 7px;text-wrap:balance}.section h2,.panel h3,.heading>p,.section>p,.paragraph{text-wrap:pretty}.heading .icon svg.i{width:19px;height:19px}
 .panel,.diagram,.callout{border:1px solid var(--line);background:var(--paper);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
 .panel,.callout{padding:23px 26px}
 .section+.section{border-top:1px solid var(--line);margin-top:22px;padding-top:21px}
