@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#4f46e5">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; font-src data:; img-src data:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>피지컬 AI 임베디드 0 → 100</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<a href="#page" class="skip">본문 바로가기</a>
+<!--ICONS-->
+<button class="mask" aria-label="목차 닫기" data-do="close"></button>
+<div id="course" hidden></div>
+<aside id="side" hidden>
+ <div class="brand"><button class="co-home" data-do="overview" title="과정 소개로 돌아가기"><span class="logo" data-icon="cpu"></span><div>피지컬 AI 임베디드<small>과정 소개로 돌아가기</small></div></button>
+ <button class="mob icon" data-do="close" title="목차 닫기" data-icon="x"></button></div>
+ <div class="tools"><div class="row"><b>전체 학습 진도</b><span id="total"></span></div>
+ <div class="meter"><div id="prog"></div></div>
+ <button class="find" data-do="search"><span data-icon="search"></span> 교과서 검색 <kbd>Ctrl K</kbd></button></div>
+ <nav id="toc" aria-label="단원 목차"></nav>
+ <button class="how" data-do="guide"><span data-icon="map"></span>학습 안내와 전체 목차<span data-icon="chevron-right"></span></button>
+ <div class="sideFoot"><button data-do="theme" id="theme"></button><button data-do="library" title="용어 사전" data-icon="book-a"></button><button data-do="settings" title="학습 기록 및 설정" data-icon="settings-2"></button></div>
+</aside>
+<div id="reader" hidden>
+ <header>
+  <button class="mob icon" data-do="open" title="목차 열기" data-icon="menu"></button>
+  <div class="chap"><div id="eyebrow"></div><div id="chapter"></div></div>
+  <div class="tabs" aria-label="학습 모드" role="tablist">
+   <button role="tab" data-mode="theory"><span data-icon="book-open"></span>이론</button>
+   <button role="tab" data-mode="lab"><span data-icon="terminal"></span>실습</button>
+   <button role="tab" data-mode="quiz"><span data-icon="square-check"></span>퀴즈</button>
+  </div>
+ </header>
+ <main id="page" tabindex="-1"></main>
+ <footer id="bottom"></footer>
+</div>
+<dialog id="modal" aria-labelledby="modal-title"></dialog>
+<input type="file" hidden id="jsonfile" accept=".json,application/json">
+<div id="toast" role="status"></div>
+<noscript>교과서를 사용하려면 브라우저의 자바스크립트를 켜세요.</noscript>
+<script id="runtime" type="application/json">__PYTHON__</script>
+<script id="workerJS" type="text/plain">/*WORKER*/</script>
+<script>
+'use strict';
+window.BOOK={};
+/*CONTENT*/
+</script>
+<script>
+'use strict';
+/*APP*/
+</script>
+</body></html>

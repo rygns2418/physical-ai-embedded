@@ -1,0 +1,349 @@
+# 07 · 임베디드 리눅스
+
+빌드 PC에서 만든 프로그램 한 개가 ARM 보드의 첫 프로세스가 되기까지 파일의 이동 경로를 추적한다. 마지막에는 같은 제품 요구 사항을 Buildroot와 Yocto에서 각각 어떻게 표현하는지 비교한다.
+
+## 기본 실습
+
+내장 편집기에서 실행하거나 Python 3.12 이상으로 각 파일을 따로 실행한다.
+
+### 1. 크로스 컴파일과 ABI
+
+실행 파일의 헤더와 로더 경로를 대조해 프로그램이 시작되지 않는 두 원인을 구별한다.
+
+[ELF 식별자와 로더 목록 대조](./lesson_07-01.py)
+
+실험용 ELF 헤더 앞부분을 합성한다. 기종 확인을 통과한 경우에만 별도로 추출했다고 가정한 로더 경로를 대조한다.
+
+```sh
+python lesson_07-01.py
+```
+
+예상 출력
+
+```text
+62 wrong-arch
+183 no-loader
+183 header-and-loader-ok
+```
+
+첫 번째 입력의 기종 번호를 183으로 바꾸면 첫 결과도 no-loader가 된다. 마지막 결과는 공유 라이브러리까지 확인한 상태를 뜻하지 않는다.
+
+읽는 쪽의 <H를 >H로 바꾸면 183이 46848로 해석된다. 식별자의 여섯 번째 바이트가 1이면 리틀엔디언으로 읽도록 복구한다.
+
+### 2. 커널 설정과 Image
+
+부팅 초기에 필요한 드라이버의 위치를 결정하고 커널 산출물별 용도를 구분한다.
+
+[루트 마운트 이전에 쓸 수 있는 드라이버 찾기](./lesson_07-02.py)
+
+기타 의존성은 충족되었다고 가정한다. 각 설정에서 내장 기능과 초기 RAM에서 적재한 모듈의 합집합을 구한다.
+
+```sh
+python lesson_07-02.py
+```
+
+예상 출력
+
+```text
+block,ext4
+ext4
+mount-ready
+```
+
+ext4를 y로 바꾸면 두 번째 경우부터 mount-ready가 출력된다. 초기 RAM에 넣어야 하는 항목이 줄어든다.
+
+block을 n으로 두면 마지막에도 block이 남는다. 구성에서 빠진 기능은 파일 이름을 목록에 추가해도 생기지 않는다. 설정과 빌드 산출물을 함께 다시 확인한다.
+
+### 3. 초기 RAM 파일시스템과 PID 1
+
+커널이 초기 사용자 공간으로 제어를 넘기려면 어떤 파일과 실행 조건이 필요한지 설명한다.
+
+[가상 initramfs 내용물 검사](./lesson_07-03.py)
+
+셸은 정적 실행 파일이고 /bin/sh는 같은 디렉터리의 busybox를 가리키는 링크다. 스크립트의 실행 비트와 인터프리터 링크를 확인하고 줄바꿈 방식도 비교한다.
+
+```sh
+python lesson_07-03.py
+```
+
+예상 출력
+
+```text
+init-not-executable
+missing-interpreter
+ready
+missing-interpreter
+```
+
+세 번째 검사에서 링크 값을 절대 경로 /bin/busybox로 바꿔도 ready가 나온다. 마지막 검사의 chr(13)을 제거하면 이 경우도 통과한다.
+
+마지막 예제의 chr(13)은 CRLF 줄 끝의 CR이 해석기 이름에 남은 상태다. 파일이 있어도 이름이 다르면 찾지 못한다. 원본 스크립트를 LF로 저장하고 아카이브를 다시 만든다.
+
+### 4. 루트 장치와 부팅 로그
+
+시리얼 로그의 마지막 성공 지점을 근거로 다음 조사 범위를 좁힌다.
+
+[부팅 사건의 마지막 증거 찾기](./lesson_07-04.py)
+
+초기 RAM을 생략한 예의 로그를 사건 이름으로 줄였다. 마지막으로 확인된 사건에 따라 다음 관찰 대상을 고른다.
+
+```sh
+python lesson_07-04.py
+```
+
+예상 출력
+
+```text
+320 root-and-fs
+420 init
+590 app
+```
+
+첫 사례 끝에 (400, "mounted")를 추가하면 출력이 400 init으로 바뀐다. 마운트까지 성공했다는 추가 증거를 반영한 결과다.
+
+사건 목록을 역순으로 주면 시간 판단이 뒤집힌다. 단일 부팅에서 같은 시계로 수집한 자료만 모아 타임스탬프로 정렬한다.
+
+### 5. Buildroot의 이미지 구성
+
+호스트 도구, 개발용 파일과 실제 배포 이미지를 구분하고 의존성이 용량에 미치는 영향을 계산한다.
+
+[의존성까지 포함한 파일 크기 계산](./lesson_07-05.py)
+
+가상 패키지 목록에서 직접 선택한 항목과 간접 의존성을 모두 찾아 중복 없이 합산한다.
+
+```sh
+python lesson_07-05.py
+```
+
+예상 출력
+
+```text
+370
+300
+190
+```
+
+io에 30KiB인 math를 의존성으로 추가하고 packages에 "math": (30, [])를 넣으면 세 결과가 각각 30KiB 늘어난다.
+
+정의되지 않은 패키지까지 참조하면 KeyError가 발생한다. 오류 이름이 그래프의 어느 간선에서 유입됐는지 추적하고 패키지를 정의하거나 잘못된 참조를 고친다.
+
+### 6. Yocto의 레이어와 레시피
+
+한 소스에서 여러 제품 이미지를 만들 때 공통 정책, 보드 차이, 앱 패키지를 어디에 둘지 설계한다.
+
+[제품 이미지와 개발 이미지의 파일 차이](./lesson_07-06.py)
+
+간단한 집합으로 설치 패키지를 합성한다. 빌드 전용 도구가 실제 이미지에 섞이지 않는지 확인한다.
+
+```sh
+python lesson_07-06.py
+```
+
+예상 출력
+
+```text
+A decoder init sensor uart-a
+A decoder init sensor trace uart-a
+B decoder init sensor uart-b
+B decoder init sensor trace uart-b
+```
+
+trace를 common으로 옮기면 보드별 두 출력이 같아진다. 개발 도구를 항상 설치하는 정책으로 바뀐 것이다.
+
+runtime을 반영하는 줄을 빼면 sensor가 있어도 decoder가 사라진다. 실제 빌드에서는 이미지의 패키지 명세와 앱의 실행 의존성을 대조한다.
+
+### 7. 공유 페이지와 메모리 예산
+
+프로세스마다 보이는 메모리 총합이 물리 메모리 사용량과 다른 이유를 페이지 단위로 계산한다.
+
+[프로세스 종료 전후의 RSS와 PSS](./lesson_07-07.py)
+
+숫자 하나가 물리 페이지 하나를 가리킨다. 각 앱은 한 페이지를 한 번씩만 매핑한다. 공유자를 세고 두 통계가 달라지는 과정을 검산한다.
+
+```sh
+python lesson_07-07.py
+```
+
+예상 출력
+
+```text
+cam 20 16.0
+log 12 8.0
+mapped 24
+log 12 12.0
+mapped 12
+mapped 0
+```
+
+log에 전용 페이지 5를 추가한다. 두 측정에서 log의 RSS와 PSS가 각각 4KiB 늘고 cam은 변하지 않는다.
+
+공유 수를 앱의 전체 개수로 대체하면 전용 페이지까지 나누어 첫 단언이 실패한다. 각 페이지가 등장한 횟수를 독립적으로 구한다.
+
+### 8. 설정 파일의 원자적 교체와 복구
+
+다른 프로세스가 변경을 관찰하는 시점과 전원 중단 뒤에도 변경이 남는 시점을 구분한다.
+
+[교체 단계마다 관찰자가 보는 버전 비교](./lesson_07-08.py)
+
+가상 저장 절차에서 파일 내용 동기화, 이름 교체, 디렉터리 동기화를 구분한다. 마지막 열은 절차상 완료를 확인한 버전이다. 실제 장애 복구 결과의 예측값은 아니다.
+
+```sh
+python lesson_07-08.py
+```
+
+예상 출력
+
+```text
+file 4 4 4
+rename 4 5 4
+dir 4 5 5
+open 5 5 5
+missing-file-sync
+```
+
+첫 목록에서 dir을 빼면 새로 연 독자는 5를 보지만 마지막 열은 4다. 교체와 완료 판정이 일치하지 않는 구간을 찾는다.
+
+rename 처리에서 handle까지 갱신하면 기존 독자의 버전이 즉시 바뀐다. 경로와 열린 파일의 참조를 분리하고 open 사건에서만 새 참조를 가져온다.
+
+## 설계 과제 · 현장 데이터 수집기의 부팅 의존성
+
+연결 수업  07-02, 07-03, 07-04
+
+어떤 드라이버는 장치 파일을 읽어야 적재되고 그 파일이 바로 해당 장치에 저장돼 있을 수 있다. 필요한 기능을 단계별로 열어 가는 모형을 만들면 패키지 누락과 시작 순서가 꼬인 구성을 분리해 조사할 수 있다.
+
+ready는 처음부터 쓸 수 있는 기능 이름 목록이다. rules는 (새 기능, 필요한 모든 기능 목록)의 쌍이다. 한 차례마다 직전까지 준비된 기능으로 가능한 모든 기능을 동시에 열고, 목표 goal이 처음 준비되는 차례를 반환하라. 처음부터 가능하면 0, 더 이상 변화가 없으면 −1이다.
+
+[시작 코드와 시험](./design_07.py) · [참조 풀이](./solution_07.py)
+
+함수를 완성하고 `python design_07.py`를 실행한다. 마지막 줄이 6/6 통과인지 확인한다.
+
+### 힌트
+
+한 규칙을 처리한 직후 have를 수정하면 목록 순서에 따라 차례 수가 달라진다.
+
+### 풀이 해설
+
+새 기능이 있을 때마다 유한 집합의 크기가 증가하므로 종료된다. −1은 도달 불가능하다는 사실만 말한다. 미충족 항목을 재귀적으로 따라가야 순환과 누락을 구분할 수 있다. 차례 수를 실제 부팅 초로 해석하지 않는다.
+
+### 다른 조건에 적용하기
+
+원격 파일 서버에서 루트를 읽는다면 첫 단계로 무엇이 필요한가?
+
+네트워크 장치와 그 드라이버, 주소 설정, 원격 파일시스템에 필요한 기능을 의존성으로 추가한다. 처음엔 읽을 수 없는 루트에만 들어 있는 기능을 찾아 내장 또는 초기 램디스크로 옮긴다.
+
+## 확장 실습 · ARM64에서 직접 만든 /init 실행하기
+
+Ubuntu 24.04 또는 WSL2의 Ubuntu 24.04 · 빈 실습 폴더 · Python 3, QEMU, 인터넷 연결
+
+기성 커널과 정적 BusyBox로 최소 initramfs를 만든다. 호스트의 파일 시스템을 게스트에 연결할 필요가 없다. 이 장은 사용자 공간 진입을 분리해 확인하는 직접 커널 부팅 실습이다.
+
+### 1. 도구 준비
+
+07 전용 폴더에서 실행한다.
+
+```
+sudo apt update
+sudo apt install qemu-system-arm python3 ca-certificates
+```
+
+### 2. fetch.py
+
+같은 이름으로 빈 실습 폴더에 저장한다.
+
+[fetch.py](./fetch.py)
+
+```
+# Pinned Alpine Linux 3.21 AArch64 packages. Nothing is installed on the host.
+from urllib.request import urlopen
+import gzip, hashlib, io, tarfile
+from pathlib import Path
+base = "https://dl-cdn.alpinelinux.org/alpine/v3.21/main/aarch64/"
+files = [
+    ("linux-virt-6.12.120-r0.apk", "boot/vmlinuz-virt",
+     "6765e153d29e3e4a9083fada92b3b84eeaaa772dfa4d06fdbf022ad897e86b6c"),
+    ("busybox-static-1.37.0-r15.apk", "bin/busybox.static",
+     "47e3f057ab7742f95245a61d9bd0908f67bcb5660777b9dbab03de1c8eb51b76"),
+]
+for package, name, digest in files:
+    data = urlopen(base + package, timeout=90).read()
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError(package)
+    with tarfile.open(fileobj=io.BytesIO(gzip.decompress(data)),
+                      mode="r:", ignore_zeros=True) as archive:
+        item = archive.getmember(name)
+        if not item.isfile():
+            raise ValueError(name)
+        Path(name.split("/")[-1]).write_bytes(archive.extractfile(item).read())
+        print(name, item.size)
+
+```
+
+### 3. 두 파일 가져오기
+
+Alpine 3.21의 AArch64 패키지에서 커널과 정적 실행 파일만 추출한다.
+
+```
+python3 fetch.py
+file vmlinuz-virt busybox.static
+```
+
+### 4. init.py
+
+같은 이름으로 빈 실습 폴더에 저장한다.
+
+[init.py](./init.py)
+
+```
+# newc initramfs writer. No root privileges or host device nodes required.
+from pathlib import Path
+import gzip
+out = bytearray()
+def entry(name, mode, body=b'', major=0, minor=0):
+    pathname = name.encode() + b'\0'
+    fields = [len(out)+1,mode,0,0,1,0,len(body),0,0,major,minor,len(pathname),0]
+    out.extend(b'070701' + ''.join(f'{v:08x}' for v in fields).encode() + pathname)
+    out.extend(bytes(-len(out) % 4))
+    out.extend(body)
+    out.extend(bytes(-len(out) % 4))
+for d in ['bin','dev','proc']:
+    entry(d, 0o040755)
+entry('dev/console',0o020600,major=5,minor=1)
+entry('bin/busybox',0o100755,Path('busybox.static').read_bytes())
+entry('bin/sh',0o120777,b'busybox')
+entry('init',0o100755,b'''#!/bin/sh
+/bin/busybox mount -t proc proc /proc
+echo "FIRST pid=$$"
+/bin/busybox uname -m
+/bin/busybox cat /proc/cmdline
+/bin/busybox poweroff -f
+''')
+entry('TRAILER!!!',0)
+Path('root.gz').write_bytes(gzip.compress(out, mtime=0))
+
+```
+
+### 5. 첫 프로세스 확인
+
+init.py가 만드는 /init은 게스트 전용이다. 게스트에서 로그를 남기고 종료하도록 구성했다.
+
+[run.sh](./run.sh)
+
+```
+set -eu
+python3 init.py
+timeout 45s qemu-system-aarch64 -M virt -cpu cortex-a57 -m 512M \
+  -nographic -monitor none -nic none -no-reboot \
+  -kernel vmlinuz-virt -initrd root.gz \
+  -append "console=ttyAMA0 rdinit=/init quiet"
+
+```
+
+### 검증 기준
+
+FIRST pid=1, aarch64, console=ttyAMA0 rdinit=/init quiet가 차례로 나온다. PID 1이 실행됐다는 사실은 압축을 풀고 스크립트 해석기까지 실행하는 데 성공했다는 증거다. /init의 FIRST를 SECOND로 고쳐 어느 산출물만 다시 만들면 되는지 확인한다.
+
+### 문제 해결
+
+패키지가 교체되어 404가 뜨면 아래 배포판에서 같은 아키텍처의 linux-virt와 busybox-static을 확인하고 해당 버전과 검증한 해시를 함께 갱신한다. 실행 오류는 /bin/sh 링크, 아키텍처, LF 줄바꿈, 실행 권한 순으로 좁힌다.
+
+[Alpine Linux 3.21 AArch64 패키지](https://dl-cdn.alpinelinux.org/alpine/v3.21/main/aarch64/)

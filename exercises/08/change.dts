@@ -1,0 +1,5 @@
+/dts-v1/;
+/plugin/;
+&{/counter@1000} {
+    status = "okay";
+};

@@ -1,0 +1,29 @@
+const { loadPyodide } = require('../vendor/pyodide/pyodide.js');
+const { BOOK, DESIGN, FIELD }=require('../work/curriculum.json');
+(async()=>{
+ const py=await loadPyodide({indexURL:require('path').resolve(__dirname,'../vendor/pyodide')});
+ let bad=0,num=0;
+ for(const [key,ch] of Object.entries(BOOK)) for(const l of ch.lessons){
+  let result='';py.setStdout({batched:v=>result+=v+'\n'});
+  const dict=py.toPy({__name__:'__main__'});
+  try{
+   const v=py.runPython(l.lab.code,{globals:dict});v?.destroy?.();
+   if(result.trim()!==l.lab.output.trim())throw Error(JSON.stringify([result,l.lab.output]));
+  } catch(e){bad++;console.error(key,l.title,String(e).slice(-490))}
+  finally{dict.destroy()}
+  num++;
+ }
+ const run=(source,end,kind)=>{
+  let result='';py.setStdout({batched:v=>result+=v+'\n'});
+  const dict=py.toPy({__name__:'__main__'});
+  try{
+   const v=py.runPython(source,{globals:dict});v?.destroy?.();
+   if(!result.trim().endsWith(end))throw Error(result);
+  }catch(e){bad++;console.error(kind,String(e).slice(-490))}
+  finally{dict.destroy()}
+ };
+ for(const [n,d] of Object.entries(DESIGN))run(d.answer+d.checks,'6/6 통과','design '+n);
+ run(DESIGN[18].answer+'\n'+DESIGN[18].cart,'cart OK','cart');
+ run(FIELD[18].steps.find(s=>s[0]==='tracker.py')[2],'regression OK','tracker');
+ console.log({num,design:Object.keys(DESIGN).length,projects:2,bad});if(bad)process.exitCode=1;
+})().catch(e=>{console.error(String(e).slice(-300));process.exitCode=1})
