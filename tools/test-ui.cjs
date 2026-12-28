@@ -3,7 +3,7 @@ const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 process.chdir(path.resolve(__dirname,'..'));
 const input=require('../work/curriculum.json'),read=name=>fs.readFileSync('src/'+name+'.js','utf8');
 const ctx={...input,console,document:{querySelector:()=>null},localStorage:{getItem:()=>null}};
-const script=read('handbook')+'\n'+read('portfolio')+'\n'+read('prep')+'\n'+read('course')+'\n'+read('visuals')+'\n'+read('studio')+'\n'+read('reader').split("document.addEventListener('click'")[0]+String.raw`
+const script=read('bench')+'\n'+read('handbook')+'\n'+read('portfolio')+'\n'+read('prep')+'\n'+read('course')+'\n'+read('visuals')+'\n'+read('studio')+'\n'+read('reader').split("document.addEventListener('click'")[0]+String.raw`
 let scenes=0, tests=0;
 const check = (ok,name)=>{if(!ok)throw Error(id+' '+name)};
 for(let p=1;p<=18;p++){
@@ -55,6 +55,13 @@ state.records[1]={design:'test draft </textarea>',data:'8 ms'};
 check(clean(JSON.parse(JSON.stringify(state))).records[1].data==='8 ms','portfolio backup');
 check(recordedChapters().join()==='1'&&experimentReport([1]).includes('8 ms')&&!experimentReport([2]).includes('test draft'),'portfolio report');
 state.records={};
+for(const [n,controls] of Object.entries(benches)){
+ for(const direction of [1,2]){
+  const v=controls[2].map(row=>Array.isArray(row[1])?row[1].length-direction:row[direction]);
+  check(!/undefined|NaN|Infinity/.test(benchResult(n,v)),'bench '+n)
+ }
+}
+check(benchResult('robot',[250,400]).includes('49.92')&&benchResult('realtime',[150,150]).includes('596'),'reference outputs');
 for(const name of Object.keys(sections)){
  const page=workbook(name);
  check(!page.includes('[object Object]')&&page.includes('co-main')&&!page.includes('undefined')&&(['projects','practice'].includes(name)||PLATFORM.pages[name].html.length>1400),'workbook '+name)

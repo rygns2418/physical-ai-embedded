@@ -90,3 +90,19 @@
  .hand-top .hb-links{gap:14px}#course .hand-link,#course .hb-zip{font-size:15px}
 }
 @media(max-width:690px){#course .co-actions .co-outline[href="#syllabus"]{display:none}#course .co-actions .co-outline[href="#practice"]{display:inline-flex}.tabs .i{display:none}.tabs button{white-space:nowrap}}
+
+.hb-experiment{padding:25px;border:1px solid var(--co-line);border-radius:17px}
+.hb-console{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center;gap:22px;margin-top:17px}
+.hb-controls{display:grid;gap:17px}
+.hb-controls label{display:grid;gap:6px;font-size:15px;font-weight:640;min-width:0}
+.hb-controls label span{display:flex;justify-content:space-between;align-items:center;gap:9px}
+.hb-controls output{color:#4b40c4;font-size:15px}
+.hb-controls select,.hb-controls input{width:100%;min-width:0;accent-color:#584ada}
+.hb-controls select{border:1px solid #cfd6eb;background:#fff;color:#273653;padding:9px 12px;border-radius:9px;font-size:16px}
+.hb-diagram{border-radius:14px;padding:14px;background:#f5f7fd}
+.hb-diagram svg{width:100%;display:block}.hb-diagram p{font-size:15px;line-height:1.65;margin:4px 3px 2px}
+.hb-rel{margin:22px 0 30px}
+.hand-toc button{width:100%;color:#364359}
+.hand-doc h2:focus{outline:none}
+#course .co-actions .co-outline,#course .co-actions .co-start{padding-left:18px;padding-right:18px}
+@media(max-width:750px){.hb-console{grid-template-columns:minmax(0,1fr);gap:18px}.hb-experiment{padding:17px}.hb-controls{gap:11px}.hb-diagram{padding:8px}.hb-diagram p{margin:7px}.hb-rel{display:grid;gap:10px}.hb-controls input{height:25px}}

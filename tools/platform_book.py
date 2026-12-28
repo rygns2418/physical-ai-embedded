@@ -63,6 +63,33 @@ def guide(file):
             body.append('<p>'+fmt(line.lstrip('> '))+'</p>')
     return {'html':'\n'.join(body),'toc':toc}
 
+def quant_table():
+    # Use the course's own teacher, held-out trajectories and integer implementation.
+    import sys, tempfile
+    sys.dont_write_bytecode=True
+    sys.path.insert(0,str(base))
+    from policy.train import collect, fit
+    from projects.compare import compare, CASES
+    out={}
+    with tempfile.TemporaryDirectory() as d:
+        demo=Path(d)/"demos.csv"
+        collect(demo)
+        model=fit(demo)
+        for bits in range(2,11):
+            buf=io.StringIO()
+            passed,_=compare(model,bits,writer=csv.writer(buf),verbose=False)
+            scale=(1<<bits)-1
+            data={'q':round(model["gain"]*scale), 'scale':scale, 'ok':passed,'stats':[]}
+            rows=list(csv.reader(io.StringIO(buf.getvalue())))
+            for case,*_ in CASES:
+                quant=[r for r in rows if r[:2]==[case,'integer']]
+                learned=[r for r in rows if r[:2]==[case,'learned']]
+                error=lambda vals: sum(int(x[-3]) for x in vals)/len(vals)
+                data['stats'].append([round(error(learned),4),round(error(quant),4),max(int(x[-1]) for x in quant)])
+            out[bits]=data
+    assert out[8]['ok'] and not out[4]['ok']
+    return out
+
 def bundle():
     pages={k:guide(v) for k,v in guides.items()}
     files=sorted(p for p in base.rglob('*') if p.is_file()
@@ -84,7 +111,7 @@ def bundle():
             rows=[line for t,src,line in csv.reader(f) if src=='AP' and line.startswith('R S ') and line.endswith(' OK')]
             assert len(rows)==65
             trace.append([list(map(int,s.split()[2:6])) for s in rows])
-    return {'pages':pages,'zip':base64.b64encode(buf.getvalue()).decode(),'trace':trace}
+    return {'quant':quant_table(),'pages':pages,'zip':base64.b64encode(buf.getvalue()).decode(),'trace':trace}
 
 if __name__=='__main__':
     print({k:len(s['html']) for k,s in bundle()['pages'].items()})

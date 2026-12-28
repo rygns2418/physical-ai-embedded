@@ -6,7 +6,7 @@ const tracks=[
  ['policy-lab','16–18','로봇 학습과 ROS 2','시연을 수집해 모델을 학습하고, 가상 관절을 움직인 뒤 ROS 2 토픽으로 동작을 기록합니다.','시연 데이터 · 정책 파일 · ROS 2 기록']
 ];
 const themes=[
- ['bringup','보드 이식','두 제품의 부팅 환경 만들기','MCU와 리눅스에서 장치 구성을 바꿉니다. 제품마다 다른 센서와 제어 범위를 적용합니다.','두 보드용 설정과 부팅 이미지','01–09','cpu'],
+ ['bringup','보드 이식','두 제품의 부팅 환경 만들기','MCU와 리눅스에서 장치 구성을 바꿉니다. 제품마다 다른 관절의 동작 범위를 적용합니다.','두 보드용 설정과 부팅 이미지','01–09','cpu'],
  ['realtime','실시간 제어','통신이 끊긴 제어기 복구하기','중복과 지연을 주입하고, 제어기가 명령의 유효 시간을 지키며 다시 동작하는지 시험합니다.','통신 복구 기능과 제어 코드','04–05, 10–12, 18','radar'],
  ['robot','로봇 연동','검사 장치의 이동 경로 복원하기','관절의 각도를 센서 끝점의 위치로 바꿉니다. 제어기 시험을 통과해도 작업 오차가 생기는 이유를 찾습니다.','좌표 변환 코드 · 궤적과 오차표','13–15, 18','cog'],
  ['learning','로봇 AI','작은 장치용 동작 모델 만들기','시연에서 학습한 정책과 기준 제어의 오차를 비교하고, 수치 표현을 바꿨을 때 유지되는 성능을 확인합니다.','학습 모델과 정수화 코드','15–18','brain-circuit']
@@ -14,8 +14,8 @@ const themes=[
 const sections={
  practice:['실습편','기초 실험부터 시스템 통합까지','보드 없이 시작할 수 있습니다. 각 단원에서 원리를 확인한 뒤 네 단계의 실습에서 직접 만든 파일을 다음 단계로 넘깁니다.'],
  materials:['실습 준비','준비물과 장비 목록','학습 환경을 선택하면 필요한 도구와 수량이 표시됩니다. 보드를 구매하기 전에 PC만으로 가능한 실습부터 확인하세요.'],
- projects:['종합 프로젝트','실습 테마별 종합 프로젝트','수업에서 만든 기능을 조합해 하나의 프로젝트를 완성합니다. 관심 분야를 선택하고, 기본 동작을 구현한 뒤 용도에 맞게 바꿔 보세요.'],
- capstone:['공통 통합 실습','부팅부터 관절 제어까지','직접 만든 두 실행 파일과 학습 모델을 연결합니다. 같은 시스템의 설정을 한 가지만 바꾸고, 어느 단계부터 결과가 달라지는지 추적합니다.'],
+ projects:['종합 프로젝트','실습 테마별 종합 프로젝트','수업에서 만든 기능을 조합해 하나의 프로젝트를 완성합니다. 관심 있는 테마에서 먼저 동작을 바꿔 본 뒤 소스 코드로 직접 구현해 보세요.'],
+ capstone:['공통 통합 실습','부팅부터 관절 제어까지','직접 만든 두 실행 파일과 학습 모델을 연결합니다. 가상 관절을 원하는 각도로 움직인 뒤 새로운 장치에 맞춰 동작을 바꿉니다.'],
  advanced:['상위 계층 확장','로봇 모형에서 ACT와 VLA까지','한 축에서 확인한 명령과 관측의 관계를 여러 관절, 영상, 언어 지시가 있는 문제로 확장합니다.'],
  ...Object.fromEntries(tracks.filter(t=>t[0]!=='capstone').map(([key,n,title,detail])=>[key,[n+'단원 실습',title,detail]])),
  ...Object.fromEntries(themes.map(([key,n,title,detail])=>[key,['종합 프로젝트 · '+n,title,detail]]))
@@ -76,6 +76,7 @@ function updateTrace(){
 }
 function workbook(name){
  const [eyebrow,title,lead]=sections[name],page=PLATFORM.pages[name],project=themes.some(t=>t[0]===name);
+ const related=project?({bringup:['mcu-lab','linux-lab'],realtime:['mcu-lab','capstone'],robot:['policy-lab','capstone'],learning:['policy-lab','advanced']}[name]):[];
  const menu=page?`<details class="hand-toc"><summary>이 페이지의 실습 순서</summary>${page.toc.map((t,i)=>`<button data-block="${i+1}">${esc(t)}</button>`).join('')}</details>`:'';
  return courseBar()+`<main tabindex="-1" id="co-main" class="hand-main">
  <div class="hand-top"><div class="co-wrap"><div class="co-kicker">${esc(eyebrow)}</div><h1>${esc(title)}</h1><p>${esc(lead)}</p>
@@ -83,8 +84,10 @@ function workbook(name){
  <div class="co-wrap hand-body ${page?'hand-narrow':''}">
  ${name==='practice'?practiceIndex():''}
  ${name==='projects'?projectCards()+`<div class="hb-banner"><div><h2>네 테마를 하나의 시스템으로 연결하기</h2><p>두 QEMU와 ROS 2를 연결하고 결함을 주입합니다. 직접 실행한 결과를 제공된 두 기록과 비교하세요.</p></div>${handLink('capstone','공통 통합 실습')}</div>`:''}
+ ${project?renderBench(name):''}
  ${name==='materials'?'<section id="supply-box">'+supplyList()+'</section>':''}
  ${name==='capstone'?traceExplorer():''}
+ ${project?`<div class="hb-links hb-rel"><b>함께 볼 실습</b>${related.map(key=>handLink(key,sections[key][1])).join('')}</div>`:''}
  ${menu}${page?'<article class="hand-doc">'+page.html+'</article>':''}
  <div class="hb-links hb-end">${name!=='practice'?handLink('practice','실습편'):''}${name!=='projects'?handLink('projects','테마별 종합 프로젝트'):''}${name!=='capstone'?handLink('capstone','공통 통합 실습'):''}${handLink('syllabus','교과과정')}</div>
  </div></main>`
@@ -92,6 +95,7 @@ function workbook(name){
 function showWorkbook(name){
  if(modal.open)modal.close();stopRun();menu(false);toggleCourse(true);
  const root=$('#course');root.innerHTML=workbook(name);root.dataset.view=name;
+ if(Object.hasOwn(benches,name))bindExperiment(name);
  if(name==='capstone'){$('#trace-input').oninput=updateTrace;updateTrace()}
  document.title=sections[name][1]+' · 피지컬 AI 임베디드';window.scrollTo(0,0)
 }

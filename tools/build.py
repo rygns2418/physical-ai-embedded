@@ -47,7 +47,7 @@ for f in ['pyodide/LICENSE','pyodide/CPython-LICENSE','pyodide/emscripten-LICENS
 licenses='\n\n'.join(lics)
 out('THIRD-PARTY.txt',licenses)
 data+=';\nconst LICENSES='+js(licenses)+';'
-app=read('src/handbook.js')+'\n'+read('src/portfolio.js')+'\n'+read('src/prep.js')+'\n'+read('src/course.js').replace('__COURSE_IMAGE__','data:image/webp;base64,'+b64('src/course-rover.webp'))+'\n'+read('src/visuals.js')+'\n'+read('src/studio.js')+'\n'+read('src/reader.js')
+app=read('src/bench.js')+'\n'+read('src/handbook.js')+'\n'+read('src/portfolio.js')+'\n'+read('src/prep.js')+'\n'+read('src/course.js').replace('__COURSE_IMAGE__','data:image/webp;base64,'+b64('src/course-rover.webp'))+'\n'+read('src/visuals.js')+'\n'+read('src/studio.js')+'\n'+read('src/reader.js')
 check(app)
 worker=read('src/worker.js')
 check(worker)

@@ -1,8 +1,8 @@
 # 피지컬 AI 임베디드 0 to 100
 
-전자공학·컴퓨터공학 학부생과 개발자를 위한 임베디드 풀스택 교과서다. 펌웨어, SoC 시스템 소프트웨어, 피지컬 AI 분야에서 설계 결정을 코드와 측정값으로 설명할 수 있도록 구성했다. 센서가 읽은 신호를 계산하고, 목표에 맞는 동작을 결정하고, 그 결과를 다시 측정하는 과정을 하드웨어와 소프트웨어 양쪽에서 살펴본다. C와 Python의 변수, 반복문, 함수를 알면 수월하다.
+컴퓨터가 물리 세계의 신호를 읽고 장치를 움직이는 과정을 배운다. 코드를 직접 실행하고, MCU에 Zephyr를, ARM64 시스템에 리눅스를 올리고, 로봇 제어와 AI를 조합해 원하는 기능을 만들어 보는 교과서다. 전자공학·컴퓨터공학 학부생, 개발자, 임베디드 분야에 처음 입문하는 독자를 대상으로 한다.
 
-[웹 교과서 열기](https://rygns2418.github.io/physical-ai-embedded/) · [전체 교과과정 보기](https://rygns2418.github.io/physical-ai-embedded/#syllabus)
+[웹 교과서](https://rygns2418.github.io/physical-ai-embedded/) · [교과과정](https://rygns2418.github.io/physical-ai-embedded/#syllabus) · [실습편](https://rygns2418.github.io/physical-ai-embedded/#practice) · [준비물과 수량표](https://rygns2418.github.io/physical-ai-embedded/#materials) · [테마별 종합 프로젝트](https://rygns2418.github.io/physical-ai-embedded/#projects)
 
 ## 교과과정
 
@@ -17,13 +17,16 @@
 
 각 단원은 핵심 원리와 예시로 시작한다. 8개 수업에서 이론·실습·퀴즈를 순서대로 학습하고, 마지막 퀴즈에서 단원 전체를 다루는 질문에 답한다. 단원마다 심화 사례 1개, 설계 과제 1개, 확장 실습 1개가 있다.
 
-## 포트폴리오 만들기
+## 만들어 보며 익히는 실습
 
-단원별 실습 탭에서 **설계 과제**를 풀고 **포트폴리오**에서 비교 실험을 선택한다. 예제와 직접 구현한 부분, 사용한 장비와 버전, 실패 조건, 수정 전후 수치와 측정 한계를 기록한다. 교과서에서는 학습 기록 창에서 작성한 단원을 모아 Markdown 초안으로 저장할 수 있다. 오프라인 실습 폴더에도 각 단원의 기록 양식이 있다.
+처음에는 브라우저에서 예제를 바꾸며 동작을 확인한다. 수업마다 이론·실습·퀴즈가 있고, 각 단원의 **심화** 탭에는 개발 사례와 응용 실험, 읽어 볼 원문 자료가 있다. **포트폴리오**는 구현한 내용을 기록하고 싶을 때 쓰는 선택 기능이다.
 
-- 펌웨어와 SoC 시스템 소프트웨어를 준비한다면 [메모리 배치](./exercises/03/), [부팅 로그](./exercises/06/), [드라이버 복구](./exercises/09/)를 연결해 설명한다. 하드웨어 설계나 칩 검증을 직접 수행한 범위와 구분한다.
-- 로봇과 피지컬 AI를 준비한다면 [피드백 제어](./exercises/12/), [모델 검증](./exercises/16/), [추론 메모리](./exercises/17/), [시스템 통합](./exercises/18/) 결과를 비교한다.
-- [통합 시험](https://rygns2418.github.io/physical-ai-embedded/#18-08/pipeline)에서 합성 센서 데이터와 시연으로 학습한 모델을 카트 제어 함수에 연결한다. 브라우저는 내장 기준 입력을 쓴다. PC에서는 C 송신 모형이 만든 바이트를 Python이 읽어 같은 시험을 수행한다. 실제 보드에서의 검증은 별도로 진행한다.
+- [준비물](./platform/MATERIALS.md)에서 환경을 고르고 [Zephyr](./platform/mcu/README.md)와 [리눅스](./platform/linux/README.md)의 두 실행 파일을 만든다.
+- [상위 제어](./platform/policy/README.md)에서 동작 모델을 학습하고 [공통 통합 실습](./platform/README.md)에서 리눅스, MCU, ROS 2를 연결한다. 개발 보드 없이 QEMU로 실행할 수 있다.
+- [두 제품의 부팅 환경](./platform/projects/bringup.md), [실시간 제어](./platform/projects/realtime.md), [검사 장치의 이동 경로](./platform/projects/robot.md), [작은 장치용 동작 모델](./platform/projects/learning.md) 중 원하는 테마를 골라 응용한다.
+- [고급 로봇 학습](./platform/policy/ADVANCED.md)에서 여러 관절, 시각·언어 입력, 행동 묶음을 다룬다.
+
+웹 실습편의 **통합 실습 소스 ZIP**에 위 파일과 실행 예제, 두 설정으로 실행한 CSV 기록이 모두 포함된다. 이 파일은 통합 실습용이며 운영체제 원본과 개발 도구는 각 안내에 따라 따로 준비한다.
 
 ## 시작하기
 
@@ -76,9 +79,9 @@ python tools/build.py
 
 `python tools/build-web.py`를 실행하면 온라인 배포용 파일을 만든다. GitHub 저장소에서는 `docs/`에, 오프라인 교재 묶음에서는 `physical-ai-reader/dist/`에 저장한다. 온라인판은 수업 본문과 이미지를 먼저 표시하고 실습 탭에 진입할 때 Python 실행 파일을 요청한다.
 
-소개 문구와 경로는 `src/course.js`, 반응형 배치는 `src/course.css`에서 수정한다. GitHub Pages와 Sites는 각각의 브라우저 저장 공간을 사용한다. 주소를 옮길 때는 학습 기록 내보내기와 불러오기를 이용한다.
+과정 소개는 `src/course.js`, 실습 안내와 실험 화면은 `src/handbook.js`와 `src/bench.js`, 실습 원고는 `platform/`에서 수정한다. GitHub Pages와 Sites는 각각의 브라우저 저장 공간을 사용한다. 주소를 옮길 때는 학습 기록 내보내기와 불러오기를 이용한다.
 
-아래 명령은 빌드, 두 Python 환경의 예제 검사, 화면 구성 검사, 실습 자료 갱신, 두 ZIP 파일 생성을 한 번에 실행한다.
+아래 명령은 빌드, 두 Python 환경의 예제 검사, 화면 구성 검사, 실습 자료 갱신, 세 ZIP 파일 생성을 한 번에 실행한다.
 
 ```sh
 python tools/package.py
