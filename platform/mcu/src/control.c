@@ -74,6 +74,17 @@ static struct reply snapshot(const struct joint *j, enum reply_kind kind)
     return (struct reply){kind, j->seq, j->target, j->pos, j->updated_ms};
 }
 
+static int step_position(int pos, int goal, int dt)
+{
+    int distance = dt * JOINT_STEP;
+    int delta = goal - pos;
+    if (delta > distance)
+        delta = distance;
+    else if (delta < -distance)
+        delta = -distance;
+    return pos + delta;
+}
+
 bool joint_advance(struct joint *j, uint64_t now, struct reply *event)
 {
     if (now <= j->updated_ms) {
@@ -90,14 +101,7 @@ bool joint_advance(struct joint *j, uint64_t now, struct reply *event)
     uint64_t age = now - j->accepted_ms;
     bool expired = age >= JOINT_TIMEOUT;
     uint64_t until = expired ? j->accepted_ms + JOINT_TIMEOUT - 1u : now;
-    int distance = (int)(until - before) * JOINT_STEP;
-    int delta = j->target - j->pos;
-    if (delta > distance) {
-        delta = distance;
-    } else if (delta < -distance) {
-        delta = -distance;
-    }
-    j->pos += delta;
+    j->pos = step_position(j->pos, j->target, (int)(until - before));
 
     if (!expired) {
         return false;

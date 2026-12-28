@@ -1,17 +1,18 @@
 // An introduction with real links into the same reader. Lesson IDs stay stable across releases.
 const pathways=[
- [1,3,'컴퓨터 구조와 펌웨어','컴퓨터가 데이터를 표현하는 방식부터 프로세서가 펌웨어를 실행하는 과정까지 배웁니다.','03-02','프로그램의 메모리 배치'],
- [4,5,'주변장치와 실시간 운영체제','센서와 구동기를 연결하고, 여러 작업이 정해진 시간 안에 끝나도록 실행 순서를 설계합니다.','05-02','작업 주기와 마감 시각'],
- [6,9,'SoC 부팅과 임베디드 리눅스','SoC의 초기화 과정부터 리눅스 부팅, 디바이스 트리와 드라이버를 통한 장치 제어까지 추적합니다.','09-03','장치 초기화와 의존 관계'],
- [10,12,'실시간 통신과 피드백 제어','여러 장치가 데이터를 주고받는 시간을 측정하고, 목표와 실제 상태의 차이를 줄이는 제어기를 설계합니다.','12-04','피드백과 비례 제어'],
- [13,15,'로봇공학과 시뮬레이션','좌표와 운동을 수식으로 표현하고, ROS 2로 연결한 로봇 구성 요소의 동작을 가상 환경에서 검증합니다.','13-03','관절 각도와 로봇의 위치'],
- [16,18,'로봇 AI와 시스템 통합','데이터로 행동을 학습하고, 기기의 연산 능력과 메모리 한도 안에서 AI와 제어기를 함께 평가합니다.','17-08','모델 변환 전후의 출력 검증']
+ [1,3,'컴퓨터 구조와 펌웨어','센서가 보내는 숫자를 메모리에 담고, 전원을 켜면 프로세서가 직접 실행할 C 프로그램을 만듭니다.','03-02','프로그램의 메모리 배치'],
+ [4,5,'주변장치와 실시간 운영체제','앞에서 작성한 프로그램에 UART와 타이머를 연결합니다. Zephyr로 신호를 읽고 장치를 갱신하는 주기를 정합니다.','05-02','작업 주기와 마감 시각'],
+ [6,9,'SoC 부팅과 임베디드 리눅스','MCU가 주기적으로 장치를 제어하는 동안 더 큰 계산을 맡을 컴퓨터에 리눅스를 올립니다. 드라이버로 장치 설정을 읽습니다.','09-03','장치 초기화와 의존 관계'],
+ [10,12,'실시간 통신과 피드백 제어','리눅스와 MCU 사이에 명령과 측정값을 주고받는 통로를 만듭니다. 방금 측정한 위치를 이용해 다음 명령을 계산합니다.','12-04','피드백과 비례 제어'],
+ [13,15,'로봇공학과 시뮬레이션','한 관절의 제어기를 여러 축에 적용합니다. 로봇의 이동 경로를 설계하고 ROS 2와 시뮬레이션으로 관측과 동작을 기록합니다.','13-03','관절 각도와 로봇의 위치'],
+ [16,18,'로봇 AI와 시스템 통합','앞서 기록한 관측과 명령으로 동작을 학습시킵니다. 모델을 임베디드 리눅스에서 실행하고 기존 제어기에 명령을 보냅니다.','17-03','임베디드 장치용 모델의 양자화']
 ];
 const courseHashes=['course','intro','audience','outcomes','syllabus','start'];
 function courseIndex(){
  return pathways.map(([start,end,name,lead,lab,sample],i)=>{
   const links=keys.filter(k=>k>=start&&k<=end).map(k=>`<div class="co-chapter">
     <div><a href="#${slug(k,1)}/theory"><b>${pad(k)}</b> ${esc(BOOK[k].title)}</a><span>${BOOK[k].lessons.length}개 수업</span></div>
+    <p class="co-handoff">${esc(BOOK[k].connection[1])}</p>
     <div class="co-lessons">${BOOK[k].lessons.map((l,j)=>`<a href="#${slug(k,j+1)}/theory"><small>${pad(j+1)}</small>${esc(l.title)}${state.done[slug(k,j+1)]?ico('check'):''}</a>`).join('')}</div>
     <a class="co-artifact" href="#${slug(k,1)}/seminar">${ico('book-open')}<span>심화 이론 · ${esc(BOOK[k].seminar.title)}</span>${ico('arrow-right')}</a><br>
     <a class="co-artifact" href="#${slug(k,BOOK[k].lessons.length)}/portfolio">${ico('file-code')}<span>응용 과제 · ${esc(BOOK[k].evidence.artifact)}</span>${ico('arrow-right')}</a></div>`).join('');
@@ -31,26 +32,21 @@ function courseIntro(){
    <div class="co-text">
    <div class="co-label">${ico('book-open')} 인터랙티브 교과서 <span></span> 임베디드 풀스택</div>
    <h1>피지컬 AI 임베디드<br><em>0 to 100</em></h1>
-   <p>컴퓨터 구조와 운영체제부터 로봇 제어와 AI까지.<br class="co-wide"> 기초 원리를 배우고 직접 만들어 보며, 원하는 장치와 서비스에 응용합니다.</p>
+   <p>C로 하드웨어를 제어하는 기초부터 시작합니다.<br class="co-wide"> 직접 만든 제어기의 동작을 기록해 모델을 학습시키고, 그 모델을 기기에서 실행합니다.</p>
    <div class="co-facts"><span>${ico('layers')}${keys.length}개 단원 · ${total}개 수업</span><span>${ico('terminal')}브라우저 실습</span><span>${ico('box')}6단계 종합설계</span></div>
    <div class="co-actions"><a class="co-start" href="${jump}">${ico('play')}${label}</a><a class="co-outline" href="#syllabus">교과과정 보기</a><a class="co-outline" href="#practice">실습편 열기</a></div>
    ${returning?`<div class="co-last">최근 수업　${recent.id}　${esc(recent.l.title)}　<a href="#01-01/theory">처음부터 보기</a></div>`:''}
    </div></div></div>
   <section class="co-wrap co-split co-block" id="intro">
     <div><div class="co-kicker">과정 소개</div>
-    <h2>피지컬 AI의 작동 원리</h2>
-    <p>피지컬 AI는 학습한 모델을 활용해 주변 환경을 인식하고 목표에 맞는 행동을 선택합니다. 제어기는 그 결정을 실제 움직임으로 바꾸고, 센서는 결과를 다시 측정합니다.</p>
-    <p>기기에 내장된 컴퓨터와 이를 구동하는 소프트웨어를 임베디드 시스템이라고 합니다. 센서를 읽는 코드에서 시작해 로봇의 움직임을 제어하고, 시연을 보고 행동을 배우는 시스템까지 직접 구현합니다.</p>
-    <div class="hb-links">${handLink('audience','수강 대상')}${handLink('outcomes','학습 목표')}</div></div>
-    <div class="co-loop" role="group" aria-label="인식, 판단, 제어와 피드백">
-     <div class="co-flow">
-      <div>${ico('radar')}<b>인식</b><span>환경과 상태 파악</span></div>${ico('arrow-right')}
-      <div>${ico('brain-circuit')}<b>판단</b><span>목표에 맞는 행동 선택</span></div>${ico('arrow-right')}
-      <div>${ico('cog')}<b>제어</b><span>장치의 동작 조절</span></div>
-     </div>
-     <div class="co-return"><span>피드백</span></div>
-     <p>동작 결과를 측정해 다음 행동에 반영합니다.</p>
-    </div>
+    <h2>임베디드 기초부터<br>피지컬 AI까지</h2>
+    <p>컴퓨터 구조와 C부터 운영체제, 제어공학과 AI까지 배웁니다. 각 단계에서 만든 소프트웨어를 다음 단계에 이어 쓰면서 하나의 장치를 완성합니다.</p>
+    <p>로봇 팔을 예로 들어 봅시다. 펌웨어가 센서에서 관절 각도를 읽으면 제어기는 목표 각도와 비교해 다음 명령을 계산합니다. 이때 목표와 현재 각도, 명령을 짝지어 기록하면 로봇의 동작을 가르칠 시연 데이터가 됩니다.</p>
+    <p>마지막에는 학습한 모델을 리눅스에 올려 처음 만든 제어기에 명령을 보냅니다. 같은 구조를 활용해 원하는 장치와 자동화 기능을 설계하는 것이 이 과정의 목표입니다.</p>
+    <div class="hb-links">${handLink('syllabus','교과과정 보기')}${handLink('integration','완성한 시스템 살펴보기')}</div></div>
+    <nav class="co-thread" aria-label="실습 단계별 학습 내용">
+    ${stages.map(([key,title],i)=>`<a href="#${key}"><span>${pad(i+1)}</span><div><b>${['컴퓨터 구조와 C','MCU와 Zephyr RTOS','임베디드 리눅스','통신과 피드백 제어','로봇공학과 ROS 2','모방 학습과 엣지 AI'][i]}</b><small>${['관절 위치를 계산하는 펌웨어 작성','펌웨어에 주기 실행과 직렬 통신 추가','커널과 드라이버를 갖춘 상위 컴퓨터 구성','두 컴퓨터를 연결해 관절 위치 조절','여러 관절을 제어하고 동작 기록','기록한 동작을 학습하고 기기에서 실행'][i]}</small></div>${ico('arrow-right')}</a>`).join('')}
+    </nav>
   </section>
   <div class="co-band"><section class="co-wrap co-block" id="audience">
    <div class="co-kicker">수강 대상</div><h2>전자·컴퓨터공학 학부생과 개발자를 위한 과정</h2>
@@ -63,8 +59,8 @@ function courseIntro(){
    ${prepLessons()}
   </section></div>
   <section class="co-wrap co-block" id="outcomes">
-   <div class="co-kicker">학습 목표</div><h2>원리를 이해하고 내 아이디어를 구현하기</h2>
-   <p>센서와 프로세서가 작동하는 원리부터 기기에 운영체제를 올리고 AI를 연결하는 과정까지 차례로 경험합니다. 배운 기술을 조합해 자신이 만들고 싶은 제품이나 업무에 필요한 기능을 구현하는 것이 목표입니다.</p>
+   <div class="co-kicker">학습 목표</div><h2>배운 기술로 원하는 장치 설계하기</h2>
+   <p>제품의 목적에 맞게 소프트웨어가 맡을 일을 나누고, 각 부분을 연결하는 방법을 익힙니다. 센서 모듈과 자동화 장비, 이동 로봇, 로봇 팔에 같은 원리를 응용할 수 있습니다.</p>
    <div class="co-goals">
    <div><b>하드웨어를 코드로 다룹니다.</b><p>센서 신호를 읽고 데이터를 저장하거나, 타이머를 이용해 원하는 주기로 장치를 움직입니다.</p></div>
    <div><b>기기에 운영체제를 올립니다.</b><p>MCU에 Zephyr를 적용하고 ARM64 리눅스 커널을 빌드합니다. 보드에 맞춰 주변장치와 드라이버를 설정합니다.</p></div>
@@ -73,7 +69,7 @@ function courseIntro(){
    </div></section>
   <section class="co-wrap co-block" id="syllabus">
    <div class="co-kicker">교과과정</div><div class="co-line"><h2>6단계로 배우는 18개 단원</h2><button id="co-expand" aria-expanded="false">모두 펼치기</button></div>
-   <p>단원마다 수업 8개와 설계 과제 1개가 있습니다. 각 단계를 펼쳐 수업과 응용 과제를 확인하세요.</p>
+   <p>단원마다 수업 8개와 설계 과제 1개가 있습니다. 각 단계를 펼치면 배운 내용을 실제로 적용하는 종합설계 실습과 연결됩니다.</p>
    <div class="co-list">${courseIndex()}</div>
   </section>
   <div class="co-band"><section class="co-wrap co-block" id="co-final">

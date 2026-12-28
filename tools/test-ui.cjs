@@ -8,6 +8,7 @@ let scenes=0, tests=0;
 const check = (ok,name)=>{if(!ok)throw Error(id+' '+name)};
 for(let p=1;p<=18;p++){
  part=p; chapter=BOOK[p];const f=FIELD[p],d=DEEP[p];id=String(p);
+ check(chapter.connection?.length===4&&chapter.connection.every(x=>x.length>6),'chapter continuity');
  const h=chapter.seminar;
  check(h&&h.sections.length>=4&&h.dialog.length>=3&&h.sources.every(x=>x.length===3&&x[1].startsWith('https://'))&&h.sources.length>=2,'seminar data');
  check(!/undefined|\[object Object\]/.test(seminar()),'seminar panel');
@@ -21,6 +22,8 @@ for(let p=1;p<=18;p++){
    // 17-08 explicitly teaches how NaN compares with finite model outputs.
    check(!/undefined|NaN|\[object Object\]/.test(id==='17-08'?s.replaceAll('NaN과',''):s),'invalid text '+fn.name);
    check(!/<button\b[^>]*>(?:(?!<\/button>)[\s\S])*?<button\b/.test(s),'nested buttons');
+   if(fn===theory&&idx===1)check(s.includes(chapter.connection[0]),'chapter opening');
+   if(fn===quiz&&idx===8)check(s.includes('풀이와 설계 이유')&&s.includes('href="#'+(p===18?'integration':slug(p+1,1)+'/theory')+'"'),'chapter close');
    if(fn===theory)check(s.includes('class="panel stack principle"')===(idx===1),'principle');
    if(fn===lab)check(s.includes('id="portfolio"')&&s.includes('data-record="data"')&&s.includes('id="run-pipeline"')===(p===18),'portfolio');
    if(fn===quiz)check(s.includes('class="panel stack review"')===(idx===chapter.lessons.length),'review');
@@ -93,7 +96,7 @@ for(const n of keys){
  const a=BOOK[n].evidence;
  check(['artifact','build','measure','extend','question'].every(k=>a[k]?.trim())&&intro.includes('#'+slug(n,8)+'/portfolio'),'portfolio link '+n)
 }
-check(intro.includes('0 to 100')&&intro.includes('co-basics')&&intro.includes('co-loop'),'foundations');
+check(intro.includes('0 to 100')&&intro.includes('co-basics')&&intro.includes('co-thread')&&intro.includes('임베디드 기초부터')&&!intro.includes('피지컬 AI의 작동 원리'),'foundations');
 check(pathways.flatMap(([a,b])=>keys.filter(p=>p>=a&&p<=b)).join()===keys.join(),'chapter order');
 for(const [a,b,name,lead,lab] of pathways){
  const sample=all.find(x=>x.id===lab);

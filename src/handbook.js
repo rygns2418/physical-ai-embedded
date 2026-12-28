@@ -21,12 +21,18 @@ function courseBar(){
    <nav aria-label="과정 둘러보기"><a href="#intro">과정 소개</a><a href="#syllabus">교과과정</a><a href="#practice">실습편</a><a href="#materials">준비물</a><a href="#projects">종합 프로젝트</a></nav>
    <button data-do="settings" class="co-settings">${ico('notebook-pen')}학습 기록</button></div></div>`
 }
-const zipButton=()=>`<button class="hb-zip" data-do="platform">${ico('download')}통합 실습 소스 ZIP</button>`;
+const zipButton=()=>`<button class="hb-zip" data-do="platform">${ico('download')}완성 예제 ZIP</button>`;
 const handLink=(dest,name)=>`<a class="hand-link" href="#${dest}">${esc(name)} ${ico('arrow-right')}</a>`;
 function practiceIndex(){
  return `<div class="hb-banner ds-practice"><div><h2>임베디드 로봇 시스템 종합설계</h2><p>18개 단원의 설계 내용을 이어서 2축 로봇 팔을 구현합니다. 각 단계의 소스와 상세 실습서를 함께 제공합니다.</p></div>${handLink('projects','6단계 설계 과정')}</div>
- <h2>단원별 실습</h2><p>기본 실습과 설계 과제는 브라우저에서 실행합니다. 확장 실습은 해당 단원의 개발 환경이 필요합니다.</p>
- <div class="hb-chapters">${keys.map(k=>`<article><small>${pad(k)}단원 · ${esc(BOOK[k].title)}</small><h3>${esc(FIELD[k].title)}</h3><div>${[['01/lab','기본 실습'],['08/design','설계 과제'],['01/field','확장 실습'],['01/seminar','심화 이론']].map(([slug,title])=>`<a href="#${pad(k)}-${slug}">${title}</a>`).join('')}</div></article>`).join('')}</div>
+ <h2>단원별 실습</h2><p>각 단계의 기본 실습과 설계 과제를 브라우저에서 먼저 실행합니다. 이어서 종합설계에서 앞 단계의 코드에 새 기능을 추가합니다. 장비를 이용한 확장 실습은 단원별로 선택할 수 있습니다.</p>
+ ${pathways.map(([a,b,name],i)=>`<section class="hb-unit">
+ <div class="hb-stage"><h3>${i+1}단계 · ${name}</h3>${handLink(stages[i][0],'종합설계 '+pad(i+1))}</div>
+ <p>${stages[i][2]}</p>
+ <div class="hb-chapters">${keys.filter(k=>k>=a&&k<=b).map(k=>`<article><small>${pad(k)}단원 · ${esc(BOOK[k].title)}</small><h4>${esc(FIELD[k].title)}</h4><div>${[['01/lab','기본 실습'],['08/design','설계 과제'],['01/field','확장 실습'],['01/seminar','심화 이론']].map(([slug,title])=>`<a href="#${pad(k)}-${slug}">${title}</a>`).join('')}</div></article>`).join('')}</div>
+ <a class="hb-finish" href="#${stages[i][0]}"><b>${stages[i][3]}</b><span>${stages[i][4]}</span>${ico('arrow-right')}</a>
+ </section>`).join('')}
+ <div class="hb-banner ds-practice"><div><h2>시스템 통합 실습</h2><p>앞에서 만든 펌웨어와 리눅스, 제어기와 AI를 함께 실행한 기록을 살펴보고 로봇 팔의 경로를 설계합니다.</p></div>${handLink('integration','통합 실습 열기')}</div>
  <h2>개발 환경별 실습서</h2><div class="hb-links">${['mcu-lab','linux-lab','capstone','policy-lab','advanced'].map(k=>handLink(k,sections[k][1])).join('')}</div>
  <h2 class="ds-applied">응용 실습</h2><p>동작을 비교하는 두 가지 모형입니다. 아래 실습은 각각 독립적으로 실행할 수 있습니다.</p><div class="hb-links">${handLink('18-01/field','회전대 추종 실험')}${handLink('18-08/design','두 바퀴 카트 설계')}${handLink('18-08/pipeline','C 프레임과 카트 제어')}</div>`
 }
@@ -74,7 +80,7 @@ function workbook(name){
  const menu=page?`<details class="hand-toc"><summary>이 페이지의 실습 순서</summary>${page.toc.map((t,i)=>`<button data-block="${i+1}">${esc(t)}</button>`).join('')}</details>`:'';
  return courseBar()+`<main tabindex="-1" id="co-main" class="hand-main">
  <div class="hand-top"><div class="co-wrap"><div class="co-kicker">${esc(eyebrow)}</div><h1>${esc(title)}</h1><p>${esc(lead)}</p>
- <div class="hb-links">${name==='materials'?handLink('practice','실습편 열기'):handLink('materials','실습 준비물')} ${zipButton()}</div></div></div>
+ <div class="hb-links">${stage>=0||name==='practice'||name==='materials'?starterButton():''} ${zipButton()} ${stage>=0?`<button class="ds-jump" data-jump-workshop>구현 과제 ${ico('arrow-right')}</button>`:name==='integration'?`<button class="ds-jump" data-open-trajectory>내 경로 설계 ${ico('arrow-right')}</button>`:''} ${name==='materials'?handLink('practice','실습편 열기'):handLink('materials','실습 준비물')}</div></div></div>
  <div class="co-wrap hand-body ${page?'hand-narrow':''}">
  ${name==='practice'?practiceIndex():''}
  ${stage>=0?stagePrelude(stage):''}
@@ -84,7 +90,7 @@ function workbook(name){
  ${name==='materials'?'<section id="supply-box">'+supplyList()+'</section>':''}
  ${name==='capstone'?traceExplorer():''}
  ${menu}${page?'<article class="hand-doc">'+page.html+'</article>':''}
- ${stage>=0?stageAfter(stage):''}
+ ${stage>=0?workshop(stage)+stageAfter(stage):''}
  <div class="hb-links hb-end">${parent?handLink(parent[0],'설계 과정으로 돌아가기'):''}${name!=='projects'?handLink('projects','종합설계 전체 과정'):''}${name!=='practice'?handLink('practice','단원별 실습'):''}${handLink('syllabus','교과과정')}</div>
  </div></main>`
 }
@@ -100,6 +106,8 @@ function handControl(b){
  const d=b.dataset;
  if(d.track){state.materialTrack=d.track;if(d.track==='web')state.withRos=false;persist();$('#supply-box').innerHTML=supplyList();$('[data-track="'+d.track+'"]').focus({preventScroll:true})}
  if(d.block)$('#lesson-block-'+Number(d.block))?.focus();
+ if('jumpWorkshop' in d){const task=$('.ds-task');task.focus({preventScroll:true});task.scrollIntoView({block:'start'})}
+ if('openTrajectory' in d){const edit=$('.ds-custom');edit.open=true;$('summary',edit).focus({preventScroll:true});edit.scrollIntoView({block:'start'})}
  if('handCopy' in d)copyText(b.nextElementSibling.textContent)
 }
 function seminar(){

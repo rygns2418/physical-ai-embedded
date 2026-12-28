@@ -33,11 +33,10 @@ python3 mcu/tests/probe.py --elf mcu/build-qemu/zephyr/zephyr.elf
 
 먼저 보드 디렉터리를 읽고 `axis_m3.dts`에서 `chosen`과 `aliases`가 다른 역할을 하는 이유를 찾는다. `chosen`의 플래시와 SRAM은 부팅 가능한 이미지 배치에 사용된다. `joint-uart`는 애플리케이션이 읽는 이름이다. 핀과 장치 번호가 달라져도 애플리케이션은 이 이름을 계속 사용한다.
 
-직접 구성하려면 실습 전용 `my-bsp`에 보드 정의를 복사하고 `axis_m3.dts`의 UART0 부분을 직접 작성한다. 기본 파일은 비교용으로 남겨 둔다. `my-bsp`가 이미 있다면 다른 새 이름을 사용한다.
+실습용 ZIP의 `bsp/boards/others/axis_m3/axis_m3.dts`에 별칭과 UART0 구성을 추가한다. `mcu/boards/qemu_cortex_m3.overlay`에서 어떤 속성을 선언했는지 먼저 살펴보자. 다음 명령은 완성한 `bsp`를 독립된 보드 루트로 사용한다.
 
 ```bash
-cp -R bsp my-bsp
-west build -b axis_m3 -d mcu/build-axis mcu -- -DBOARD_ROOT="$PWD/my-bsp"
+west build -b axis_m3 -d mcu/build-axis mcu -- -DBOARD_ROOT="$PWD/bsp"
 grep -E 'joint-uart|current-speed' mcu/build-axis/zephyr/zephyr.dts
 grep -E '^CONFIG_(BOARD|SYS_CLOCK_TICKS_PER_SEC|UART_STELLARIS_PORT_)' mcu/build-axis/zephyr/.config
 python3 mcu/tests/probe.py --elf mcu/build-axis/zephyr/zephyr.elf

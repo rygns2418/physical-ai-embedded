@@ -31,7 +31,7 @@ onmessage=async ({data})=>{
   if(data.bundle){boot=setup(data.bundle);await boot;return}
   await boot;
   let out='',err='';
-  py.setStdout({batched:s=>{if(out.length<30000)out+=s+'\n'}});
+  py.setStdout({batched:s=>{if(out.length<(data.designRun?150000:30000))out+=s+'\n'}});
   py.setStderr({batched:s=>{if(err.length<5000)err+=s+'\n'}});
   const g=py.toPy({__name__:'__main__'});
   try {

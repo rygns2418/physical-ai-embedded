@@ -7,6 +7,27 @@ const stages=[
  ['motion','로봇 기구학과 궤적 제어','작업 좌표를 두 관절의 각도로 변환합니다. 로봇 팔의 경로를 계획하고 ROS 2에서 움직임을 관찰합니다.','2축 로봇 팔 모델과 궤적 생성기','이 제어기가 보낸 명령과 응답이 다음 단계의 모방 학습 데이터가 됩니다.',['robot']],
  ['edge-ai','로봇 모방 학습과 엣지 추론','이전 단계의 제어 동작을 시연 데이터로 수집합니다. 두 관절의 명령을 예측하는 모델을 학습하고 ARM64에 탑재합니다.','학습 모델과 ARM64 추론 프로그램','마지막에는 기존 제어기와 학습 모델로 같은 경로를 실행해 로봇 팔의 움직임을 비교합니다.',['policy-lab','learning','advanced']]
 ];
+const workshopTasks=[
+ ['한 주기 동안의 위치 갱신', '입력은 현재 위치 pos, 목표 goal, 경과 시간 dt입니다. 목표의 방향을 유지하며 최대 JOINT_STEP × dt만큼 이동한 위치를 반환하세요. 목표를 지나치지 않아야 합니다.', '현재 100, 목표 −20, 경과 10 ms이면 60입니다. 차이가 한 번의 이동량보다 작으면 목표가 그대로 답입니다.', '호스트 C 시험으로 위치가 바뀌는 방향과 시점을 확인한 뒤 bare/run.sh로 부팅하세요.'],
+ ['가상 보드의 직렬 포트 구성', '보드의 루트 노드에 joint-uart 별칭을 추가하고 uart0을 115200 baud, 8N1로 활성화하세요. 하드웨어 흐름 제어는 사용하지 않습니다.', '애플리케이션에서 DT_ALIAS(joint_uart)가 어느 장치를 참조할지 정합니다. Zephyr가 제공하는 SoC 노드를 다시 선언할 필요는 없습니다.', '본문의 west build 명령으로 axis_m3 이미지를 만드세요. 검사기는 최종 설정을 읽고 실제 ELF를 QEMU에서 실행합니다.'],
+ ['리눅스 장치 트리와 드라이버 연결', '오버레이에 book-axis 노드를 작성하세요. linux/book_limit.c의 장치 식별자와 속성 이름을 찾고 상한을 800 mrad로 설정합니다. 장치 상태는 okay입니다.', 'of_device_id의 compatible 값과 device_property_read_u32의 key가 필요합니다. 범위는 문자열 대신 32비트 셀 하나로 표현합니다.', '커널 빌드 후 bash linux/build.sh dtb를 실행하세요. 검사기는 DTB 속성 세 개를 읽고 부팅한 커널에 명령을 보냅니다.'],
+ ['위치 피드백 함수 구현', '목표 ref와 지난 관측 last의 차이에 gain을 곱하고 지난 위치에 더하세요. 최종 명령은 제공한 limit 함수로 반올림하고 제한합니다.', '입력이 ref=600, last=160이고 gain=0.65라면 명령은 446 mrad입니다. 음수 방향도 같은 식을 적용하세요.', '외부 패키지는 필요 없습니다. 입력과 반환값을 비교한 다음 같은 함수로 관절의 시간 응답을 계산합니다.'],
+ ['두 관절의 역기구학 구현', '목표 좌표 xy를 두 관절의 위치로 바꾸세요. 팔꿈치가 양의 각도로 접힌 해를 사용하고, 영점 보정 뒤 mrad 정수 두 개를 반환합니다. 도달할 수 없는 좌표에는 ValueError를 발생시키세요.', '실수 계산에서 1을 아주 조금 넘어서는 오차를 허용한 뒤 acos의 범위를 제한하세요. 두 관절 모두 ±800 mrad 안에 있어야 합니다.', '4단계 함수를 먼저 완성하세요. 검사기는 순기구학으로 좌표를 복원하고 세 지점을 지나는 전체 경로를 확인합니다.'],
+ ['가중치의 채널별 양자화', '출력마다 양의 스케일과 정수 가중치 배열을 계산합니다. 반환하는 딕셔너리의 키는 bits, scales, codes입니다. 2~8비트를 지원하고 절댓값이 모두 0인 행에는 스케일 1을 사용하세요.', '4비트일 때 대칭 범위는 −7부터 7입니다. 가중치 행이 [3.5, 0, −3.5]라면 스케일은 0.5이고 코드는 [7, 0, −7]입니다.', '4·5단계 함수가 필요합니다. 검사기는 시연 데이터를 만들고 모델을 학습한 뒤 16개 목적지에서 도착 오차를 비교합니다.']
+];
+const starterButton=()=>`<button class="hb-zip" data-do="starter">${ico('download')}실습용 ZIP</button>`;
+function workshop(i){
+ const [title,exercise,hint,run]=workshopTasks[i], task=PLATFORM.tasks[stages[i][0]];
+ const snippet=code=>`<div class="hand-code"><button type="button" data-hand-copy>복사</button><pre tabindex="0"><code>${esc(code)}</code></pre></div>`;
+ return `<section class="ds-task" tabindex="-1">
+ <div class="ds-subtitle">직접 설계하기　/　${pad(i+1)}</div><h2>${title}</h2>
+ <p>${exercise}</p><p class="ds-filename"><b>수정할 파일</b><code>${esc(task.file)}</code></p>
+ <p>실습용 ZIP을 처음 한 번 풀고 <code>student/platform</code>에서 작업합니다. 이전 단계의 파일을 그대로 사용하세요. <code>TODO ${pad(i+1)}</code>가 있는 아래 부분을 교체합니다.</p>
+ <details><summary>작성할 부분과 힌트</summary>${snippet(task.blank)}<p>${hint}</p></details>
+ <details><summary>참고 구현 보기</summary>${snippet(task.answer)}</details>
+ <h3>실행 방법</h3><p>${run}</p>${snippet('python3 check.py '+(i+1))}
+ </section>`
+}
 const unitDesign=[
  null,
  [7,'각도와 시각을 정수로 표현하고, 단위와 값의 범위를 정합니다.'],
@@ -43,7 +64,7 @@ function designList(){
 }
 function stagePrelude(i){
  const [a,b]=pathways[i], [,,,out,handoff]=stages[i];
- return `<section class="ds-prereq"><div class="ds-subtitle">${unitRange(i)} · 연계 수업</div>
+ return `<section class="ds-prereq">${i?`<a href="#${stages[i-1][0]}"><b>이전 단계에서 만든 것</b><span>${stages[i-1][3]}</span>${ico('arrow-right')}</a>`:''}<div class="ds-subtitle">${unitRange(i)} · 연계 수업</div>
  ${keys.filter(k=>k>=a&&k<=b).map(k=>`<a href="#${slug(k,unitDesign[k][0])}/theory"><b>${pad(k)}　${esc(BOOK[k].title)}</b><span>${unitDesign[k][1]}</span>${ico('arrow-right')}</a>`).join('')}
  <div class="ds-pass"><h3>${out}</h3><p>${handoff}</p></div></section>`
 }
@@ -58,10 +79,24 @@ function projectHome(){
  <div class="hand-top"><div class="co-wrap ds-hero"><div><div class="co-kicker">종합 프로젝트　/　01–18단원</div>
  <h1>임베디드 로봇 시스템 종합설계</h1><p>관절 하나를 움직이는 펌웨어부터 두 관절을 함께 제어하는 AI 모델까지, 하나의 로봇 시스템을 여섯 단계에 걸쳐 설계합니다.</p>
  <p>공통 실습 장치는 가상의 2축 로봇 팔입니다. 작업할 지점을 좌표로 지정하면 팔 끝이 그 경로를 따라 움직입니다.</p>
- <div class="hb-links">${zipButton()} ${handLink('integration','통합 실습')} ${handLink('materials','준비물')}</div></div>${armPlayer(true)}</div></div>
- <div class="co-wrap hand-body ds-home"><h2>설계 교과과정</h2>
- <p>1단계부터 진행하면 앞에서 만든 코드와 이미지를 이어서 씁니다. 로봇 제어나 AI부터 공부할 때는 4단계부터 제공된 Python 모형으로 시작할 수 있습니다.</p>
+ <div class="hb-links">${starterButton()} ${zipButton()} ${handLink('materials','준비물')}</div></div>${armPlayer(true)}</div></div>
+ <div class="co-wrap hand-body ds-home"><div class="ds-overline"><h2>설계 교과과정</h2>${handLink('integration','시스템 통합 실습')}</div>
+ <p>1단계부터 진행하면 앞에서 만든 코드와 부팅 이미지를 다음 단계에 사용합니다. 로봇 제어나 AI부터 공부할 때는 4단계부터 제공된 Python 모형으로 시작할 수 있습니다.</p>
+ <p class="ds-how">직접 구현할 때는 <b>실습용 ZIP</b>을, 전체 동작부터 실행할 때는 <b>완성 예제 ZIP</b>을 사용하세요.</p>
  ${designList()}<div class="hb-links hb-end">${handLink('syllabus','전체 교과과정')}${handLink('practice','단원별 실습')}${handLink('materials','실습 준비물')}</div></div></main>`
+}
+function armWorksheet(){
+ return `<details class="ds-custom"><summary>내 작업 경로 설계하기</summary>
+ <p>세 작업점의 좌표와 이동에 쓸 표본 수를 정하세요. 브라우저에서 완성 예제의 Python 코드를 실행해 두 경로를 새로 계산합니다. 아래 결과는 PC 모형에서 계산한 값입니다.</p>
+ <div class="ds-points"><b>작업점</b><b>x (mm)</b><b>y (mm)</b>
+ ${[[260,60],[210,180],[190,70]].map(([x,y],i)=>{
+   const name='ABC'[i];
+   return `<b>${name}</b>${[x,y].map((v,col)=>`<input aria-label="작업점 ${name} ${col?'y':'x'} 좌표" data-xy type="number" min="-320" max="320" step="1" value="${v}" required>`).join('')}`
+ }).join('')}</div>
+ <label class="ds-time">구간당 이동 표본 수<select id="ds-length">${[12,24,36,48,60].map(n=>`<option value="${n}" ${n===24?'selected':''}>${n}회 · ${(n*.04).toFixed(2)}초</option>`).join('')}</select></label>
+ <div class="ds-buttons"><button type="button" id="run-arm">${ico('play')}경로 계산</button><button id="ds-default">QEMU 기록으로 복원</button></div>
+ <p id="arm-output" role="status">처음 실행할 때 Python 환경을 준비합니다.</p>
+ <div id="ds-custom-result" hidden></div></details>`
 }
 function armPlayer(compact=false){
  return `<section class="ds-player ${compact?'ds-preview':'ds-detail'}" aria-label="로봇 팔 실행 기록">
@@ -71,26 +106,31 @@ function armPlayer(compact=false){
  <div class="ds-slider"><button type="button" id="ds-play" aria-label="실행 기록 재생">${ico('play')}</button>
  <input aria-label="실행 기록 순서" type="range" min="1" max="108" value="50" id="ds-sample">
  <output for="ds-sample" id="ds-counter">50 / 108</output></div>
- <div class="ds-info"></div>${compact?'':`<p class="ds-legend">점선은 계획한 경로, 실선은 응답에서 계산한 팔 끝의 이동 경로입니다. A·B·C는 세 작업점입니다. 명령을 보낸 순간과 관절이 목표에 도달한 순간을 비교하세요.</p>`}</section>`
+ <div class="ds-info"></div>${compact?'':`<p class="ds-legend">점선은 계획한 경로, 실선은 응답에서 계산한 팔 끝의 이동 경로입니다. A·B·C는 세 작업점입니다. 명령을 보낸 순간과 관절이 목표에 도달한 순간을 비교하세요.</p>${armWorksheet()}`}</section>`
 }
-function armView(mode,idx,compact){
- const rows=PLATFORM.arm[mode],r=rows[idx];
+function armView(mode,idx,compact,traces=PLATFORM.arm){
+ const rows=traces[mode],r=rows[idx];
  const [n,tx,ty,c1,c2,q1,q2,px,py,error]=r;
- const x=u=>53+u*.85,y=v=>176-v*.85;
+ const per=rows.length/3;
+ const heights=traces===PLATFORM.arm?[]:[...traces.control,...traces.edge].flatMap(v=>[v[2],v[8],180*Math.sin(v[5]/1000)]);
+ const bottom=Math.min(-70,...heights),top=Math.max(191,...heights);
+ const scale=Math.min(.85,219/(top-bottom));
+ const y0=14+top*scale, spacing=50*scale;
+ const x=u=>53+u*scale,y=v=>y0-v*scale;
  const joint=(cx,cy,rad,color)=>`<circle cx="${cx}" cy="${cy}" r="${rad}" fill="${color}"/>`;
  const segment=(a,b,c,d,w,color)=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${color}" stroke-linecap="round" stroke-width="${w}"/>`;
  const ex=x(180*Math.cos(q1/1000)),ey=y(180*Math.sin(q1/1000));
  const poly=(end,a,b)=>rows.slice(0,end).map(p=>x(p[a]).toFixed(2)+','+y(p[b]).toFixed(2)).join(' ');
  const title=`${['A','B','C'][n-1]} 방향, 현재 좌표 ${px.toFixed(1)}, ${py.toFixed(1)} mm`;
  const svg=`<svg viewBox="0 0 370 251" role="img" aria-label="${title}">
- <defs><pattern id="arm-grid" width="42.5" height="42.5" x="10.5" y="6" patternUnits="userSpaceOnUse"><path d="M42.5 0H0V42.5" stroke="#dce2f4" stroke-width="1.5" fill="none"/></pattern></defs>
+ <defs><pattern id="arm-grid" width="${spacing}" height="${spacing}" x="${x(-50)}" y="${y(50)}" patternUnits="userSpaceOnUse"><path d="M${spacing} 0H0V${spacing}" stroke="#dce2f4" stroke-width="1.5" fill="none"/></pattern></defs>
  <rect x="11" y="6" width="340" height="239" fill="url(#arm-grid)"/>
- <path d="M53 224V20M20 176H337" stroke="#b7c1da" fill="none" stroke-width="1.4"/>
- <g font-size="14" font-weight="600" fill="#647292"><text x="65" y="23">y</text><text x="336" y="170">x</text><text x="65" y="227">50 mm / 칸</text></g>
- <polyline points="${poly(108,1,2)}" stroke="#857bce" stroke-dasharray="5 4" stroke-width="2" fill="none"/>
- ${[35,71,107].map((m,i)=>{const a=x(rows[m][1]),b=y(rows[m][2]);return joint(a,b,6,'#d8def2')+joint(a,b,3,'#6673a8')+`<text x="${a+[10,11,-21][i]}" y="${b+[5,4,7][i]}" font-weight="750" font-size="16" fill="#364868">${['A','B','C'][i]}</text>`}).join('')}
- ${segment(53,176,ex,ey,17,'#5548d7')+segment(ex,ey,x(px),y(py),13,'#178d87')}
- ${joint(53,176,17,'#283760')+joint(53,176,8,'#fff')+joint(ex,ey,13,'#283760')+joint(ex,ey,6,'#fff')}
+ <path d="M53 232V15M20 ${y0}H337" stroke="#b7c1da" fill="none" stroke-width="1.4"/>
+ <g font-size="14" font-weight="600" fill="#647292"><text x="65" y="23">y</text><text x="336" y="${y0-6}">x</text><text x="65" y="239">50 mm / 칸</text></g>
+ <polyline points="${poly(rows.length,1,2)}" stroke="#857bce" stroke-dasharray="5 4" stroke-width="2" fill="none"/>
+ ${[per-1,per*2-1,per*3-1].map((m,i)=>{const a=x(rows[m][1]),b=y(rows[m][2]);return joint(a,b,6,'#d8def2')+joint(a,b,3,'#6673a8')+`<text x="${a+[10,11,-21][i]}" y="${b+[5,4,7][i]}" font-weight="750" font-size="16" fill="#364868">${['A','B','C'][i]}</text>`}).join('')}
+ ${segment(53,y0,ex,ey,17,'#5548d7')+segment(ex,ey,x(px),y(py),13,'#178d87')}
+ ${joint(53,y0,17,'#283760')+joint(53,y0,8,'#fff')+joint(ex,ey,13,'#283760')+joint(ex,ey,6,'#fff')}
  <polyline points="${poly(idx+1,7,8)}" stroke="#ed8428" stroke-linejoin="round" stroke-width="3.6" fill="none"/>
  ${joint(x(tx),y(ty),6,'#5b50df')+joint(x(px),y(py),8,'#fff')+joint(x(px),y(py),5,'#e9700c')}
  </svg>`;
@@ -105,21 +145,21 @@ function armView(mode,idx,compact){
 }
 function bindArm(){
  const box=$('.ds-player'), sample=$('#ds-sample'),play=$('#ds-play');
- let active='control',timer=0;
+ let active='control',timer=0,traces=PLATFORM.arm;
  const draw=()=>{
-  const [svg,info]=armView(active,+sample.value-1,box.classList.contains('ds-preview'));
-  $('.ds-armchart',box).innerHTML=svg;$('.ds-info',box).innerHTML=info;$('#ds-counter').value=sample.value+' / 108'
+  const [svg,info]=armView(active,+sample.value-1,box.classList.contains('ds-preview'),traces);
+  $('.ds-armchart',box).innerHTML=svg;$('.ds-info',box).innerHTML=info;$('#ds-counter').value=sample.value+' / '+sample.max
  };
  function pause(){
   clearInterval(timer);timer=0;play.innerHTML=ico('play');play.setAttribute('aria-label','실행 기록 재생')
  }
  play.onclick=()=>{
   if(timer){pause();return}
-  if(+sample.value===108){sample.value=1;draw()}
+  if(+sample.value===+sample.max){sample.value=1;draw()}
   play.innerHTML='Ⅱ';play.setAttribute('aria-label','재생 일시 정지');
   timer=setInterval(()=>{
    if(!box.isConnected||document.hidden){pause();return}
-   sample.value=+sample.value+1;draw();if(+sample.value===108)pause()
+   sample.value=+sample.value+1;draw();if(+sample.value===+sample.max)pause()
   },70)
  };
  sample.oninput=()=>{pause();draw()};
@@ -127,5 +167,48 @@ function bindArm(){
   active=b.dataset.armMode;pause();
   $$('[data-arm-mode]',box).forEach(el=>el.setAttribute('aria-pressed',el===b?'true':'false'));draw()
  };
+ if($('#run-arm',box)){
+  const output=$('#arm-output'),result=$('#ds-custom-result'),options=$$('[data-xy]',box),len=$('#ds-length');
+  $('.ds-custom',box).ontoggle=e=>{if(e.target.open)preparePython()};
+  const modeName=$('[data-arm-mode="edge"]',box);
+  const change=(data,custom)=>{
+   pause();traces=data;sample.max=data.control.length;sample.value=custom?+len.value:50;
+   $('.ds-heading span',box).textContent=custom?'Python 모형':'QEMU 실행 기록';
+   modeName.textContent=custom?'학습 모델 · 8비트':'학습 모델 · ARM64';
+   draw()
+  };
+  $('#ds-default').onclick=()=>{
+   stopRun();options.forEach(el=>el.value=el.defaultValue);len.value=24;
+   result.hidden=true;output.textContent='처음 제공한 기록으로 돌아왔습니다.';change(PLATFORM.arm,false)
+  };
+  for(const el of [...options,len])el.oninput=()=>{
+   stopRun();pause();result.hidden=true;output.textContent='바꾼 내용을 적용하려면 경로를 다시 계산하세요. 그래프는 이전 결과입니다.'
+  };
+  $('#run-arm').onclick=()=>{
+   if($('#run-arm').textContent==='중지'){stopRun();return}
+   if(options.some(el=>!el.reportValidity()))return;
+   pause();
+   const v=options.map(el=>el.valueAsNumber),points=[v.slice(0,2),v.slice(2,4),v.slice(4,6)],steps=Number(len.value);
+   if(points.some(pt=>pt.some(v=>!Number.isSafeInteger(v)))||![12,24,36,48,60].includes(steps))return;
+   const source=PLATFORM.armCode+'print(json.dumps(experiment('+JSON.stringify(points)+','+steps+')))\n';
+   execute('arm',{source,display:data=>{
+    change(data,true);
+    const measure=rows=>`최대 오차 ${Math.max(...rows.map(v=>v[9])).toFixed(2)} mm · 마지막 오차 ${rows[rows.length-1][9].toFixed(2)} mm`;
+    const cmd=points.map(pair=>'--point='+pair.join(',')).join(' ')+' --steps '+steps;
+    result.innerHTML=`<b>기준 제어기</b> ${measure(data.control)}<br><b>학습 모델</b> ${measure(data.edge)}
+     <p>PC에서 같은 경로를 실행하려면 다음 명령을 사용하세요.</p>
+     <div class="hand-code"><button data-hand-copy>복사</button><pre tabindex="0"><code>python3 -m arm.demo ${cmd} --name my-arm
+python3 -m arm.learn
+python3 -m arm.demo --mode int8 ${cmd} --name my-int8</code></pre></div>
+     <button id="ds-csv">${ico('download')}두 경로 CSV 저장</button>`;
+    $('#ds-csv').onclick=()=>{
+     const csv=['model,step,segment,ref_x_mm,ref_y_mm,cmd1,cmd2,pos1,pos2,x_mm,y_mm,error_mm'];
+     for(const k of ['control','edge'])data[k].forEach((r,i)=>csv.push([k==='edge'?'int8':k,i,...r].join(',')));
+     saveFile('arm-paths.csv',csv.join('\r\n'),'text/csv;charset=utf-8')
+    };
+    result.hidden=false;
+   }})
+  }
+ }
  draw()
 }

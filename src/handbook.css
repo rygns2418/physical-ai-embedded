@@ -106,3 +106,14 @@
 .hand-doc h2:focus{outline:none}
 #course .co-actions .co-outline,#course .co-actions .co-start{padding-left:18px;padding-right:18px}
 @media(max-width:750px){.hb-console{grid-template-columns:minmax(0,1fr);gap:18px}.hb-experiment{padding:17px}.hb-controls{gap:11px}.hb-diagram{padding:8px}.hb-diagram p{margin:7px}.hb-rel{display:grid;gap:10px}.hb-controls input{height:25px}}
+
+.hb-unit{margin:40px 0 48px}
+.hb-stage{display:flex;align-items:center;justify-content:space-between;gap:6px 14px;flex-wrap:wrap}
+.hb-unit .hb-chapters{margin-top:17px;gap:12px}
+.hb-chapters article h4{margin:0;font-size:18px;line-height:1.45;letter-spacing:-.02em}
+.hb-stage h3{font-size:23px}
+.hb-stage+p{margin-top:6px}
+#course .hb-finish{display:grid;grid-template-columns:1fr 20px;gap:3px 12px;background:#f5f6ff;border-radius:12px;margin:12px 0 0;padding:14px 22px;text-decoration:none}
+#course .hb-finish:hover{background:#efefff}
+.hb-finish span{font-weight:450;font-size:16px;color:var(--co-body)}
+.hb-finish .i{grid-column:2;grid-row:1/3;align-self:center}

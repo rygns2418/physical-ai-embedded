@@ -36,6 +36,8 @@ def guide(file):
     while i<len(lines):
         line=lines[i].strip();i+=1
         if not line or line.startswith('# '):continue
+        if file.startswith('design/') and i==len(lines) and line.startswith(('[다음 단계 ·','[시스템 통합 실습](')):
+            continue  # The web reader adds previous/next navigation below the assignment.
         if line.startswith('```'):
             code=[]
             while i<len(lines) and not lines[i].strip().startswith('```'):
@@ -92,6 +94,17 @@ def quant_table():
     assert out[8]['ok'] and not out[4]['ok']
     return out
 
+def browser_experiment():
+    # Flatten only the same pure-Python functions the local exercises use.
+    pieces = []
+    for module in ["control","geometry","motion","learn","worksheet"]:
+        s = (base/f"arm/{module}.py").read_text(encoding="utf8")
+        s = s.split("if __name__")[0].split("def main():")[0]
+        pieces.append("\n".join(line for line in s.splitlines() if not line.startswith("from .")))
+    source = "\n".join(pieces) + "\nimport json\n"
+    compile(source,"arm_browser.py","exec")
+    return source
+
 def bundle():
     pages={k:guide(v) for k,v in guides.items()}
     files=sorted(p for p in base.rglob('*') if p.is_file()
@@ -103,15 +116,23 @@ def bundle():
                 'arm/arm.urdf','arm/predict.h','arm/demo.py','arm/build.sh','arm/learn.py',
                 'README.md', *guides.values()}
     assert required <= {x.relative_to(base).as_posix() for x in files}
-    buf=io.BytesIO()
-    with zipfile.ZipFile(buf,'w',zipfile.ZIP_DEFLATED,compresslevel=7) as z:
-        for p in files:
-            name=p.relative_to(root).as_posix()
-            assert p.stat().st_size<500000
-            info=zipfile.ZipInfo(name)
-            info.compress_type=zipfile.ZIP_DEFLATED
-            z.writestr(info,p.read_bytes().replace(b'\r\n',b'\n'))
-    (root/'platform-lab.zip').write_bytes(buf.getvalue())
+    import runpy
+    src = {f.relative_to(base).as_posix():f.read_bytes().replace(b'\r\n',b'\n') for f in files}
+    tasks, changed = runpy.run_path(str(root/'tools/design_starters.py'))['create'](src)
+
+    def pack(contents, target, prefix):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED, compresslevel=7) as z:
+            for name, payload in contents.items():
+                assert len(payload) < 500000
+                info = zipfile.ZipInfo(prefix + name)
+                info.compress_type=zipfile.ZIP_DEFLATED
+                z.writestr(info, payload)
+        (root/target).write_bytes(buf.getvalue())
+        return base64.b64encode(buf.getvalue()).decode()
+
+    complete = pack(src, "platform-lab.zip", "platform/")
+    starter = pack({**src, **changed}, "design-starter.zip", "student/platform/")
     trace=[]
     for name in ['baseline','alternate']:
         with open(base/'samples'/(name+'.csv'),encoding='utf8') as f:
@@ -124,7 +145,7 @@ def bundle():
             rows = [[float(r[k]) for k in ("segment","ref_x_mm","ref_y_mm","cmd1","cmd2","pos1","pos2","x_mm","y_mm","error_mm")] for r in csv.DictReader(f)]
         assert len(rows)==108 and all(rows[i][-1] < 1 for i in [35,71,107])
         arm[mode] = rows
-    return {'arm':arm, 'quant':quant_table(),'pages':pages,'zip':base64.b64encode(buf.getvalue()).decode(),'trace':trace}
+    return {'armCode':browser_experiment(), 'arm':arm, 'quant':quant_table(),'pages':pages,'zip':complete,'starter':starter,'tasks':tasks,'trace':trace}
 
 if __name__=='__main__':
     print({k:len(s['html']) for k,s in bundle()['pages'].items()})

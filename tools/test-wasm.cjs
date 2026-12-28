@@ -1,5 +1,5 @@
 const { loadPyodide } = require('../vendor/pyodide/pyodide.js');
-const { BOOK, DESIGN, FIELD }=require('../work/curriculum.json');
+const { BOOK, DESIGN, FIELD, PLATFORM }=require('../work/curriculum.json');
 (async()=>{
  const py=await loadPyodide({indexURL:require('path').resolve(__dirname,'../vendor/pyodide')});
  let bad=0,num=0;
@@ -26,5 +26,13 @@ const { BOOK, DESIGN, FIELD }=require('../work/curriculum.json');
  run(DESIGN[18].answer+'\n'+DESIGN[18].cart,'cart OK','cart');
  run(DESIGN[18].answer+'\n'+DESIGN[18].pipeline,'pipeline OK','C to control');
  run(FIELD[18].steps.find(s=>s[0]==='tracker.py')[2],'regression OK','tracker');
+ run(PLATFORM.armCode+`
+arm_result = experiment(TASK)
+assert len(arm_result['control']) == 108
+assert round(arm_result["edge"][-1][-1],3) == 0.520
+assert len(experiment(TASK,60)["edge"])==216
+assert "error" in experiment([(320,0)])
+print("arm OK")
+`,'arm OK','arm experiment');
  console.log({num,design:Object.keys(DESIGN).length,projects:2,pipeline:1,bad});if(bad)process.exitCode=1;
 })().catch(e=>{console.error(String(e).slice(-300));process.exitCode=1})

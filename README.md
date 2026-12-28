@@ -1,6 +1,6 @@
 # 피지컬 AI 임베디드 0 to 100
 
-컴퓨터가 물리 세계의 신호를 읽고 장치를 움직이는 과정을 배운다. 코드를 직접 실행하고, MCU에 Zephyr를, ARM64 시스템에 리눅스를 올리고, 로봇 제어와 AI를 조합해 원하는 기능을 만들어 보는 교과서다. 전자공학·컴퓨터공학 학부생, 개발자, 임베디드 분야에 처음 입문하는 독자를 대상으로 한다.
+임베디드 기초부터 피지컬 AI까지, 전자·컴퓨터공학 학부생과 개발자가 직접 장치를 설계하며 배우는 교과서다. C로 작성한 관절 제어 코드를 MCU에 올리고, Zephyr와 임베디드 리눅스를 연결해 로봇 팔을 움직인다. 목표와 관절 위치, 제어 명령을 기록해 모방 학습에 쓰고, 학습한 모델을 다시 같은 시스템에 탑재한다. 각 단원에서는 이 구조를 센서 모듈, 자동화 장비, 이동 로봇 등 다른 장치에 적용하는 방법도 다룬다.
 
 [웹 교과서](https://rygns2418.github.io/physical-ai-embedded/) · [교과과정](https://rygns2418.github.io/physical-ai-embedded/#syllabus) · [실습편](https://rygns2418.github.io/physical-ai-embedded/#practice) · [준비물과 수량표](https://rygns2418.github.io/physical-ai-embedded/#materials) · [임베디드 로봇 시스템 종합설계](https://rygns2418.github.io/physical-ai-embedded/#projects)
 
@@ -32,7 +32,7 @@
 5. [로봇 기구학과 궤적 제어](./platform/design/motion.md) · 두 축을 결합하고 좌표 경로를 설계한다. ROS 2 관측은 선택 사항이다.
 6. [로봇 모방 학습과 엣지 추론](./platform/design/edge-ai.md) · 시연에서 정책을 학습하고 ARM64 리눅스에서 C로 실행한다.
 
-[시스템 통합 실습](./platform/design/integration.md)에서 제어 방식이나 작업 경로를 바꿔 본다. 웹 교과서의 **통합 실습 소스 ZIP**에 전체 설계 실습서, 소스 코드와 QEMU 실행 기록이 들어 있다. 운영체제 원본과 개발 도구는 필요에 따라 별도로 설치한다.
+[시스템 통합 실습](./platform/design/integration.md)에서 제어 방식이나 작업 경로를 바꿔 본다. 웹 교과서의 **실습용 ZIP**은 직접 작성할 여섯 부분을 비워 둔 자료다. **완성 예제 ZIP**은 실행 가능한 전체 소스와 실습서, QEMU 기록을 제공한다. 각자 다른 폴더에 풀어 사용한다. 운영체제 원본과 개발 도구는 필요에 따라 별도로 설치한다.
 
 ## 시작하기
 
@@ -87,7 +87,7 @@ python tools/build.py
 
 과정 소개는 `src/course.js`, 실습 안내와 실험 화면은 `src/handbook.js`와 `src/bench.js`, 실습 원고는 `platform/`에서 수정한다. GitHub Pages와 Sites는 각각의 브라우저 저장 공간을 사용한다. 주소를 옮길 때는 학습 기록 내보내기와 불러오기를 이용한다.
 
-아래 명령은 빌드, 두 Python 환경의 예제 검사, 화면 구성 검사, 실습 자료 갱신, 세 ZIP 파일 생성을 한 번에 실행한다.
+아래 명령은 빌드, 두 Python 환경의 예제 검사, 화면 구성 검사, 실습 자료 갱신, 네 ZIP 파일 생성을 한 번에 실행한다.
 
 ```sh
 python tools/package.py

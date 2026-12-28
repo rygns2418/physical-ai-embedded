@@ -82,3 +82,44 @@
  #course .ds-hero .hb-zip{padding:10px 9px}
  .hb-bom .hb-switch{display:grid;grid-template-columns:1fr 1fr}
 }
+
+.ds-overline,.ds-filename,.ds-time,.ds-buttons{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.ds-overline{justify-content:space-between}.ds-how b{font-weight:660;color:var(--co-ink)}
+.ds-task{border:1px solid var(--co-line);border-radius:14px;padding:24px 28px;margin-bottom:24px;overflow-wrap:anywhere}
+.ds-task .ds-subtitle{margin-bottom:6px}
+.ds-task h2{font-size:24px}.ds-task h3{font-size:18px;margin:22px 0 -4px}
+.ds-task .ds-filename{color:var(--co-ink);gap:7px 14px;margin:18px 0}
+.ds-task .ds-filename b{font-size:15px}
+.ds-task code,.ds-custom code{overflow-wrap:anywhere;font-size:.92em}
+#course .ds-task details,#course .ds-custom{padding:17px 0 0;margin:18px 0 0;border-radius:0;border:none;border-top:1px solid var(--co-line);background:transparent}
+#course .ds-task summary,#course .ds-custom summary{font-size:17px;color:var(--co-ac);font-weight:690;cursor:pointer}
+#course .ds-task details[open] .hand-code{margin-bottom:7px}
+#course .ds-task>.hand-code{margin-bottom:0}
+.ds-points{display:grid;grid-template-columns:minmax(64px,1fr) 2fr 2fr;align-items:center;gap:10px;margin:18px 0}
+.ds-points b{font-size:15px}
+.ds-points input,.ds-time select{width:100%;min-width:0;border-radius:8px;background:#f8f9fe;color:var(--co-ink);border:1px solid #cbd3e6;font:inherit;padding:9px 13px}
+.ds-time{margin:18px 0;font-weight:650}
+.ds-time select{width:auto;font-weight:540}
+.ds-buttons button,#ds-csv{display:inline-flex;align-items:center;gap:8px;line-height:1.3;padding:12px 17px;border-radius:10px;background:#edeefe;color:var(--co-ac);font-weight:640;font-size:16px}
+#run-arm{background:var(--co-ac);color:#fff}
+#arm-output{font-size:15px}#arm-output.error{color:#bc313b}#ds-custom-result{font-size:16px;margin:15px 0 0}
+.ds-player .hand-code pre,.ds-task .hand-code pre{color:#e3e9fa;line-height:1.65}
+@media(max-width:690px){
+ .ds-task{padding:19px 16px}.ds-task h2{font-size:21px}
+ .ds-buttons button,#ds-csv{font-size:14px;padding:11px 13px}
+ .ds-points input{padding:8px}
+ .ds-detail .ds-heading{flex-wrap:wrap}
+ .ds-time{font-size:15px}
+}
+
+.ds-jump{display:inline-flex;gap:6px;align-items:center;color:#eeedff;font-size:16px;font-weight:680}
+.ds-jump:hover{text-decoration:underline}
+.ds-task,.ds-custom{scroll-margin-top:110px}
+.ds-task{margin-top:42px}
+.ds-task:focus{outline:0}
+@media(max-width:740px){
+ .ds-jump{font-size:15px}
+ .hand-top .hb-links{gap:13px 16px}
+ #course .hand-top .hb-zip{font-size:14px;padding:10px}
+ .ds-task,.ds-custom{scroll-margin-top:127px}
+}

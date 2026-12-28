@@ -9,12 +9,20 @@ run(sys.executable,'tools/kit.py')
 run(sys.executable,'-X','utf8','-B','exercises/18/cart.py')
 run(sys.executable,'-X','utf8','-B','exercises/18/tracker.py')
 run(sys.executable,'-X','utf8','-B','exercises/18/pipeline.py')
+run(sys.executable,'-X','utf8','-B','platform/check.py','pc')
 run('node','tools/test-ui.cjs')
 run('node','tools/test-wasm.cjs')
 data=json.loads(Path('work/curriculum.json').read_bytes())
 assert len(data['DEEP'])==len(data['FIELD'])==len(data['BOOK'])==18
 assert len(list(Path('exercises').glob('*/lesson_*.py')))==144
 assert len(list(Path('exercises').glob('*/design_*.py')))==18
+with zipfile.ZipFile('design-starter.zip') as workbook:
+    assert workbook.testzip() is None
+    for step in data['PLATFORM']['tasks'].values():
+        entry=step['file']
+        code=workbook.read('student/platform/'+entry).decode('utf8')
+        assert code.count(step['blank'])==1
+        assert code.replace(step['blank'],step['answer'])==Path('platform',entry).read_text('utf8')
 books=[Path(n) for n in ('README.md','index.html','THIRD-PARTY.txt','verification.ko.md','review-18.ko.md')]
 with zipfile.ZipFile('platform-lab.zip') as source:
     books.extend(Path(n) for n in source.namelist())

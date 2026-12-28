@@ -184,3 +184,10 @@ pre,#editor,#design-editor{font-size:12.5px;padding:13px}.console .bar{padding:9
 #portfolio p,#pipeline p{overflow-wrap:anywhere}
 .lab>.row:has(.optionrow){flex-wrap:wrap;gap:7px}
 @media(max-width:690px){.lab .optionrow .soft{font-size:14px;padding:8px 10px}}
+
+.thread-note{padding:15px 19px;background:var(--tint);border-radius:12px}
+.thread-note h3{color:var(--sub);font-size:17px;line-height:1.45}
+.thread-note .paragraph{margin-top:5px}
+.thread-note details{margin-top:9px}
+.review .optionrow a{font-size:14px;text-align:left;white-space:normal}
+@media(max-width:540px){.thread-note{padding:13px 15px}}

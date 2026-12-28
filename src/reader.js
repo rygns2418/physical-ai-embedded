@@ -83,6 +83,7 @@ function principlePanel(){
  return `<section class="panel stack principle">
   <div class="over">${pad(part)}단원 · 핵심 원리</div>
   <h2>${esc(chapter.title)}</h2>
+  <div class="thread-note"><h3>${esc(chapter.connection[0])}</h3><p class="paragraph">${rich(chapter.connection[1])}</p></div>
   <p class="paragraph">${rich(core)}</p>
   <details><summary>예시로 이해하기</summary><p class="paragraph">${rich(example)}</p></details>
  </section>`
@@ -93,7 +94,10 @@ function chapterReview(){
  return `<section class="panel stack review">
   <div class="over">${pad(part)}단원 · 마무리</div><h2>${rich(check[0])}</h2>
   <details><summary>모범 답안 보기</summary><p class="paragraph">${rich(check[1])}</p></details>
-  <h3>${following?'다음 단원 · '+esc(following.title):'종합 설계와 검증'}</h3><p class="paragraph">${rich(next)}</p>
+  <div class="thread-note"><h3>적용해 보기</h3><p class="paragraph">${rich(chapter.connection[2])}</p>
+  <details><summary>풀이와 설계 이유</summary><p class="paragraph">${rich(chapter.connection[3])}</p></details></div>
+  <h3>${following?'다음 단원 · '+esc(following.title):'임베디드에서 피지컬 AI까지'}</h3><p class="paragraph">${following?rich(next):'같은 가상 로봇 팔에 직접 설계한 제어기와 학습한 모델을 번갈아 연결한다. 목표 경로를 바꾸고 각 제어기가 보낸 명령과 실제로 돌아온 관절 위치를 비교해 보자.'}</p>
+  <div class="optionrow"><a class="soft" href="#${routeFor(part)[0]}">종합설계 · ${esc(routeFor(part)[1])}</a>${following?`<a class="soft" href="#${slug(part+1,1)}/theory">${pad(part+1)}단원 시작하기 ${ico('arrow-right')}</a>`:'<a class="soft" href="#integration">통합 실습 열기</a>'}</div>
  </section>`
 }
 function theory(){
@@ -239,7 +243,7 @@ function preparePython(){
 }
 function stopRun(){
  clearTimeout(timer);if(worker)worker.terminate();worker=null;runToken++;
- for(const [selector,out,label] of [['#run','#output','실행'],['#run-project','#project-output','실행'],['#run-design','#design-output','검사'],['#run-cart','#cart-output','카트 시험'],['#run-pipeline','#pipeline-output','통합 시험 실행']]){
+ for(const [selector,out,label] of [['#run-arm','#arm-output','경로 계산'],['#run','#output','실행'],['#run-project','#project-output','실행'],['#run-design','#design-output','검사'],['#run-cart','#cart-output','카트 시험'],['#run-pipeline','#pipeline-output','통합 시험 실행']]){
   const b=$(selector);
   if(b?.textContent==='중지'){b.innerHTML=ico('play')+label;$(out).textContent='실행을 중지했습니다.'}
  }
@@ -252,14 +256,15 @@ function designChanged(){
  if($('#pipeline-output'))$('#pipeline-output').textContent='설계 함수를 변경했습니다. 검사를 통과한 뒤 통합 시험을 다시 실행하세요.';
  if($('#cart-output'))$('#cart-output').textContent='수정한 함수를 다시 검사하세요.'
 }
-function execute(target){
+function execute(target,request){
+ const designRun=target==='arm';
  const cap=target==='project', test=target==='design', cart=target==='cart', pipe=target==='pipeline', d=DESIGN[part];
- const prefix=pipe?'pipeline':cap?'project':cart?'cart':test?'design':'';
+ const prefix=designRun?'arm':pipe?'pipeline':cap?'project':cart?'cart':test?'design':'';
  const out=$(prefix?'#'+prefix+'-output':'#output'),run=$(prefix?'#run-'+prefix:'#run');
  if(cart&&!state.passed[part]){out.textContent='먼저 위의 설계 과제를 검사해 6개 조건을 통과하세요.';return}
- const label=pipe?'통합 시험 실행':cart?'카트 시험':test?'검사':'실행';
+ const label=designRun?'경로 계산':pipe?'통합 시험 실행':cart?'카트 시험':test?'검사':'실행';
  const useStudent=pipe&&state.passed[part];
- const source=pipe?(useStudent?$('#design-editor').value:d.answer)+'\n\n'+d.pipeline:cap?FIELD[18].steps.find(x=>x[0]==='tracker.py')[2]:test||cart?$('#design-editor').value+(test?d.checks:'\n\n'+d.cart):$('#editor').value;
+ const source=designRun?request.source:pipe?(useStudent?$('#design-editor').value:d.answer)+'\n\n'+d.pipeline:cap?FIELD[18].steps.find(x=>x[0]==='tracker.py')[2]:test||cart?$('#design-editor').value+(test?d.checks:'\n\n'+d.cart):$('#editor').value;
  if(worker&&run.textContent!=='중지'){toast('실행 중인 실험을 먼저 중지하세요.');return}
  const finish=(msg,err=false)=>{stopRun();out.textContent=msg;out.classList.toggle('error',err);run.innerHTML=ico('play')+label};
  if(worker){finish('실행을 중지했습니다.');return}
@@ -273,9 +278,20 @@ function execute(target){
    if(token!==runToken)return;
    if(d.ready){
      clearTimeout(timer);timer=setTimeout(()=>finish('10초를 초과했습니다. 반복 조건을 확인하세요.',true),10000);
-     out.textContent='실행 중…';worker.postMessage({code:source});return
+     out.textContent='실행 중…';worker.postMessage({code:source,designRun});return
    }
    if(d.error){finish(d.error,true);return}
+   if(designRun){
+    // Only the bundled, fixed exercise is sent on this path.
+    warm=worker;worker=null;warm.onmessage=null;warm.onerror=null;
+    try{
+     const result=JSON.parse(d.out);
+     if(result.error){finish(result.error,true);return}
+     request.display(result);
+     finish('새 경로를 계산했습니다. 위 그래프에서 두 제어 방식을 비교하세요.')
+    }catch{finish('경로를 계산할 수 없습니다. 입력 좌표를 확인해 주세요.',true)}
+    return
+   }
    let actual=d.out??'',normal=source===lesson.lab.code||cap,ok=cap?actual.trim().endsWith('regression OK'):actual.trim()===lesson.lab.output.trim();
    if(pipe){
      const pass=actual.trim().endsWith('pipeline OK');
@@ -303,6 +319,7 @@ function execute(target){
  if(cached)worker.onmessage({data:{ready:true}});else if(!preparing)worker.postMessage({bundle:$('#runtime').textContent})
 }
 const actions={
+ starter:()=>saveFile('design-starter.zip',Uint8Array.from(atob(PLATFORM.starter),c=>c.charCodeAt(0)),'application/zip'),
  platform:()=>saveFile('platform-lab.zip',Uint8Array.from(atob(PLATFORM.zip),c=>c.charCodeAt(0)),'application/zip'),
  supplyFile:saveSupplies,
  portfolio:()=>openExercisePanel('portfolio'),pipelinePanel:()=>openExercisePanel('pipeline'),pipeline:()=>execute('pipeline'),
@@ -332,7 +349,7 @@ document.addEventListener('click',e=>{
  const link=e.target.closest('a[data-co-task]');
  if(link&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();navigate(link.hash.slice(1));actions[link.dataset.coTask]();return}
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if('track' in d||'handCopy' in d||'block' in d)handControl(b);
+ if('track' in d||'handCopy' in d||'block' in d||'jumpWorkshop' in d||'openTrajectory' in d)handControl(b);
  else if(d.do)actions[d.do]();
  else if(d.go){navigate(d.go);if(d.deep)$('#deep')?.scrollIntoView();if(d.field)actions.field();if(d.design)actions.design()}
  else if('config' in d){

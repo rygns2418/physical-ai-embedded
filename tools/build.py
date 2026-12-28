@@ -23,6 +23,7 @@ data+='\nfor(const [k,chapter] of Object.entries(BOOK))chapter.evidence=EVIDENCE
 data+='\nwindow.SEMINAR={};\n'
 data+='\n'.join(read(p) for p in sorted((ROOT/'content').glob('seminar-*.js')))
 data+='\nfor(const [k,chapter] of Object.entries(BOOK))chapter.seminar=SEMINAR[k];\n'
+data+='\n'+read('content/continuity.js')+'\n'
 pack=runpy.run_path(str(ROOT/'tools/platform_book.py'))['bundle']()
 data+='\nconst PLATFORM='+js(pack)+';\n'
 design=runpy.run_path(str(ROOT/'content/design.py'))['DESIGN']
