@@ -267,19 +267,25 @@ rename 처리에서 handle까지 갱신하면 기존 독자의 버전이 즉시 
 
 부트로더가 넘긴 커널에 첫 사용자 프로그램을 연결한다. 지금은 명령을 전달하는 이 프로그램에 나중에는 학습 모델의 계산도 포함한다.
 
-## 단원 실습 · ARM64 실시간 커널과 첫 사용자 프로그램
+## 프로젝트 실습 07 · ARM64용 실시간 리눅스 커널 빌드하기
 
-같은 ARM64 virt · Linux 6.12
+PREEMPT_RT를 켜고, 부팅할 때 가장 먼저 실행할 프로그램을 초기 파일시스템에 넣습니다.
 
-앞에서 준비한 06단원의 펌웨어와 RAM 적재 계획
+QEMU ARM64 virt · Linux 6.12
 
-3단계 안내에 따라 실습 전용 커널 소스를 지정한다. PREEMPT_RT와 직렬 콘솔, 장치 트리 지원을 포함한 커널 Image를 빌드한다. init.c를 정적으로 링크해 초기 파일시스템에 넣는다. 아직 장치 노드를 준비하기 전이므로 여기서는 산출물을 검사한다.
+### 시작하기 전에
+
+실습 06의 펌웨어와 RAM 적재 계획
+
+### 이번에 할 일
+
+가상 ARM64 보드에서 실행할 리눅스 커널을 개발 PC에서 빌드합니다. 3단계 안내에 따라 커널 소스를 지정하고 PREEMPT_RT와 직렬 콘솔, 장치 트리 지원을 켭니다. 첫 프로그램인 init.c를 정적으로 링크해 초기 파일시스템에 넣고, 아래 명령으로 커널 설정과 실행 파일 형식을 확인하세요.
 
 [결과 해설 · 커널이 부팅된 뒤 누가 첫 명령을 받는가](../../platform/study/07.md)
 
 [종합설계 단계별 안내](../../platform/design/linux-system.md) · [준비물](../../platform/MATERIALS.md) · [가상 MCU 대체 경로](../../platform/virtual.md)
 
-다음 명령은 같은 platform 폴더에서 실행한다.
+아래 명령은 `platform` 폴더에서 실행하세요.
 
 ```bash
 export KERNEL_SRC="$HOME/src/linux-6.12"
@@ -289,7 +295,9 @@ grep -E '^CONFIG_(PREEMPT_RT|HZ|OF)=' linux/out/kernel/.config
 file linux/out/init linux/out/kernel/arch/arm64/boot/Image
 ```
 
-Image와 root.cpio가 생긴다. 드라이버 소스는 커널 빌드 때 포함했다. 실제로 장치에 연결되는 조건은 08·09단원에서 다룬다.
+### 결과 확인과 다음 단계
+
+커널 Image와 초기 파일시스템 root.cpio가 만들어집니다. 커널에 포함한 드라이버가 어느 장치를 맡을지 다음 실습에서 장치 트리로 지정합니다.
 
 ## 연습문제 · 현장 데이터 수집기의 부팅 의존성
 

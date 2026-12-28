@@ -265,19 +265,25 @@ CFSR의 하위 8비트를 바로 검사하면 버스 오류를 놓친다. 최종
 
 신호를 읽는 일과 모델을 실행하는 일은 필요한 자원이 다르다. 이 과정에서는 빠른 입출력은 Cortex-M에, 운영체제와 모델 실행은 Cortex-A에 맡긴다.
 
-## 단원 실습 · 같은 C 코드의 Cortex-M3 목적 파일
+## 프로젝트 실습 02 · C 코드를 컴파일하고 Arm 명령어 읽기
+
+관절 각도를 계산하는 함수의 입력값과 결과가 Cortex-M3의 어느 레지스터에 담기는지 찾습니다.
 
 개발 PC · Arm GNU
 
-앞에서 준비한 01단원의 control.c
+### 시작하기 전에
 
-호스트에서 시험한 함수를 대상으로 CPU와 명령어 모드를 지정해 컴파일한다. 최적화가 함수 경계를 없애지 않도록 관찰용 빌드에서는 인라인을 끈다. step_position의 세 인수가 어디에 들어오고 결과를 어떤 레지스터에 담는지 찾는다.
+실습 01의 control.c
+
+### 이번에 할 일
+
+PC에서 시험한 C 함수를 STM32의 Cortex-M3용으로 컴파일합니다. 함수 안의 계산을 따로 볼 수 있도록 -fno-inline 옵션을 사용합니다. 아래 명령으로 step_position의 기계어를 읽고, 현재 각도와 목표 각도, 경과 시간이 각각 어디에 들어오는지 찾으세요.
 
 [결과 해설 · C의 인수 세 개를 레지스터에서 추적하기](../../platform/study/02.md)
 
 [종합설계 단계별 안내](../../platform/design/firmware.md) · [준비물](../../platform/MATERIALS.md) · [가상 MCU 대체 경로](../../platform/virtual.md)
 
-다음 명령은 같은 platform 폴더에서 실행한다.
+아래 명령은 `platform` 폴더에서 실행하세요.
 
 ```bash
 arm-none-eabi-gcc -mcpu=cortex-m3 -mthumb -O1 -fno-inline -ffreestanding -g -c mcu/src/control.c -o control.o
@@ -285,7 +291,9 @@ arm-none-eabi-readelf -h control.o
 arm-none-eabi-objdump -d --disassemble=step_position control.o
 ```
 
-ELF 헤더의 Machine은 ARM, Type은 REL이다. 아직 리셋 주소가 정해지지 않았다. 다음에는 같은 소스에 시작 코드와 메모리 배치를 더한다.
+### 결과 확인과 다음 단계
+
+ELF 헤더에서 Machine은 ARM, Type은 REL로 표시됩니다. 세 인수는 r0, r1, r2로 들어오고 계산 결과는 r0에 담깁니다. 다음 실습에서는 이 코드에 부팅에 필요한 시작 코드와 메모리 배치 정보를 더합니다.
 
 ## 연습문제 · 페이지를 가로지르는 읽기
 

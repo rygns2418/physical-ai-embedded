@@ -75,7 +75,7 @@ function toc(){
  $('#total').textContent=pc+'%  ·  '+cnt+'/'+n;$('#prog').style.width=pc+'%';
  if(project){
   $('#toc').innerHTML=pathways.map(([a,b],i)=>`<div class="navhead nav-stage">${i+1}단계　${esc(stages[i][1])}</div>`+
-    keys.filter(k=>k>=a&&k<=b).map(k=>`<button class="sub project-sub${part===k?' on':''}" ${part===k?'aria-current="page"':''} data-go="${unitLink(k)}"><span>${pad(k)}</span><span>${esc(BOOK[k].practical.name)}</span>${state.practiceDone[k]?'<span class="tick">'+ico('check')+'</span>':''}</button>`).join('')).join('');
+    keys.filter(k=>k>=a&&k<=b).map(k=>`<button class="sub project-sub${part===k?' on':''}" ${part===k?'aria-current="page"':''} data-go="${unitLink(k)}"><span>${pad(k)}</span> <span>${esc(BOOK[k].practical.name)}</span>${state.practiceDone[k]?'<span class="tick">'+ico('check')+'</span>':''}</button>`).join('')).join('');
   return
  }
  $('#toc').innerHTML=keys.map(p=>{
@@ -159,7 +159,7 @@ function studyPanel(){
  return `<details class="panel stack lab lab-reading" id="study">
  <summary>${ico('book-open')}결과 해설 · ${esc(s.title)}</summary>
  <div class="study-body">${s.html}</div>
- <div class="optionrow"><a class="soft" href="#${id}/field">실습 처음으로</a>${part===18?'<a class="soft" href="#integration/inspect">검사 경로 설계하기</a>':`<a class="soft" href="#${unitLink(part+1)}">다음 실습 · ${pad(part+1)}단원</a>`}</div>
+ <div class="optionrow"><a class="soft" href="#${id}/field">실습 처음으로</a>${part===18?'<a class="soft" href="#integration/inspect">검사 경로 설계하기</a>':`<a class="soft" href="#${unitLink(part+1)}">다음 실습 · ${esc(BOOK[part+1].practical.name)}</a>`}</div>
  </details>`
 }
 function implementation(i){
@@ -173,24 +173,25 @@ function implementation(i){
  ${task.checked!==part?`<p class="fine">이번에는 오버레이를 작성하고 두 DTB를 만듭니다. 이 단계의 <code>check.py ${i+1}</code> 검사는 ${pad(task.checked)}단원에서 진행합니다.</p>`:''}
  </section>`
 }
+const keepMeasureTogether=text=>text.replace(/(\d) (mrad|ms|mm|rad)/g,'$1\u00a0$2');
 function field(){
  const p=chapter.practical,[key,title]=routeFor(part),i=stageIndex(key);
  return `<section class="heading field-hero" id="field">
  <div class="over">프로젝트 실습 ${pad(part)} / ${keys.length}</div>
- <h1>${esc(p.name)}</h1><p class="lab-env">${ico('cpu')} ${esc(p.environment)}</p>
+ <h1>${esc(p.name)}</h1><p class="project-goal">${esc(p.summary)}</p><p class="lab-env">${ico('cpu')} ${esc(p.environment)}</p>
  </section>
  <section class="panel stack lab course-practice">
- <h2>이번에 할 일</h2><p>${esc(p.plan)}</p>
+ <h2>이번에 할 일</h2><p>${esc(keepMeasureTogether(p.plan))}</p>
  <div class="thread-note"><h3>시작하기 전에</h3><p class="paragraph">${part===1?'개발 PC에서 C 컴파일러와 Python 3를 준비합니다.':esc(p.previous)}</p>
  <a class="lab-guide" href="#${key}">${ico('book-open')}${i+1}단계 작업 안내 · ${esc(title)}</a></div>
  <details class="archive-info" ${part===1?'open':''}><summary>${part===1?'시작 코드 받기':'프로젝트 파일과 작업 폴더'}</summary>
- <p>직접 작성하려면 <b>시작 코드 ZIP</b>을 한 번만 풀고 <code>student/platform</code>에서 작업합니다. 18단원까지 같은 폴더를 사용하세요. 구현된 코드를 먼저 실행하려면 <b>완성 코드 ZIP</b>의 <code>platform</code> 폴더를 사용하세요.</p>
+ <p>직접 작성하려면 <b>시작 코드 ZIP</b>을 한 번만 풀고 <code>student/platform</code>에서 작업합니다. 마지막 실습까지 같은 폴더를 사용하세요. 구현된 코드를 먼저 실행하려면 <b>완성 코드 ZIP</b>의 <code>platform</code> 폴더를 사용하세요.</p>
  <div class="optionrow"><button class="soft" data-do="starter">${ico('download')}시작 코드 ZIP</button><button class="soft" data-do="platform">${ico('download')}완성 코드 ZIP</button></div>
  </details>
  ${implementationUnits[i]===part?implementation(i):''}
  <h2>개발 PC에서 실행</h2><p class="fine">단계 안내에 따라 환경을 준비한 뒤 <code>platform</code> 폴더에서 실행하세요.</p>
  ${snippet('터미널',p.commands)}
- ${call('layers','결과 확인과 다음 단계',p.result,'info')}
+ ${call('layers','결과 확인과 다음 단계',keepMeasureTogether(p.result),'info')}
  </section>
  ${studyPanel()}
  ${evidencePanel()}
@@ -323,7 +324,7 @@ function searchBook(query){
    if(priority||matches(heading+' '+(typeof body==='string'?body:JSON.stringify(body))))
       (priority?hits:more).push(entry(slug(p,idx)+'/'+tab,where,title,extra))
   };
-  item('field','단원 실습',c.practical.name,c.practical);
+  item('field','프로젝트 실습',c.practical.name,[c.practical,'단원 실습']);
   item('study','결과 해설',note.title,note.html.replace(/<[^>]+>/g,' '));
   item('design','코딩 연습 · 연습문제',DESIGN[p].title,DESIGN[p],8);
   item('portfolio','포트폴리오',c.evidence.artifact,c.evidence,8);

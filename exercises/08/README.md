@@ -263,19 +263,25 @@ SPI의 P2를 P4로 바꾸면 모든 단계가 clear다. UART의 sleep도 P2를 �
 
 리눅스가 사용하는 장치의 연결 관계와 설정을 디바이스 트리에 기록한다. 같은 프로그램을 다른 장치로 옮길 때 바뀌어야 하는 값이 여기서 드러난다.
 
-## 단원 실습 · 동작 범위를 정의하는 장치 트리
+## 프로젝트 실습 08 · 장치 트리에 관절의 회전 범위 지정하기
 
-같은 ARM64 virt · Device Tree
+부팅 방식이 달라도 리눅스가 같은 각도 제한을 읽을 수 있도록 장치 설정을 작성합니다.
 
-앞에서 준비한 07단원의 커널과 초기 파일시스템
+QEMU ARM64 virt · 장치 트리
 
-linux/limit.dtso에 book-axis 노드를 작성한다. 장치 종류와 동작 범위 800 mrad를 선언한다. 직접 부팅과 펌웨어 부팅의 가상 기계 구성이 달라 각 기계에서 얻은 원본 트리에 같은 오버레이를 적용한다.
+### 시작하기 전에
+
+실습 07의 커널과 초기 파일시스템
+
+### 이번에 할 일
+
+관절이 양쪽으로 최대 800 mrad까지 회전할 수 있다고 정합니다. linux/limit.dtso에 book-axis 노드를 만들고 장치 종류와 각도 제한을 적으세요. 커널을 바로 실행할 때와 U-Boot를 거칠 때 사용하는 원본 장치 트리가 다르므로 두 트리에 같은 설정을 덧붙입니다.
 
 [결과 해설 · 같은 커널에 다른 장치 설정을 전달하기](../../platform/study/08.md)
 
 [종합설계 단계별 안내](../../platform/design/linux-system.md) · [준비물](../../platform/MATERIALS.md) · [가상 MCU 대체 경로](../../platform/virtual.md)
 
-다음 명령은 같은 platform 폴더에서 실행한다.
+아래 명령은 `platform` 폴더에서 실행하세요.
 
 ```bash
 bash linux/build.sh dtb
@@ -284,7 +290,9 @@ fdtget -t s linux/out/chain.dtb /book-axis compatible
 fdtget -t u linux/out/chain.dtb /book-axis book,limit-mrad
 ```
 
-book.dtb와 chain.dtb에서 같은 동작 범위를 읽을 수 있다. 09단원에서는 커널이 이 값을 읽어 프로그램에 제공한다.
+### 결과 확인과 다음 단계
+
+book.dtb와 chain.dtb에서 book,limit-mrad 값이 모두 800인지 확인하세요. 다음 실습에서는 드라이버가 이 값을 읽어 사용자 프로그램에 전달합니다.
 
 ## 연습문제 · 확장 보드의 주소 변환 검사기
 

@@ -258,19 +258,25 @@ python lesson_03-08.py
 
 앞에서 고른 프로세서가 실행할 수 있도록 코드와 데이터를 배치한다. 처음에는 입력과 시각을 직접 주어 제어 규칙을 시험하고, 다음 단계에서 주변장치에 연결한다.
 
-## 단원 실습 · STM32 리셋과 첫 제어 프로그램
+## 프로젝트 실습 03 · STM32 보드에서 첫 펌웨어 실행하기
+
+보드를 리셋한 뒤 메모리를 초기화하고 첫 관절 각도를 출력하기까지의 과정을 따라갑니다.
 
 NUCLEO-F103RB · 베어메탈
 
-앞에서 준비한 02단원의 Arm 빌드와 메모리 지도
+### 시작하기 전에
 
-bare/memory.ld에서 플래시와 SRAM의 끝 주소를 계산한다. bare/boot.c에서 리셋 후 .data 복사와 .bss 초기화를 찾는다. 아래 명령은 기판을 변경하지 않는다. 주소를 확인한 다음 1단계 안내의 기록 절차로 boot.elf를 올린다.
+실습 02의 Arm 빌드와 메모리 지도
+
+### 이번에 할 일
+
+전원을 켰을 때 STM32가 어느 주소에서 실행을 시작하는지 확인합니다. bare/memory.ld에서 플래시와 SRAM의 범위를 구하고, bare/boot.c에서 .data를 복사하고 .bss를 0으로 채우는 코드를 찾으세요. 아래 명령으로 부팅 주소를 확인한 뒤 1단계 안내에 따라 boot.elf를 보드에 올립니다.
 
 [결과 해설 · 초기값 20은 어디에서 RAM으로 옮겨질까](../../platform/study/03.md)
 
 [종합설계 단계별 안내](../../platform/design/firmware.md) · [준비물](../../platform/MATERIALS.md) · [가상 MCU 대체 경로](../../platform/virtual.md)
 
-다음 명령은 같은 platform 폴더에서 실행한다.
+아래 명령은 `platform` 폴더에서 실행하세요.
 
 ```bash
 bash bare/build.sh f103
@@ -278,7 +284,9 @@ python3 mcu/tests/image.py bare
 arm-none-eabi-objdump -s -j .vectors bare/build-f103/boot.elf
 ```
 
-초기 MSP 0x20005000과 Thumb 리셋 주소를 확인한다. USART2에서 ms,target,pos와 여섯 행이 나온다. 이때 시간은 프로그램이 지정한 입력이다. 다음에는 타이머로 교체한다.
+### 결과 확인과 다음 단계
+
+초기 스택 포인터(MSP)는 0x20005000입니다. 리셋 벡터의 마지막 비트가 1이면 Thumb 명령어로 실행합니다. USART2에서 ms,target,pos와 여섯 행의 값을 확인하세요. 이번에는 시간 값을 코드에 미리 넣었고, 다음 실습부터는 보드의 타이머로 시간을 잽니다.
 
 ## 연습문제 · 업데이트 후에도 유지되는 설정 영역
 

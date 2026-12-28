@@ -137,3 +137,34 @@
  #course .co-actions .co-outline,#course .co-actions .co-start{font-size:15px;padding-inline:13px;gap:6px}
  .co-actions{gap:9px}
 }
+
+/* Project outline, with the discipline and the work visible at a glance. */
+.path-intro:has(.path-domains){max-width:none}
+#course .path-domains{display:grid;gap:15px;margin:24px 0 0;padding:0}
+.path-domains>div{display:grid;grid-template-columns:7.6rem minmax(0,1fr);gap:1rem;align-items:baseline}
+#course .path-domains dt,#course .path-domains dd{margin:0;font-size:1rem;line-height:1.68;letter-spacing:-.02em}
+#course .path-domains dt{color:var(--co-ink);font-weight:720}
+#course .path-domains dd{color:var(--co-body)}
+#course .path-row:has(.path-task){padding-block:16px;align-items:start}
+#course .path-row:has(.path-task)>span:first-child{line-height:1.75;color:#596984}
+#course .path-row:has(.path-task)>.i{margin-top:4px}
+#course .path-row:has(.path-task) .path-done{line-height:1.5}
+.path-task b,.path-task small{display:block}
+.path-task b{font-size:1.0625rem;line-height:1.45;letter-spacing:-.025em;font-weight:665}
+.path-task small{color:#526078;font-weight:455;font-size:.9375rem;margin-top:4px;line-height:1.55;letter-spacing:-.015em}
+.path-row.is-next .path-task b{font-weight:730}
+#course .path-row.is-next:has(.path-task)>span:first-child{color:var(--co-ac)}
+.field-hero .project-goal{margin:6px 0 10px}
+@media(max-width:1060px){
+ .path-domains>div{grid-template-columns:6.75rem minmax(0,1fr);gap:12px}
+}
+@media(max-width:630px){
+ .path-intro:has(.path-domains) p{font-size:1rem;line-height:1.62}
+ #course .path-domains{gap:12px;margin-top:16px}
+ .path-domains>div{display:block}
+ #course .path-domains dt,#course .path-domains dd{display:inline;line-height:1.6}
+ #course .path-domains dt{margin-right:8px}
+ .path-task b{font-size:1rem}
+ .path-task small{font-size:.9rem;line-height:1.5}
+ #course .path-row:has(.path-task){padding-block:13px}
+}

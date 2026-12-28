@@ -272,19 +272,25 @@ async done@4ms
 
 기구학 계산에 필요한 각도, 시각과 관절 이름을 ROS 2로 전달한다. 이 형식을 함께 쓰면 다른 프로그램도 같은 동작을 관찰하고 재생할 수 있다.
 
-## 단원 실습 · 관절 상태를 ROS 2로 발행하고 기록하기
+## 프로젝트 실습 14 · ROS 2로 로봇 팔의 움직임 기록하기
+
+두 관절의 각도를 하나의 메시지로 보내고, 수신한 값으로 팔 끝의 위치를 구합니다.
 
 개발 PC · ROS 2 Jazzy
 
-앞에서 준비한 13단원의 관절 순서와 mrad 단위
+### 시작하기 전에
 
-5단계 안내에서 ROS 2 환경을 먼저 준비한다. 첫 터미널에서 관찰 노드를 실행한 뒤 두 번째 터미널에서 제어기를 시작한다. J 요청으로 같은 시각의 두 위치를 읽고, 어깨와 팔꿈치를 이름으로 구분해 mrad를 rad로 바꾼다.
+실습 13의 관절 순서와 mrad 단위
+
+### 이번에 할 일
+
+어깨와 팔꿈치가 같은 시각에 어떤 각도였는지 기록합니다. 5단계 안내에 따라 ROS 2를 준비하고 터미널 A에서 관찰 프로그램을, B에서 제어기를 실행하세요. J 명령으로 두 각도를 함께 읽어 관절 이름을 붙이고, 단위를 mrad에서 rad로 바꿉니다.
 
 [결과 해설 · 두 관절의 이름, 단위와 시각을 맞춰 한 자세로 만들기](../../platform/study/14.md)
 
 [종합설계 단계별 안내](../../platform/design/motion.md) · [준비물](../../platform/MATERIALS.md) · [가상 MCU 대체 경로](../../platform/virtual.md)
 
-다음 명령은 같은 platform 폴더에서 실행한다.
+아래 명령은 `platform` 폴더에서 실행하세요.
 
 ```bash
 # 터미널 A
@@ -298,7 +304,9 @@ export ROS_DOMAIN_ID=73 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 python3 -m arm.demo --chain --serial "$PORT" --mode control --ros
 ```
 
-관절 상태 토픽 /arm/joint_states를 구독한 쪽에서 팔 끝 좌표를 계산한다. 두 축을 함께 읽은 값은 -states.csv에 남는다. ROS 2가 준비되지 않았으면 13단원의 CSV를 15단원에 넘길 수 있다.
+### 결과 확인과 다음 단계
+
+관찰 프로그램은 /arm/joint_states 토픽에서 두 각도를 받아 팔 끝의 좌표를 계산합니다. nucleo-control-states.csv에서 한 쌍으로 기록된 값을 확인하세요. ROS 2 없이 진행할 때는 실습 13의 nucleo-control.csv로 다음 실습을 할 수 있습니다.
 
 ## 연습문제 · 두 센서 토픽을 한 번씩 짝짓기
 

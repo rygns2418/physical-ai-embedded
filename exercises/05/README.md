@@ -256,19 +256,25 @@ merged가 0이면 모든 표본을 읽었다고 판단해 본다. 상한 4의 �
 
 주변장치를 읽는 코드와 제어 코드에 실행 순서를 부여한다. MCU가 위치를 주기적으로 갱신할 수 있게 되면 상위 컴퓨터는 더 긴 시간이 필요한 계산을 맡을 수 있다.
 
-## 단원 실습 · STM32 보드에 Zephyr 포팅
+## 프로젝트 실습 05 · STM32에 Zephyr RTOS 포팅하기
+
+기존 제어 코드를 Zephyr의 타이머와 UART 드라이버로 옮겨 같은 보드에서 동작을 비교합니다.
 
 NUCLEO-F103RB · Zephyr 4.2.0
 
-앞에서 준비한 04단원의 핀과 명령 규약, control.c
+### 시작하기 전에
 
-04단원에서 사용한 기판을 그대로 쓴다. 2단계 안내에서 Zephyr 도구를 준비한다. axis_f103.dts에 USART2 핀과 속도를 지정한다. 기존 STM32 SoC 지원 위에 보드 정의를 작성하는 작업이다. 위치 계산 함수는 유지하고 SysTick과 레지스터 접근을 커널 타이머와 UART 드라이버로 바꾼다.
+실습 04의 핀과 명령 규약, control.c
+
+### 이번에 할 일
+
+STM32의 핀과 통신 속도를 Zephyr에 알려 줍니다. 2단계 안내에 따라 개발 도구를 준비하고, Zephyr가 지원하는 STM32 칩을 바탕으로 axis_f103.dts에 보드의 USART2 설정을 작성하세요. 각도 계산은 그대로 두고 시간 측정과 통신을 커널 타이머와 UART 드라이버에 맡깁니다.
 
 [결과 해설 · 보드 정의가 드라이버 호출로 이어지는 경로](../../platform/study/05.md)
 
 [종합설계 단계별 안내](../../platform/design/zephyr.md) · [준비물](../../platform/MATERIALS.md) · [가상 MCU 대체 경로](../../platform/virtual.md)
 
-다음 명령은 같은 platform 폴더에서 실행한다.
+아래 명령은 `platform` 폴더에서 실행하세요.
 
 ```bash
 . "$HOME/pai-west42/bin/activate"
@@ -277,7 +283,9 @@ west build -p always -b axis_f103 -d mcu/build-f103 mcu -- -DBOARD_ROOT="$PWD/bs
 python3 check.py 2
 ```
 
-최종 DTS와 ELF를 확인하고 2단계 안내에 따라 Zephyr를 기록한다. 04단원의 probe.py를 다시 실행한다. 이제 이 기판의 펌웨어를 유지하고 상위 컴퓨터를 준비한다.
+### 결과 확인과 다음 단계
+
+빌드 결과인 장치 트리(DTS)와 실행 파일(ELF)을 확인합니다. 2단계 안내에 따라 펌웨어를 보드에 올리고 실습 04의 probe.py로 응답을 비교하세요. 이제 이 보드에 명령을 보낼 리눅스 시스템을 준비합니다.
 
 ## 연습문제 · 진동 기록기의 과부하 정책
 

@@ -6,10 +6,10 @@ data=json.loads(Path("work/curriculum.json").read_bytes())
 def put(path,text):
     path.parent.mkdir(parents=True,exist_ok=True)
     path.write_bytes((text.rstrip()+"\n").encode())
-catalog=["# 피지컬 AI 임베디드 · 코드 예제와 단원 실습","",
-         "수업의 코드 예제는 교과서에서 바로 실행하거나 `lesson_단원-수업.py` 파일을 이용한다. 한 단원의 여덟 수업을 마치면 [실습 순서표](../platform/COURSE.md)를 따라 같은 `platform` 폴더에서 단원 실습을 이어 간다. 18개 단원 실습 전체가 [6단계 종합설계](../platform/README.md)다.",
+catalog=["# 피지컬 AI 임베디드 · 이론 수업과 설계 프로젝트","",
+         "이론 수업의 개념 실험은 교과서에서 바로 실행할 수 있다. 코드를 따로 읽으려면 `lesson_단원-수업.py` 파일을 연다. [설계 프로젝트](../platform/README.md)는 두 관절이 달린 로봇 팔을 제어하며 펌웨어, 임베디드 리눅스, 로봇 제어와 모방 학습을 익히는 별도 과정이다. [실습 순서](../platform/COURSE.md)에 따라 같은 `platform` 폴더에서 진행한다.",
          "","연습문제는 선택 항목이다. 단원마다 `design_번호.py`의 함수를 완성한 뒤 여섯 가지 조건을 검사하고 `solution_번호.py`와 비교한다. 18단원의 별도 카트 시험도 이 함수를 사용한다. 응용 예제에 필요한 도구는 해당 단원의 안내를 확인한다.",
-         "","| 단원 | 연습문제 | 단원 실습 |","|---|---|---|"]
+         "","| 단원 | 연습문제 | 설계 프로젝트 |","|---|---|---|"]
 for num,c in data["BOOK"].items():
     f=data["FIELD"][num]
     p=f"{int(num):02}"
@@ -29,11 +29,11 @@ for num,c in data["BOOK"].items():
     stage=next(n for end,n in [(3,'firmware'),(5,'zephyr'),(9,'linux-system'),(12,'feedback'),(15,'motion'),(18,'edge-ai')] if int(num)<=end)
     unit_rows=[
         "**"+c['connection'][0]+"**","",c['connection'][1],"",
-        "## 단원 실습 · "+labplan['name'],"",labplan['environment'],"",
-        "앞에서 준비한 "+labplan['previous'],"",labplan['plan'],"",
+        f"## 프로젝트 실습 {p} · "+labplan['name'],"",labplan['summary'],"",labplan['environment'],"",
+        "### 시작하기 전에","",labplan['previous'],"","### 이번에 할 일","",labplan['plan'],"",
         f"[결과 해설 · {data['PLATFORM']['study'][num]['title']}](../../platform/study/{p}.md)","",
         f"[종합설계 단계별 안내](../../platform/design/{stage}.md) · [준비물](../../platform/MATERIALS.md) · [가상 MCU 대체 경로](../../platform/virtual.md)","",
-        "다음 명령은 같은 platform 폴더에서 실행한다.","","```bash",labplan['commands'],"```","",labplan['result'],""]
+        "아래 명령은 `platform` 폴더에서 실행하세요.","","```bash",labplan['commands'],"```","","### 결과 확인과 다음 단계","",labplan['result'],""]
     for i,l in enumerate(c["lessons"],1):
         lab=l['lab']
         filename=f'lesson_{p}-{i:02}.py'

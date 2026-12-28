@@ -20,7 +20,7 @@ for(let p=1;p<=18;p++){
  check(BOOK[task.checked].practical.commands.includes('python3 check.py '+(n+1)),'wrong checker unit');
  check(BOOK[task.unit].practical.plan.includes(task.file.split('/').at(-1)),'wrong assignment unit');
  check(note.title&&note.html.includes('<h3>')&&note.html.includes('터미널에서 실행')&&note.html.includes('href="https://'),'study content');
- check(['environment','name','previous','plan','commands','result'].every(key=>current[key]?.trim()),'empty main lab');
+ check(['environment','name','summary','previous','plan','commands','result'].every(key=>current[key]?.trim()),'empty main lab');
  check(!/NUCLEO.*LED|qemu_cortex_m3/.test(current.commands),'unrelated exercise in primary course');
  const h=chapter.seminar;
  check(h&&h.sections.length>=4&&h.dialog.length>=3&&h.sources.every(x=>x.length===3&&x[1].startsWith('https://'))&&h.sources.length>=2,'seminar data');
@@ -57,7 +57,7 @@ for(let p=1;p<=18;p++){
   check(!fieldView.includes('id="editor"')&&!fieldView.includes('design-editor')&&!fieldView.includes('이 수업 완료'),'lab independent of example');
   check(fieldView.includes('href="#integration/inspect"')===(p===18),'inspection link');
   check(fieldView.includes('id="study"')&&fieldView.includes(esc(note.title))&&fieldView.includes(note.html)&&!fieldView.includes('lesson-block-'),'study visible');
-  check(fieldView.includes(esc(current.name))&&fieldView.includes(esc(current.commands))&&fieldView.includes('id="optional"')&&fieldView.includes('href="#'+routeFor(p)[0]+'"'),'main lab contents');
+  check(fieldView.includes(esc(current.name))&&fieldView.includes(esc(current.summary))&&fieldView.includes(esc(current.commands))&&fieldView.includes('id="optional"')&&fieldView.includes('href="#'+routeFor(p)[0]+'"'),'main lab contents');
   check(fieldView.includes('data-todo="')===(task.unit===p),'show TODO only once');
   if(task.unit===p)check(fieldView.includes(task.file)&&fieldView.includes(esc(task.blank))&&fieldView.includes(esc(task.answer)),'consistent task');
   check(fieldView.includes('id="portfolio"')&&fieldView.includes('data-record="data"')&&fieldView.includes('심화 과제')&&fieldView.includes('href="#'+id+'/field"'),'return from explanation');
@@ -126,6 +126,15 @@ for(let p=1;p<=18;p++)for(const page of [practiceHome,workbook(routeFor(p)[0])])
  check(page.includes('href="#'+slug(p,1)+'/field"'),'missing main lab '+p)
 }
 const syllabus=workbook('syllabus');
+for(const key of ['name','summary']){
+ check(new Set(keys.map(k=>BOOK[k].practical[key])).size===18,'distinct practical '+key);
+}
+for(const k of keys){
+ const task=BOOK[k].practical;
+ check(practiceHome.includes('aria-label="실습 '+pad(k)+' · '+esc(task.name)),'readable lab label '+k);
+ check(practiceHome.includes('aria-describedby="task-'+pad(k)+'"')&&practiceHome.includes('<b>'+esc(task.name)+'</b><small id="task-'+pad(k)+'">'+esc(task.summary)+'</small>'),'catalogue matches task '+k);
+}
+check(projectDomains.length===3&&projectDomains.every(([name,desc])=>practiceHome.includes(esc(name))&&practiceHome.includes(esc(desc)))&&!syllabus.includes('class="path-domains"'),'project overview');
 check((practiceHome.match(/class="path-row/g)||[]).length===18&&(syllabus.match(/class="path-row/g)||[]).length===144,'one entry per task');
 check(!/전체 실습|설계표|순서표|6단계 종합|보드가 없|#plan|#virtual|#projects|ZIP|\/study|\/optional|\/theory|\/lab/.test(practiceHome),'project entry clutter');
 check(!/#materials|\/field|\/portfolio|설치하|ZIP/.test(syllabus),'lesson entry clutter');
