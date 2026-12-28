@@ -24,6 +24,7 @@ const { BOOK, DESIGN, FIELD }=require('../work/curriculum.json');
  };
  for(const [n,d] of Object.entries(DESIGN))run(d.answer+d.checks,'6/6 통과','design '+n);
  run(DESIGN[18].answer+'\n'+DESIGN[18].cart,'cart OK','cart');
+ run(DESIGN[18].answer+'\n'+DESIGN[18].pipeline,'pipeline OK','C to control');
  run(FIELD[18].steps.find(s=>s[0]==='tracker.py')[2],'regression OK','tracker');
- console.log({num,design:Object.keys(DESIGN).length,projects:2,bad});if(bad)process.exitCode=1;
+ console.log({num,design:Object.keys(DESIGN).length,projects:2,pipeline:1,bad});if(bad)process.exitCode=1;
 })().catch(e=>{console.error(String(e).slice(-300));process.exitCode=1})

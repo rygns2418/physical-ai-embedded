@@ -3,11 +3,13 @@ const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 process.chdir(path.resolve(__dirname,'..'));
 const input=require('../work/curriculum.json'),read=name=>fs.readFileSync('src/'+name+'.js','utf8');
 const ctx={...input,console,document:{querySelector:()=>null},localStorage:{getItem:()=>null}};
-const script=read('course')+'\n'+read('visuals')+'\n'+read('studio')+'\n'+read('reader').split("document.addEventListener('click'")[0]+String.raw`
+const script=read('portfolio')+'\n'+read('prep')+'\n'+read('course')+'\n'+read('visuals')+'\n'+read('studio')+'\n'+read('reader').split("document.addEventListener('click'")[0]+String.raw`
 let scenes=0, tests=0;
 const check = (ok,name)=>{if(!ok)throw Error(id+' '+name)};
 for(let p=1;p<=18;p++){
  part=p; chapter=BOOK[p];const f=FIELD[p],d=DEEP[p];id=String(p);
+ const a=chapter.principle;
+ check(a&&a.intro===chapter.intro&&a.check.length===2&&[a.core,a.example,a.next,...a.check].every(x=>x&&x.trim()),'chapter content');
  check(f&&d&&d.at>=1&&d.at<=chapter.lessons.length&&d.title&&d.intro&&d.body.length>=3&&typeof d.sample==='string'&&d.read&&d.link.length===2,'extra');
  for(idx=1;idx<=chapter.lessons.length;idx++){
   lesson=chapter.lessons[idx-1];id=slug(p,idx);
@@ -16,8 +18,12 @@ for(let p=1;p<=18;p++){
    // 17-08 explicitly teaches how NaN compares with finite model outputs.
    check(!/undefined|NaN|\[object Object\]/.test(id==='17-08'?s.replaceAll('NaN과',''):s),'invalid text '+fn.name);
    check(!/<button\b[^>]*>(?:(?!<\/button>)[\s\S])*?<button\b/.test(s),'nested buttons');
+   if(fn===theory)check(s.includes('class="panel stack principle"')===(idx===1),'principle');
+   if(fn===lab)check(s.includes('id="portfolio"')&&s.includes('data-record="data"')&&s.includes('id="run-pipeline"')===(p===18),'portfolio');
+   if(fn===quiz)check(s.includes('class="panel stack review"')===(idx===chapter.lessons.length),'review');
    if(fn===theory)check(s.includes('id="deep"')===(d.at===idx),'missing deep');
    if(fn===lab)check(s.includes('id="editor"')&&s.includes('id="field"')&&s.includes('id="ctrl"')&&s.includes('id="design-editor"')&&s.includes('id="run-design"')&&(p!==18||s.includes('id="run-cart"')),'missing lab');
+   if(fn===lab)check(s.includes('id="portfolio"')&&s.includes('data-record="data"')&&s.includes('id="run-pipeline"')===(p===18),'portfolio');
    if(fn===quiz)check((s.match(/data-answer=/g)||[]).length===4,'choices');
    scenes++;
   }
@@ -42,7 +48,21 @@ check(crc16([49,50,51,52,53,54,55,56,57])===0x4B37,'CRC test vector');
 check(visual(5,50)[1].includes('만료')&&visual(5,60)[1].includes('만료')&&visual(5,65)[1].includes('유효'),'timeout test');
 check(clean({version:1,done:{'01-06':true},notes:{'16-05':'본문'}}).notes['16-05']==='본문','import legacy');
 check(clean({version:1,solutions:{1:'def solve()'},passed:{1:true}}).passed[1],'import design');
+state.records[1]={design:'test draft </textarea>',data:'8 ms'};
+check(clean(JSON.parse(JSON.stringify(state))).records[1].data==='8 ms','portfolio backup');
+check(recordedChapters().join()==='1'&&experimentReport([1]).includes('8 ms')&&!experimentReport([2]).includes('test draft'),'portfolio report');
+state.records={};
 const intro=courseIntro();
+for(const n of keys){
+ const a=BOOK[n].evidence;
+ check(['artifact','build','measure','extend','question'].every(k=>a[k]?.trim())&&intro.includes('#'+slug(n,8)+'/portfolio'),'portfolio link '+n)
+}
+check(intro.includes('0 to 100')&&intro.includes('co-basics')&&intro.includes('co-loop'),'foundations');
+check(pathways.flatMap(([a,b])=>keys.filter(p=>p>=a&&p<=b)).join()===keys.join(),'chapter order');
+for(const [a,b,name,lead,lab] of pathways){
+ const sample=all.find(x=>x.id===lab);
+ check(sample&&sample.p>=a&&sample.p<=b&&groups[a].includes(name),'course section '+name);
+}
 check(pathways.length===6&&intro.includes('18개 단원 · 144개 수업'),'overview');
 for(const {id:lid} of all)check(intro.includes('href="#'+lid+'/theory"'),'syllabus '+lid);
 state.last='13-08/lab';state.visited=true;

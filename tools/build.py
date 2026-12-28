@@ -14,7 +14,16 @@ def check(s):
     if r.returncode: raise RuntimeError(r.stderr.decode('utf8','replace')[:2000])
 kit={p.relative_to(ROOT/'labkit').as_posix():read(p) for p in sorted((ROOT/'labkit').glob('*/*')) if p.suffix in ['.ld','.sh','.c','.dts','.py']}
 data='\n'.join(read(f'content/part-{n:02}.js') for n in range(1,19))
+data+='\nwindow.PRINCIPLES={};\n'
+data+='\n'.join(read(p) for p in sorted((ROOT/'content').glob('principles-*.js')))
+data+='\nfor(const [k,chapter] of Object.entries(BOOK)){chapter.principle=PRINCIPLES[k];chapter.intro=chapter.principle.intro;}\n'
+data+='\nwindow.EVIDENCE={};\n'
+data+='\n'.join(read(p) for p in sorted((ROOT/'content').glob('evidence-*.js')))
+data+='\nfor(const [k,chapter] of Object.entries(BOOK))chapter.evidence=EVIDENCE[k];\n'
 design=runpy.run_path(str(ROOT/'content/design.py'))['DESIGN']
+design[18]['encoder']=kit['18/telemetry.c']
+design[18]['receiver']=kit['18/pipeline.py']
+design[18]['pipeline']=design[18]['receiver'].removeprefix('from solution_18 import solve\n')
 design[18]['cart']=kit['18/cart.py'].replace('from solution_18 import solve','# solve는 현재 설계 과제 편집기의 함수를 사용한다.')
 data+='\nwindow.FIELD={};window.DEEP={};\nconst KIT='+js(kit)+';\nconst DESIGN='+js(design)+';\n'
 data+='\n'.join(read(p) for p in sorted((ROOT/'src').glob('field-*.js')))
@@ -33,7 +42,7 @@ for f in ['pyodide/LICENSE','pyodide/CPython-LICENSE','pyodide/emscripten-LICENS
 licenses='\n\n'.join(lics)
 out('THIRD-PARTY.txt',licenses)
 data+=';\nconst LICENSES='+js(licenses)+';'
-app=read('src/course.js').replace('__COURSE_IMAGE__','data:image/webp;base64,'+b64('src/course-rover.webp'))+'\n'+read('src/visuals.js')+'\n'+read('src/studio.js')+'\n'+read('src/reader.js')
+app=read('src/portfolio.js')+'\n'+read('src/prep.js')+'\n'+read('src/course.js').replace('__COURSE_IMAGE__','data:image/webp;base64,'+b64('src/course-rover.webp'))+'\n'+read('src/visuals.js')+'\n'+read('src/studio.js')+'\n'+read('src/reader.js')
 check(app)
 worker=read('src/worker.js')
 check(worker)

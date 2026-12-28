@@ -20,7 +20,7 @@ replace(rover[0],'./course-rover.webp')
 replace('img-src data:',"img-src 'self' data:")
 replace("font-src data:","font-src 'self' data:")
 replace("connect-src 'none'","connect-src 'self'")
-replace('<meta name="theme-color"', '''<meta name="description" content="센서와 펌웨어부터 로봇 AI까지. 18개 단원, 144개 수업에서 Python 코드를 직접 실행하고 설계 과제를 풀어보세요.">
+replace('<meta name="theme-color"', '''<meta name="description" content="피지컬 AI 임베디드 0 to 100. 컴퓨터 구조와 펌웨어부터 실시간 제어, 로봇공학, AI 통합까지 18개 단원과 144개 수업으로 배우는 인터랙티브 교과서입니다.">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color"''')
 runtime=re.search(r'<script id="runtime" type="application/json">(.*?)</script>',doc)

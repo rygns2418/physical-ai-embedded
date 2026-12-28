@@ -57,8 +57,8 @@ function dive(){
  return `<section class="panel stack lab" id="deep"><div class="over">CHAPTER ${pad(part)} · 심화 사례</div><h2>${esc(d.title)}</h2><p>${rich(d.intro)}</p>${d.body.map(([h,p])=>`<h3>${esc(h)}</h3><p>${rich(p)}</p>`).join('')}${snippet('분석 자료',d.sample)}<div class="paragraph">${rich(d.read)}</div>${anchor(d.link)}</section>`
 }
 function guide(){
- pop('학습 안내와 전체 목차',`<p class="paragraph">센서 값을 읽는 첫 수업부터 가상 회전대를 제어하는 종합 프로젝트까지 총 ${keys.length}개 단원, ${total}개 수업으로 구성했다. C와 Python의 변수·반복문·함수를 알면 시작할 수 있다.</p>
+ pop('학습 안내와 전체 목차',`<p class="paragraph">컴퓨터 구조부터 AI와 제어기의 통합까지 ${pathways.length}단계로 배운다. 전체 ${keys.length}개 단원, ${total}개 수업으로 구성했다. C와 Python의 변수·반복문·함수를 알면 시작할 수 있다.</p>
  <div class="callout info">처음에는 이론 탭의 도해를 조작한 뒤 실습 탭에서 예제를 실행한다. 조건을 바꾸기 전에 결과를 예상해 본다. 한 단원을 마치면 설계 과제에서 함수를 직접 구현하고 여섯 조건으로 검사한다. 확장 실습은 실제 도구로 진행한다.</div>
  <p>보드 없이도 모든 기본 실험이 가능하다. 점선 용어를 누르면 뜻이 열린다. 좌측 하단의 설정에서 진도와 작성 기록을 내보낼 수 있다.</p>
- <div class="results">${keys.map(p=>`<div class="guideitem"><div class="over">CHAPTER ${pad(p)}</div><h3>${esc(BOOK[p].title)}</h3><p>${esc(BOOK[p].intro)}</p><div class="optionrow"><button class="soft" data-go="${slug(p,1)}/theory">첫 수업</button>${DEEP[p]?`<button class="soft" data-go="${slug(p,DEEP[p].at)}/theory" data-deep="1">심화 사례</button>`:''}<button class="soft" data-go="${slug(p,BOOK[p].lessons.length)}/lab" data-design="1">설계 과제${state.passed[p]?' ✓':''}</button><button class="soft" data-go="${slug(p,1)}/lab" data-field="1">확장 실습</button></div></div>`).join('')}</div>`)
+ <div class="results">${keys.map(p=>`<div class="guideitem"><div class="over">${groups[p]?esc(groups[p])+' · ':''}CHAPTER ${pad(p)}</div><h3>${esc(BOOK[p].title)}</h3><p>${esc(BOOK[p].intro)}</p><div class="optionrow"><button class="soft" data-go="${slug(p,1)}/theory">첫 수업</button>${DEEP[p]?`<button class="soft" data-go="${slug(p,DEEP[p].at)}/theory" data-deep="1">심화 사례</button>`:''}<button class="soft" data-go="${slug(p,BOOK[p].lessons.length)}/lab" data-design="1">설계 과제${state.passed[p]?' ✓':''}</button><button class="soft" data-go="${slug(p,1)}/lab" data-field="1">확장 실습</button></div></div>`).join('')}</div>`)
 }

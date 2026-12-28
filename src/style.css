@@ -96,7 +96,7 @@ code{font: .92em/1.65 var(--mono);letter-spacing:0;background:var(--tint);border
 details summary{list-style:none;display:flex;gap:9px;align-items:center;font-weight:680;line-height:1.4}
 details summary::-webkit-details-marker{display:none}
 summary:after{content:'+';margin-left:auto;font-size:18px;color:var(--mut)}
-details[open] summary:after{content:'−'}
+details[open]>summary:after{content:'−'}
 details[open] summary{margin-bottom:13px}
 .refs{padding-block:16px;font-size:14px}.refs a{display:block;margin:6px 0;text-decoration:none}.refs a:hover{text-decoration:underline}
 .row.end{justify-content:flex-end}
@@ -177,3 +177,10 @@ pre,#editor,#design-editor{font-size:12.5px;padding:13px}.console .bar{padding:9
 }
 
 #design>details>summary::after{content:"+"}#design>details[open]>summary::after{content:"−"}#design .optionrow .soft{text-align:left}#design .console .bar button{white-space:nowrap}#design>details p{padding-top:8px}#design .optionrow{margin-top:0}
+
+#portfolio,#pipeline{scroll-margin-top:140px}
+.entry{display:block;font-weight:670}
+.entry textarea{font-weight:400;font-size:15px;margin-top:7px;min-height:98px}
+#portfolio p,#pipeline p{overflow-wrap:anywhere}
+.lab>.row:has(.optionrow){flex-wrap:wrap;gap:7px}
+@media(max-width:690px){.lab .optionrow .soft{font-size:14px;padding:8px 10px}}
