@@ -1,4 +1,4 @@
-# C로 만든 관절 모형을 STM32에서 실행하기
+# Cortex-M 펌웨어 설계와 STM32 초기 구동
 
 ## 설계 대상과 개발 순서
 
@@ -12,7 +12,7 @@ sudo apt install build-essential gcc-arm-none-eabi libnewlib-arm-none-eabi binut
 ls bare/boot.c mcu/src/control.c mcu/src/control.h
 ```
 
-## 01단원 · 관절의 상태를 C 자료구조로 표현하기
+## 실습 01 · 임베디드 C의 정수 연산과 관절 운동 모델 설계
 
 회전각은 1 rad의 1,000분의 1인 mrad, 시간은 ms로 나타낸다. `mcu/src/control.h`의 `struct joint`를 열어 다음 값을 찾는다. 목표와 현재 위치를 별도로 저장해야 아직 이동 중인 상태를 표현할 수 있다.
 
@@ -48,7 +48,7 @@ cc -std=c11 -Wall -Wextra -Werror -Imcu/src mcu/src/control.c mcu/tests/host.c -
 bare/build-arm/host
 ```
 
-## 02단원 · 같은 함수를 Cortex-M3 명령으로 바꾸기
+## 실습 02 · Cortex-M3 크로스 컴파일과 Arm 함수 호출 규약
 
 먼저 연결 전의 파일을 만든다. 시작 코드 ZIP의 TODO 01을 끝낸 상태여야 한다. -fno-inline은 작은 함수가 호출부 안으로 들어가는 최적화를 막아 인수 전달을 관찰하기 쉽게 만든다.
 
@@ -61,7 +61,7 @@ arm-none-eabi-objdump -d --disassemble=step_position bare/build-arm/control.o
 
 일반적인 AAPCS32 호출에서 pos, goal, dt는 r0, r1, r2에 놓인다. dt를 4배 하는 연산이 왼쪽 두 비트 이동으로 바뀔 수 있다. r0에 반환할 위치를 만들 때까지의 비교와 더하기를 따라간다. 같은 C 함수를 다른 컴파일러로 빌드하면 명령 순서가 달라질 수 있다.
 
-## 03단원 · STM32에서 전원이 켜진 직후
+## 실습 03 · STM32 메모리 배치와 리셋 후 초기화
 
 NUCLEO-F103RB의 플래시와 SRAM은 각각 128 KiB와 20 KiB다. `bare/memory.ld`는 플래시 원점을 0x08000000, RAM 원점을 0x20000000으로 지정한다. `bare/sections.ld`는 리셋 벡터를 플래시의 맨 앞에 두고, 초기값이 있는 변수를 RAM에서 읽을 수 있도록 저장 주소와 실행 주소를 따로 둔다.
 

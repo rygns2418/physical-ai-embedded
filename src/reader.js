@@ -114,7 +114,7 @@ function foot(){
 function head(){
  return `<section class="heading"><div class="row"><span class="over">LESSON ${pad(idx)} / ${pad(chapter.lessons.length)} <span class="dots" aria-hidden="true">${seq(chapter.lessons.length,i=>'<span class="'+(idx===i+1?'here':state.done[slug(part,i+1)]?'done':'')+'"></span>')}</span></span>
  <div><button class="icon" data-do="note" title="수업 메모">${ico('notebook-pen')}</button><button class="icon" data-do="mark" title="책갈피" aria-pressed="${!!state.marks[id]}">${ico(state.marks[id]?'bookmark-check':'bookmark')}</button></div></div>
- <h1>${esc(lesson.title)}</h1>${mode==='theory'?'<p>'+rich(lesson.goal)+'</p>':''}</section>`
+ <h1><span class="lesson-subject">${esc(lesson.topic)}</span>${esc(lesson.title)}</h1>${mode==='theory'?'<p>'+rich(lesson.goal)+'</p>':''}</section>`
 }
 function motion(){
  return `<div class="row end"><button class="primary" data-do="advance">${mode==='theory'?'개념 실험하기':mode==='lab'?'퀴즈 풀기':relative(1)?'다음 수업':'이론 수업 목차'}${ico('arrow-right')}</button></div>`
@@ -281,7 +281,7 @@ function show(){
 function readingTitle(p,l,tab){
  const c=BOOK[p];
  const label={lab:'개념 실험 · '+l.title,quiz:'퀴즈 · '+l.title,seminar:'심화 · '+c.seminar.title,field:'설계 프로젝트 · '+c.practical.name,study:'결과 해설 · '+PLATFORM.study[p].title,optional:'응용 예제 · '+FIELD[p].title,design:'코딩 연습 · '+DESIGN[p].title,portfolio:'포트폴리오 · '+c.evidence.artifact,pipeline:'카트 주행 시험'};
- return label[tab]??l.title
+ return label[tab]??l.topic+' · '+l.title
 }
 function navigate(path,fromHash=false){
  toggleCourse(false);state.visited=true;
@@ -315,7 +315,7 @@ function searchBook(query){
  const tokens=canonical.split(/\s+/);
  const matches=t=>{const q=compact(t);return tokens.every(k=>q.includes(k))};
  const entry=(target,label,title,extra='')=>`<button class="result" data-go="${target}"${extra}><small>${esc(label)}</small>${esc(title)}</button>`;
- const index=[['syllabus','이론 수업','144개 개념 실험과 퀴즈'],['practice','설계 프로젝트','단원 실습 목차'],['projects','프로젝트 결과물','6단계 안내'],['materials','준비물','개발 환경과 장비'],['plan','실습 순서표','단원별 결과물'],['integration','최종 결과 비교','두 제어 방식과 로봇 팔의 경로']];
+ const index=[...stages.map(([key,title],i)=>[key,'설계 프로젝트 '+(i+1)+'단계',title]),['syllabus','이론 수업','144개 개념 실험과 퀴즈'],['practice','설계 프로젝트','단원 실습 목차'],['projects','프로젝트 결과물','6단계 안내'],['materials','준비물','개발 환경과 장비'],['plan','실습 순서표','단원별 결과물'],['integration','최종 결과 비교','두 제어 방식과 로봇 팔의 경로']];
  if(!canonical)return keys.map(n=>entry(unitLink(n),'프로젝트 실습 '+pad(n),BOOK[n].practical.name)).join('');
  const direct=index.filter(([,name,about])=>matches(name+' '+about)).map(([hash,name,about])=>entry(hash,name,about));
  const byType=[['실습','field'],['코드예제','lab'],['개념실험','lab'],['연습문제','design'],['코딩연습','design'],['결과해설','study'],['응용예제','optional'],['포트폴리오','portfolio']].find(([name])=>compact(canonical).includes(name))?.[1];
@@ -331,7 +331,7 @@ function searchBook(query){
    if(priority||matches(heading+' '+(typeof body==='string'?body:JSON.stringify(body))))
       (priority?hits:more).push(entry(slug(p,idx)+'/'+tab,where,title,extra))
   };
-  item('field','프로젝트 실습',c.practical.name,[c.practical,'단원 실습']);
+  item('field','프로젝트 실습',c.practical.name,[c.practical,'단원 실습',routeFor(p)[1]]);
   item('study','결과 해설',note.title,note.html.replace(/<[^>]+>/g,' '));
   item('design','코딩 연습 · 연습문제',DESIGN[p].title,DESIGN[p],8);
   item('portfolio','포트폴리오',c.evidence.artifact,c.evidence,8);

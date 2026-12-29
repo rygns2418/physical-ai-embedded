@@ -1,4 +1,4 @@
-# 관절 명령을 처리할 임베디드 리눅스 만들기
+# ARM64 임베디드 리눅스 구축과 플랫폼 드라이버 개발
 
 ## 상위 컴퓨터의 역할
 
@@ -6,7 +6,7 @@
 
 개발 PC에서 ARM64용 실행 파일을 만드는 교차 컴파일러와 QEMU 가상 보드 `virt`를 사용한다. 리눅스가 이미 지원하는 가상 SoC를 대상으로, 필요한 커널 구성과 장치 트리, 플랫폼 드라이버를 작성하는 이식 과정이다.
 
-## 06단원 · 가상 AP의 펌웨어부터 부팅하기
+## 실습 06 · TF-A와 U-Boot를 거치는 ARM64 부팅 과정
 
 앞서 올린 Zephyr는 NUCLEO에 그대로 둔다. 별도의 PC 창에서 펌웨어와 리눅스 빌드를 진행한다. TF-A 2.12.0은 소스에서 빌드한다. BL33으로 넣는 ARM64 virt용 U-Boot는 Ubuntu 패키지에서 가져온다. Linux는 6.12 전용 사본으로 작업한다. 모든 명령의 출발점은 `platform`이다. 아래 다운로드는 전용 디렉터리가 비어 있을 때 한 번만 한다.
 
@@ -41,7 +41,7 @@ bash linux/chain.sh loader
 
 LK는 같은 단계에 둘 수 있는 다른 부트로더의 사례다. 이 과정의 U-Boot 다음에 LK가 실행되는 구조는 아니다. 별도 실행은 [리눅스 설치와 실행](../linux/README.md)의 마지막 부분을 참고한다.
 
-## 07단원 · PREEMPT_RT 커널과 첫 프로그램
+## 실습 07 · PREEMPT_RT 리눅스 커널과 초기 파일시스템 빌드
 
 리눅스 소스는 일반 개발 작업과 분리한 전용 사본을 사용한다. 빌드 스크립트는 drivers/misc에 실습용 book_limit.c와 Makefile 항목 한 줄을 추가한다. 다른 내용의 기존 파일은 덮어쓰지 않는다. 아래와 같이 커널과 초기 파일시스템을 각자 만든다.
 
@@ -54,7 +54,7 @@ file linux/out/kernel/arch/arm64/boot/Image linux/out/init
 
 Linux 6.12의 이 ARM64 구성에서는 Kconfig에서 PREEMPT_RT를 활성화한다. CONFIG_HZ=1000은 커널의 틱 설정이다. 사용자 프로그램이 매 밀리초마다 정확히 실행된다는 뜻으로 해석하면 안 된다. 다음 실습에서는 실제 요청에 걸린 시간을 따로 측정한다.
 
-## 08단원 · 같은 기계가 설명된 장치 트리
+## 실습 08 · 디바이스 트리 오버레이를 이용한 장치 설정
 
 `linux/limit.dtso`에서 book-axis 노드를 작성한다. 두 가지 부팅 경로를 비교한다. 빠른 직접 부팅은 256 MiB virt이고, 펌웨어 실습은 보안 실행 환경과 가상화 확장을 켠 1 GiB virt다. 서로 다른 기계의 기본 DTB를 섞으면 잘못된 메모리 범위나 주변장치가 커널에 전달될 수 있다. 같은 오버레이를 각 경로에서 추출한 기본 트리에 별도로 적용한다.
 
@@ -64,7 +64,7 @@ bash linux/chain.sh dtb
 fdtget -t u linux/out/chain.dtb /book-axis book,limit-mrad
 ```
 
-## 09단원 · 드라이버와 첫 프로세스의 연결
+## 실습 09 · 리눅스 플랫폼 드라이버와 sysfs를 통한 설정 전달
 
 ```bash
 python3 check.py 3
@@ -79,7 +79,7 @@ timeout 60s bash linux/chain.sh run
 
 ## 장치 트리 속성이 제어 명령으로 바뀌는 과정
 
-`linux/limit.dtso`에 지정한 관절 범위는 정수 800이다. 커널은 `compatible` 속성으로 드라이버를 연결한다. `linux/book_limit.c`의 probe 함수가 그 값을 읽어 장치별 속성을 등록한다. `linux/init.c`의 첫 프로세스는 sysfs를 마운트하고 `limit_mrad`를 읽는다.
+[리눅스의 플랫폼 장치와 드라이버](https://docs.kernel.org/6.12/driver-api/driver-model/platform.html)에서 설명하는 연결 과정을 이 프로젝트에 적용해 보자. `linux/limit.dtso`에 지정한 관절 범위는 정수 800이다. 커널은 `compatible` 속성으로 드라이버를 연결한다. `linux/book_limit.c`의 probe 함수가 그 값을 읽어 장치별 속성을 등록한다. `linux/init.c`의 첫 프로세스는 sysfs를 마운트하고 `limit_mrad`를 읽는다.
 
 예를 들어 상위 프로그램이 `P 7 1050`을 보내면 리눅스는 순번을 보존하면서 `C 7 800`을 보낸다. 제어기가 회신한 위치는 그대로 상위 계층에 전달한다. 운영체제에서 바꾼 값과 관절이 실제로 도달한 위치는 이처럼 구분할 수 있다.
 

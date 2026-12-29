@@ -151,3 +151,18 @@
  .unit-download{margin-bottom:34px}
  #course .unit-start .co-start{width:100%}
 }
+
+.hand-table .column-label{display:none}
+.guide-head h1,.hand-doc h2,.ds-copy h3{text-wrap:balance}
+@media(max-width:660px){
+ #course .guide-head h1{font-size:clamp(24px,7vw,29px);line-height:1.35}
+ .hand-table,.study-body .hand-table{overflow:visible;border:none}
+ .hand-table table,.study-body .hand-table table{display:block;min-width:0;max-width:100%;position:relative}
+ .hand-table thead{position:absolute;clip-path:inset(50%);overflow:hidden;width:1px;height:1px;white-space:nowrap}
+ .hand-table tbody{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+ .hand-table tbody tr{display:block;border:1px solid var(--co-line,var(--line));border-radius:10px;overflow:hidden}
+ .hand-table tbody tr td,.study-body .hand-table tbody tr td{min-width:0;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.7fr);gap:12px;align-items:baseline;line-height:1.55;text-align:left;padding:10px 12px}
+ .hand-table tbody td:first-child,.study-body .hand-table tbody td:first-child{background:var(--co-soft,var(--tint));color:var(--co-ink,var(--ink));font-weight:700;border-top:0}
+ .hand-table .column-label{display:block;font-size:.835rem;line-height:1.5;font-weight:640;color:var(--co-body,var(--mid))}
+ .hand-table td span{min-width:0;text-wrap:pretty;overflow-wrap:anywhere}
+}

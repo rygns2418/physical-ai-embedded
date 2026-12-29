@@ -10,6 +10,11 @@ stages = ["firmware", "zephyr", "linux-system", "feedback", "motion", "edge-ai",
 guides.update({key: "design/"+key+".md" for key in stages})
 esc=html.escape
 
+# A value and its unit belong on the same line even in narrow table cells.
+# Only touch prose. Identifiers, URLs and code samples use their original spacing.
+def prose(text):
+    return esc(re.sub(r'(?<=\d) (?=(?:[mkMµμn]?(?:s|Hz|m|rad|V|A|W)|KiB|MiB|baud|°C)(?![a-zA-Z0-9_]))','\u00a0',text))
+
 def inline(text, file):
     def token(m):
         s=m.group()
@@ -25,8 +30,8 @@ def inline(text, file):
     regex=r'`[^`\n]+`|\*\*[^*]+\*\*|\[[^\]\n]*\]\([^)]+\)'
     out,lo=[],0
     for m in re.finditer(regex,text):
-        out.extend([esc(text[lo:m.start()]),token(m)]);lo=m.end()
-    return ''.join(out)+esc(text[lo:])
+        out.extend([prose(text[lo:m.start()]),token(m)]);lo=m.end()
+    return ''.join(out)+prose(text[lo:])
 
 def guide(file):
     lines=(base/file).read_text(encoding='utf8').splitlines()
@@ -62,13 +67,21 @@ def guide(file):
             rows=[line]
             while i<len(lines) and lines[i].strip().startswith('|'):
                 rows.append(lines[i].strip());i+=1
-            body.append('<div class="hand-table" tabindex="0"><table>')
-            for j,row in enumerate(rows):
-                if j==1 and re.fullmatch(r'[-| :]+',row):continue
-                tag='th' if j==0 else 'td'
-                cols=re.split(r'(?<!\\)\|',row.strip('|'))
-                body.append('<tr>'+''.join(f'<{tag}>'+fmt(v.strip().replace('\\|','|'))+f'</{tag}>' for v in cols)+'</tr>')
-            body.append('</table></div>')
+            # Keep column headings beside each cell when a narrow screen stacks the rows.
+            def cells(row):
+                return [v.strip().replace(r'\|','|') for v in re.split(r'(?<!\\)\|',row.strip('|'))]
+            labels=cells(rows[0])
+            body.append('<div class="hand-table" tabindex="0"><table role="table"><thead role="rowgroup"><tr role="row">'+
+                        ''.join('<th role="columnheader" scope="col">'+fmt(v)+'</th>' for v in labels)+
+                        '</tr></thead><tbody role="rowgroup">')
+            for j,row in enumerate(rows[1:]):
+                if j==0 and re.fullmatch(r'[-| :]+',row):continue
+                cols=cells(row)
+                assert len(cols)==len(labels),(file,cols)
+                body.append('<tr role="row">'+''.join(
+                    '<td role="cell"><span class="column-label" aria-hidden="true">'+esc(label)+
+                    '</span><span>'+fmt(value)+'</span></td>' for label,value in zip(labels,cols))+'</tr>')
+            body.append('</tbody></table></div>')
         elif line.startswith(('- ','* ')):body.append('<p class="hand-li">'+fmt(line[2:])+'</p>')
         else:
             while i<len(lines) and not closed(lines[i].strip()) and not re.match(r'^\d+\.',lines[i].strip()):

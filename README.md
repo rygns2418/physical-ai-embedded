@@ -14,27 +14,27 @@
 
 | 단계 | 단원 | 학습 주제 |
 | --- | --- | --- |
-| 1 | [01–03](./exercises/01/) | 컴퓨터 구조와 펌웨어 |
-| 2 | [04–05](./exercises/04/) | 주변장치와 실시간 운영체제 |
-| 3 | [06–09](./exercises/06/) | SoC 부팅과 임베디드 리눅스 |
+| 1 | [01–03](./exercises/01/) | Arm 프로세서 구조와 펌웨어 설계 |
+| 2 | [04–05](./exercises/04/) | MCU 주변장치 제어와 실시간 운영체제(RTOS) |
+| 3 | [06–09](./exercises/06/) | SoC 부팅과 임베디드 리눅스 드라이버 |
 | 4 | [10–12](./exercises/10/) | 실시간 통신과 피드백 제어 |
-| 5 | [13–15](./exercises/13/) | 로봇공학과 시뮬레이션 |
-| 6 | [16–18](./exercises/16/) | 로봇 AI와 시스템 통합 |
+| 5 | [13–15](./exercises/13/) | 로봇 기구학과 ROS 2, 물리 시뮬레이션 |
+| 6 | [16–18](./exercises/16/) | 로봇 학습과 엣지 AI 시스템 통합 |
 
 ## 두 과정을 함께 공부하는 방법
 
-이론 수업과 설계 프로젝트는 각각 따로 시작할 수 있다. 나란히 공부할 때는 같은 번호의 단원과 프로젝트 실습을 연결한다. 예를 들어 [05단원 수업](https://rygns2418.github.io/physical-ai-embedded/#05-02/lab)에서는 처리 시간을 바꿔 마감까지 남은 시간을 확인한다. [프로젝트 05번](https://rygns2418.github.io/physical-ai-embedded/#05-01/field)에서는 앞에서 사용한 NUCLEO에 Zephyr를 이식한다.
+이론 수업과 설계 프로젝트는 각각 따로 시작할 수 있다. 나란히 공부할 때는 같은 번호의 단원과 프로젝트 실습을 연결한다. 예를 들어 [05단원 수업](https://rygns2418.github.io/physical-ai-embedded/#05-02/lab)에서는 처리 시간을 바꿔 마감까지 남은 시간을 확인한다. [프로젝트 05번](https://rygns2418.github.io/physical-ai-embedded/#05-01/field)에서는 같은 NUCLEO-F103RB의 보드 정의를 구성하고, USART2 통신과 1 ms 주기 처리를 Zephyr의 UART 드라이버와 커널 타이머로 옮긴다.
 
 ### 설계 프로젝트의 구성
 
 [18개 단원 실습 순서표](./platform/COURSE.md)와 [설계 과정](./platform/README.md)은 18개 단원을 여섯 단계로 묶는다. 실물 NUCLEO-F103RB 한 장에서 베어메탈, Zephyr와 주기 제어를 익힌다. PC의 QEMU ARM64에서 TF-A, U-Boot와 리눅스를 구동하고 기판에 연결한다. 관절은 펌웨어에서 계산하는 모형이다. 기판이 없으면 [가상 MCU](./platform/virtual.md)를 사용한다. [준비물](./platform/MATERIALS.md)에서 환경을 고른다.
 
-1. [C로 만든 관절 모형을 STM32에서 실행하기](./platform/design/firmware.md) · 관절 제어 코드를 C로 작성하고 운영체제 없이 실행한다.
-2. [관절 제어를 실시간 운영체제 Zephyr로 옮기기](./platform/design/zephyr.md) · 프로젝트 안에 보드 정의를 작성하고 주기 처리와 UART를 연결한다.
-3. [관절 명령을 처리할 임베디드 리눅스 만들기](./platform/design/linux-system.md) · 커널, 장치 트리, 드라이버와 사용자 프로그램을 구성한다.
-4. [관절의 현재 각도로 다음 명령 조절하기](./platform/design/feedback.md) · 이전 응답으로 다음 명령을 계산한다.
-5. [두 관절로 로봇 팔 끝의 경로 제어하기](./platform/design/motion.md) · 두 축을 결합하고 좌표 경로를 설계한다. ROS 2 관측은 선택 사항이다.
-6. [제어 기록을 학습한 모델로 로봇 팔 움직이기](./platform/design/edge-ai.md) · 시연에서 정책을 학습하고 ARM64 리눅스에서 C로 실행한다.
+1. [Cortex-M 펌웨어 설계와 STM32 초기 구동](./platform/design/firmware.md) · 관절 제어 코드를 C로 작성하고 운영체제 없이 실행한다.
+2. [STM32 기반 Zephyr RTOS 포팅과 주변장치 제어](./platform/design/zephyr.md) · 프로젝트 안에 보드 정의를 작성하고 주기 처리와 UART를 연결한다.
+3. [ARM64 임베디드 리눅스 구축과 플랫폼 드라이버 개발](./platform/design/linux-system.md) · 커널, 장치 트리, 드라이버와 사용자 프로그램을 구성한다.
+4. [리눅스와 MCU 간 실시간 통신 및 폐루프 위치 제어](./platform/design/feedback.md) · 이전 응답으로 다음 명령을 계산한다.
+5. [로봇 기구학과 궤적 제어, ROS 2 연동](./platform/design/motion.md) · 두 축을 결합하고 좌표 경로를 설계한다. ROS 2 관측은 선택 사항이다.
+6. [로봇 모방 학습과 ARM64 기반 엣지 추론](./platform/design/edge-ai.md) · 시연에서 정책을 학습하고 ARM64 리눅스에서 C로 실행한다.
 
 [최종 결과 비교](./platform/design/integration.md)에서 제어 방식이나 작업 경로를 바꿔 본다. [18단원 검사 경로](https://rygns2418.github.io/physical-ai-embedded/#integration/inspect)에서는 시간과 위치 오차를 비교한다. 웹 교과서의 **시작 코드 ZIP**은 직접 작성할 여섯 부분을 비워 둔 자료다. **완성 코드 ZIP**은 실행 가능한 전체 소스와 실습서, QEMU 기록을 제공한다. 각자 다른 폴더에 풀어 사용한다. 운영체제 원본과 개발 도구는 필요에 따라 별도로 설치한다.
 

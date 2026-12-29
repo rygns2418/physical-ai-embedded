@@ -1,14 +1,14 @@
 // Shared navigation for the overview, independent workbooks and the source archive.
 const sections={
- syllabus:['교과과정','이론 수업','각 수업에서 개념을 읽고, 조건을 바꿔 결과를 확인한 뒤 퀴즈를 풉니다. 모든 활동은 설치나 장비 없이 브라우저에서 끝낼 수 있습니다.'],
- practice:['프로젝트','설계 프로젝트','두 관절로 움직이는 로봇 팔을 설계해 팔 끝이 평면 위의 세 지점을 차례로 지나게 합니다. 실물 장비는 PC와 STM32 개발 보드 한 장입니다. 모터의 움직임은 보드에서 C 코드로 계산합니다.'],
+ syllabus:['교과과정','이론 수업','프로세서가 센서 값을 읽는 순간부터 AI가 다음 동작을 정하기까지, 한 시스템을 이루는 기술을 여섯 단계로 나누어 배웁니다. 각 수업의 개념 실험과 퀴즈는 장비나 별도 설치 없이 브라우저에서 진행합니다.'],
+ practice:['프로젝트','설계 프로젝트','Cortex-M 펌웨어 설계부터 Zephyr RTOS 포팅, ARM64 리눅스 구축, 로봇 제어와 AI 모델 배포까지 한 시스템에서 경험합니다. 공통 설계 대상은 2축 로봇 팔입니다. PC와 STM32 개발 보드 한 장을 사용하며, 모터와 관절의 움직임은 보드에서 C 코드로 계산합니다.'],
  plan:['실습 순서표','단원별 준비 사항과 결과물','각 단원에서 무엇을 가져와 어떤 기능을 만들고, 그 결과를 어디서 다시 사용하는지 정리했습니다.'],
  virtual:['장비가 없을 때','STM32 보드 없이 실습하는 방법','PC에서 QEMU라는 프로그램으로 제어용 칩과 리눅스 컴퓨터를 각각 재현합니다. 가상 제어 보드(LM3S6965)는 STM32와 핀 배치가 달라서 보드 설정과 펌웨어를 따로 준비합니다. 각도를 계산하는 C 코드와 통신 규칙은 공통으로 씁니다.'],
  materials:['실습 준비','준비물과 장비 목록','실물로 준비할 장비는 개발 PC와 STM32 칩이 달린 NUCLEO-F103RB 보드 한 장, 두 장치를 연결할 USB 데이터 케이블입니다. 관절의 움직임은 코드로 계산하고 리눅스를 실행할 두 번째 컴퓨터는 PC 안에 가상으로 만듭니다.'],
  projects:['설계 프로젝트','임베디드 로봇 시스템 설계 프로젝트','펌웨어에서 로봇 모방 학습까지 이어지는 6단계 설계 과정입니다.'],
  integration:['설계 프로젝트 · 최종 결과 비교','로봇 팔의 이동 경로와 도착 오차 비교','같은 목표를 주고 두 번 움직입니다. 한 번은 두 마디의 길이와 각도로 명령을 계산하고, 한 번은 학습한 모델이 명령을 예측합니다. 팔 끝이 경로를 얼마나 잘 따라갔는지와 목적지에 얼마나 가깝게 멈췄는지를 나눠 봅니다.'],
  ...Object.fromEntries(stages.map(([key,title,lead],i)=>[key,['설계 프로젝트　/　'+(i+1)+'단계',title,lead]])),
- 'mcu-lab':['설계 프로젝트 2단계 · 설치와 실행','Zephyr 개발 환경과 보드 이식','NUCLEO-F103RB의 핀과 클록을 정의하고, 베어메탈로 실행했던 관절 제어 코드를 같은 보드에서 Zephyr로 옮깁니다.'],
+ 'mcu-lab':['설계 프로젝트 2단계 · 설치와 실행','Zephyr 개발 환경과 STM32 보드 포팅','NUCLEO-F103RB의 핀과 클록을 정의하고, 베어메탈로 실행했던 관절 제어 코드를 같은 보드에서 Zephyr로 옮깁니다.'],
  'linux-lab':['설계 프로젝트 3단계 · 설치와 실행','ARM64 리눅스 커널과 장치 드라이버','커널에 드라이버를 포함하고, 장치 트리와 초기 파일시스템을 구성해 U-Boot에서 부팅합니다.'],
  'policy-lab':['06단계 · 응용 예제 (선택)','단일 관절의 모방 학습과 ROS 2','한 축에서 시연 데이터와 목표 위치 사이의 관계를 익힙니다. ROS 2 토픽으로 상태와 명령을 기록합니다.'],
  capstone:['04단계 · 응용 예제 (선택)','단일 관절의 제어 시스템 통합','리눅스와 MCU 사이에서 관절 명령이 전달되는 과정을 한 축으로 관찰합니다. 비교용으로 제공한 단일 관절 모델을 사용합니다.'],
@@ -81,7 +81,7 @@ function workbook(name){
  const menu=page?`<details class="hand-toc"><summary>이 페이지의 목차</summary>${page.toc.map((t,i)=>`<button data-block="${i+1}">${esc(t)}</button>`).join('')}</details>`:'';
  return courseBar()+`<main tabindex="-1" id="co-main" class="hand-main">
  <div class="co-wrap guide-head"><a href="#practice">${ico('arrow-left')}설계 프로젝트</a>
- <div class="co-kicker">${esc(eyebrow)}</div><h1>${esc(title)}</h1><p>${esc(lead)}</p>
+ <div class="co-kicker">${esc(eyebrow)}</div><h1>${esc(title)}</h1><p>${esc(keepMeasureTogether(lead))}</p>
  ${stage>=0?`<button class="guide-jump" data-jump-workshop>직접 구현할 부분 보기 ${ico('arrow-right')}</button>`:name==='integration'?`<button class="guide-jump" data-open-trajectory>내 경로 설계 ${ico('arrow-right')}</button>`:''}</div>
  <div class="co-wrap hand-body ${page?'hand-narrow':''}">
  ${stage>=0?stagePrelude(stage):''}

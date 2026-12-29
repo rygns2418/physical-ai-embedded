@@ -10,12 +10,12 @@
 
 | 범위 | 종합설계 단계별 안내 | 다음 단계에 사용할 내용 |
 | --- | --- | --- |
-| 01–03 | [C로 만든 관절 모형을 STM32에서 실행하기](design/firmware.md) | 입출력에서 분리한 관절 제어 모듈 |
-| 04–05 | [관절 제어를 실시간 운영체제 Zephyr로 옮기기](design/zephyr.md) | 보드의 핀 설정과 같은 명령에 응답하는 Zephyr 펌웨어 |
-| 06–09 | [관절 명령을 처리할 임베디드 리눅스 만들기](design/linux-system.md) | 함께 부팅할 커널, 장치 설정과 첫 프로그램 |
-| 10–12 | [관절의 현재 각도로 다음 명령 조절하기](design/feedback.md) | 목표와 관측으로 명령을 만드는 위치 제어기 |
-| 13–15 | [두 관절로 로봇 팔 끝의 경로 제어하기](design/motion.md) | 2축 로봇 팔 모형, 궤적, ROS 2 관측기 |
-| 16–18 | [제어 기록을 학습한 모델로 로봇 팔 움직이기](design/edge-ai.md) | 두 관절의 명령을 예측하는 모델과 실행 프로그램 |
+| 01–03 | [Cortex-M 펌웨어 설계와 STM32 초기 구동](design/firmware.md) | 입출력에서 분리한 관절 제어 모듈 |
+| 04–05 | [STM32 기반 Zephyr RTOS 포팅과 주변장치 제어](design/zephyr.md) | 보드의 핀 설정과 같은 명령에 응답하는 Zephyr 펌웨어 |
+| 06–09 | [ARM64 임베디드 리눅스 구축과 플랫폼 드라이버 개발](design/linux-system.md) | 함께 부팅할 커널, 장치 설정과 첫 프로그램 |
+| 10–12 | [리눅스와 MCU 간 실시간 통신 및 폐루프 위치 제어](design/feedback.md) | 목표와 관측으로 명령을 만드는 위치 제어기 |
+| 13–15 | [로봇 기구학과 궤적 제어, ROS 2 연동](design/motion.md) | 2축 로봇 팔 모형, 궤적, ROS 2 관측기 |
+| 16–18 | [로봇 모방 학습과 ARM64 기반 엣지 추론](design/edge-ai.md) | 두 관절의 명령을 예측하는 모델과 실행 프로그램 |
 
 [최종 결과 비교](design/integration.md)에서 각 단계의 결과를 조합한다. 별도의 [단일 관절 응용 예제](axis.md)는 통신과 동작을 더 단순한 환경에서 관찰할 때 참고한다.
 
@@ -59,7 +59,7 @@ python3 -m arm.demo --point 240,100 --point 260,60 --steps 36 --name custom
 
 ## 전체 시스템에서 실행하기
 
-[C로 만든 관절 모형을 STM32에서 실행하기](design/firmware.md)에서 NUCLEO-F103RB로 시작한다. [관절 제어를 실시간 운영체제 Zephyr로 옮기기](design/zephyr.md)에서 같은 보드에 axis_f103용 Zephyr를 올리고 [관절 명령을 처리할 임베디드 리눅스 만들기](design/linux-system.md)에서 ARM64용 펌웨어와 커널을 만든다. 4·5단계 제어기와 기구학을 구현한 뒤 같은 보드에서 얻은 기록을 학습에 사용한다. 아래 직렬 포트 예시는 PC에서 찾은 장치명으로 맞춘다.
+[Cortex-M 펌웨어 설계와 STM32 초기 구동](design/firmware.md)에서 NUCLEO-F103RB로 시작한다. [STM32 기반 Zephyr RTOS 포팅과 주변장치 제어](design/zephyr.md)에서 같은 보드에 axis_f103용 Zephyr를 올리고 [ARM64 임베디드 리눅스 구축과 플랫폼 드라이버 개발](design/linux-system.md)에서 ARM64용 펌웨어와 커널을 만든다. 4·5단계 제어기와 기구학을 구현한 뒤 같은 보드에서 얻은 기록을 학습에 사용한다. 아래 직렬 포트 예시는 PC에서 찾은 장치명으로 맞춘다.
 
 ```bash
 export PORT=/dev/ttyACM0

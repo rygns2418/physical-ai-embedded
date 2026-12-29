@@ -36,7 +36,7 @@ for num,c in data["BOOK"].items():
     for i,l in enumerate(c["lessons"],1):
         lab=l['lab']
         filename=f'lesson_{p}-{i:02}.py'
-        rows.extend([f"### {i}. {l['title']}","",l['goal'],""])
+        rows.extend([f"### {i}. {l['topic']}","",f"**{l['title']}**","",l['goal'],""])
         for title,paragraph in l['theory']:
             rows.extend(["**"+title+"**","",paragraph,""])
         rows.extend(["**계산과 적용**","",l["example"],"",f"**코드 예제**　[{lab['title']}](./{filename})","",lab['task'],"","```sh","python "+filename,"```","","예상 출력","","```text",lab["output"],"```","",lab["change"],"",lab["debug"],""])

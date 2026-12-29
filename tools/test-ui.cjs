@@ -31,6 +31,7 @@ for(let p=1;p<=18;p++){
  check(f&&d&&d.at>=1&&d.at<=chapter.lessons.length&&d.title&&d.intro&&d.body.length>=3&&typeof d.sample==='string'&&d.read&&d.link.length===2,'extra');
  for(idx=1;idx<=chapter.lessons.length;idx++){
   lesson=chapter.lessons[idx-1];id=slug(p,idx);
+  check(head().includes('<span class="lesson-subject">'+esc(lesson.topic)+'</span>'+esc(lesson.title)),'subject and explanation in lesson '+id);
   const [dest,body]=lesson.connection;
   check(all.some(x=>x.id===dest&&x.p!==p)&&body.length>=28,'lesson connection');
   for(const fn of [theory,lab,quiz]){
@@ -129,11 +130,17 @@ for(let p=1;p<=18;p++)for(const page of [practiceHome,workbook(routeFor(p)[0])])
 check(rich('실시간 운영체제(RTOS)').includes('class="term-bracket"'),'keep acronym and parentheses together');
 check(BOOK[1].lessons[6].lab.title.includes('16비트')&&BOOK[4].lessons[6].title.includes('온도')&&BOOK[4].lessons[6].title.includes('전압'),'experiment titles match their scope');
 check(new Set(all.map(({l})=>l.lab.title)).size===all.length,'individual Python headings');
+check(new Set(all.map(({l})=>l.topic)).size===all.length,'individual technical subjects');
+check(searchBook('제퍼 포팅').includes('data-go="zephyr"')&&searchBook('Cortex-M 펌웨어 설계').includes('data-go="firmware"'),'find a design stage by engineering discipline');
 const outcomes=intro.split('class="co-goals">')[1].split('</section>')[0];
 for(const id of ['04-07','05-05','12-06','18-05']){
  check(outcomes.includes('href="#'+id+'/lab"')&&all.some(l=>l.id===id),'outcome opens a real experiment '+id);
 }
 check(!/\/field|#materials|data-do=/.test(outcomes),'try learning outcomes in the browser');
+for(const doc of [...Object.values(PLATFORM.pages),...Object.values(PLATFORM.study)]){
+ const html=doc.html;
+ check((html.match(/<td\b/g)||[]).length===(html.match(/class="column-label"/g)||[]).length,'mobile table header');
+}
 check(BOOK[5].practical.plan.includes('on_tick')&&BOOK[5].practical.summary.includes('포팅')&&BOOK[5].practical.summary.includes('1 ms'),'porting has specific steps');
 const syllabus=workbook('syllabus');
 const kept=clean({version:1,controls:{'12-04':1.7,'core-12-04':2,'12-07':.4,'core-12-07':7}});
@@ -142,7 +149,7 @@ check((syllabus.match(/class="path-focus"/g)||[]).length===keys.length,'all chap
 for(const k of keys)check(syllabus.includes('<span class="path-focus">'+esc(BOOK[k].connection[0])+'</span>'),'missing chapter context '+k);
 check(new Set(all.map(({l})=>l.title)).size===144&&new Set(all.map(({l})=>l.goal)).size===144,'individual titles and goals');
 for(const {l,id} of all){
- check(l.topic&&l.title!==l.topic&&syllabus.includes(esc(l.title)),'lesson context '+id);
+ check(l.topic&&l.title!==l.topic&&syllabus.includes('<span class="path-concept"><b>'+esc(l.topic)+'</b><small>'+esc(l.title)+'</small>'),'lesson context '+id);
 }
 for(const [query,route] of [['링커 스크립트와 메모리 배치','03-02'],['TF-A와 단계별 초기화','06-02'],['비례 제어','12-04'],['폐루프 극점과 한 샘플 지연','12-07'],['경사하강법','16-07']]){
  check(searchBook(query).includes('data-go="'+route+'/theory"'),'technical search '+query);
@@ -152,13 +159,18 @@ check(keepMeasureTogether('pin1s uart_2M 1s.txt 0x0B I2C')==='pin1s uart_2M 1s.t
 check(rich('피드포워드와 워드').includes('data-term="피드포워드"')&&!rich('피드포워드').includes('data-term="워드"')&&rich('비정렬 접근').includes('data-term="비정렬"')&&!rich('탈정렬').includes('data-term='),'glossary only marks complete words');
 check(!rich('probe.py').includes('data-term')&&rich('포팅').includes('data-term="포팅"'),'glossary shortcut outside file names');
 for(const [i,stage] of stages.entries()){
- check(practiceHome.includes(esc(stage[2]))&&syllabus.includes(esc(pathways[i][3])),'stage context '+i);
+ check(practiceHome.includes('<a class="stage-link" href="#'+stage[0]+'">'+esc(stage[1])),'stage title opens guide '+i);
+ check(workbook(stage[0]).includes('<h1>'+esc(stage[1])+'</h1>')&&designHome.includes('<h3>'+esc(stage[1])+'</h3>'),'same domain on every surface '+i);
+ check(searchBook(stage[1]).includes('data-go="'+stage[0]+'"'),'stage lookup '+i);
+ check(practiceHome.includes(esc(keepMeasureTogether(stage[2])))&&syllabus.includes(esc(keepMeasureTogether(pathways[i][3]))),'stage context '+i);
 }
 for(const key of ['name','summary']){
  check(new Set(keys.map(k=>BOOK[k].practical[key])).size===18,'distinct practical '+key);
 }
 for(const k of keys){
  const task=BOOK[k].practical;
+ const guide=k===18?'integration':routeFor(k)[0];
+ check(PLATFORM.pages[guide].toc.includes('실습 '+pad(k)+' · '+task.name),'same lab names in project and working guide '+k);
  check(practiceHome.includes('aria-label="실습 '+pad(k)+' · '+esc(task.name)),'readable lab label '+k);
  check(practiceHome.includes('aria-describedby="task-'+pad(k)+'"')&&practiceHome.includes('<b>'+esc(task.name)+'</b><small id="task-'+pad(k)+'">'+esc(keepMeasureTogether(task.summary))+'</small>'),'catalogue matches task '+k);
 }

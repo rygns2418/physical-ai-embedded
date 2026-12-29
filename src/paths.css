@@ -41,6 +41,20 @@
 .path-unit summary b{font-weight:675}
 #course .path-unit summary .path-focus{display:block;margin-top:3px;color:var(--co-body);font-size:.9375rem;font-weight:450;line-height:1.5;letter-spacing:-.015em;text-wrap:pretty}
 #course .path-unit .path-row span:nth-child(2){text-wrap:pretty}
+#course .path-concept{display:grid;gap:3px;letter-spacing:-.014em}
+#course .path-concept b{font-size:1rem;font-weight:655;line-height:1.45}
+#course .path-concept small{font-size:.915rem;color:#526078;line-height:1.5;font-weight:450}
+#course .path-unit .path-row:has(.path-concept){align-items:baseline}
+#course .path-unit .path-row:has(.path-concept)>.i{align-self:center}
+#course .path-unit .path-row+.path-row{border-top:1px solid #e8edf5}
+#course .path-group h3 a.stage-link{color:var(--co-ink);line-height:1.45;font-weight:735;letter-spacing:-.033em;display:flex;align-items:baseline;gap:10px;text-wrap:balance}
+#course .path-group h3 a.stage-link:hover,#course .path-group h3 a.stage-link:focus-visible{color:var(--co-ac)}
+.stage-link .i{width:16px;height:16px;flex:none;color:var(--co-ac);align-self:center}
+@media(max-width:540px){
+ #course .path-concept b{font-size:.965rem}
+ #course .path-concept small{font-size:.88rem}
+ #course .path-group h3 a.stage-link{gap:5px}
+}
 #course .path-unit[open] summary{border-bottom-color:transparent}
 .path-unit[open] summary .i{transform:rotate(180deg)}
 .path-unit>div{background:#f7f9fc;border-radius:10px;padding:4px 10px}
@@ -158,7 +172,9 @@
 #course .path-row:has(.path-task)>span:first-child{line-height:1.75;color:#596984}
 #course .path-row:has(.path-task)>.i{margin-top:4px}
 #course .path-row:has(.path-task) .path-done{line-height:1.5}
-.path-task b,.path-task small{display:block}\n.path-task b,.path-group h3,.path-current h2{text-wrap:balance}\n.path-task small,.path-domains dd,.path-purpose{text-wrap:pretty}
+.path-task b,.path-task small{display:block}
+.path-task b,.path-group h3,.path-current h2{text-wrap:balance}
+.path-task small,.path-domains dd,.path-purpose{text-wrap:pretty}
 .path-task b{font-size:1.0625rem;line-height:1.45;letter-spacing:-.025em;font-weight:665}
 .path-task small{color:#526078;font-weight:455;font-size:.9375rem;margin-top:4px;line-height:1.55;letter-spacing:-.015em}
 .path-row.is-next .path-task b{font-weight:730}
